@@ -1,0 +1,3 @@
+# Claude API with a configurable model (Haiku first, Sonnet if needed), one model for both architectures, and the key kept only in a local .env
+
+We call the Claude API from Python's standard library, starting with a Haiku model for speed and cost, with the model ID set in configuration so we can switch to Sonnet without code changes. Both the single-agent baseline and the four-agent design use the same model, so the comparison measures architecture, not model strength. The API key lives only in a git-ignored `.env` file, and `.env.example` holds placeholders; a mock mode lets development continue without API access. The Claude subscription does not include API access, so we need separate Console credits, which the team must set up before live runs.

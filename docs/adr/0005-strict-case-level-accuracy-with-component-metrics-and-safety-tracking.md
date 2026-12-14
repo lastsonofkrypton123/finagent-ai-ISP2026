@@ -1,0 +1,3 @@
+# Strict case-level accuracy as the primary metric, with per-component accuracy, safety and cost tracking, applied identically to both architectures
+
+A case counts as correct only if its root cause, recommended action and escalation decision all match the labels, and we also report each component separately to show where a system fails. We track evidence grounding, rule and compensation accuracy, missed and unnecessary escalations, processing time, API cost and any attempted unauthorised action, using structured labels rather than exact wording. The 2019 RBI circular stays marked "currency unverified" until its applicability is confirmed, and no rule is presented as current until then.

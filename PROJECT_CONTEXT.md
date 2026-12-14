@@ -15,7 +15,7 @@ Last updated: 12 December 2026. Labels used: **Completed**, **Pending**, **Provi
 | Aryan Patel | `aryanp8-gif` | write; invitation accepted, none pending |
 | Ahmad (no surname given) | `ahmadm1506` | write; invitation accepted, none pending |
 
-Proposed responsibilities (**Provisional**, assigned by member order; not yet confirmed by the team): Rudra: agent architecture, investigation workflow, rule engine. Aryan: synthetic data and simulated banking systems. Ahmad: user interface, testing, evaluation, response drafting.
+Proposed responsibilities (**Provisional** until all three confirm; agreed 14 Dec 2026, see ADR 0001 and README): Rudra: overall architecture, agent development and orchestration, rule engine, final integration and GitHub management. Aryan: synthetic dataset, ground-truth labels, three mock banking systems, lookup and retrieval tools. Ahmad: human approval interface, Communication Agent and drafting, evaluation framework and dashboard. Testing, debugging, documentation, source verification and presentation are shared. Each member must understand the whole project.
 History: the team changed early (Session 1); the previous team's repository was left and its local copy removed. The earlier plan assumed a two-member team; the final team is three.
 
 ## 3. Timeline
@@ -58,6 +58,7 @@ Rule-driven and auditable workflow, feasible prototype on synthetic data, human 
 
 ## 9. Key decisions
 - Finance area: Payments and Disputes. Synthetic data only. Human approval for every financial decision.
+- Development decisions (14 Dec 2026): architecture, stack, AI model, dataset, metrics, rules and mock systems are in `docs/adr/0001` to `0007`; the plan is `IMPLEMENTATION_PLAN.md`.
 - Agent assists only; it does not reverse transactions, move money or message customers.
 - Business hypotheses (**unvalidated, our assumptions**): pilot Rs 3 to 6 lakh; annual licence Rs 18 to 45 lakh for mid-sized institutions (co-operative banks, small finance banks, regional/smaller private banks; none interviewed).
 - Regulatory currency rules: see `PROBLEM_BRIEF.md` section 2. In short: RBI/2019-20/67 (T+1/T+5, Rs 100 per day) is a 2019 circular, amendment **not checked**; 2017 liability framework being replaced from 1 Jan 2027; mule-account KYC directions final 27 Nov 2026 effective 1 Jul 2027 (earlier 1 Apr 2027 draft is superseded); NPCI circular details are secondary summaries only; RBI AI guidance (Dec 2026) is guidance, contents unread; RuPay 2012 regulations excluded.

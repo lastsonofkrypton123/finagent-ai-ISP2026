@@ -46,9 +46,11 @@ The prototype will use synthetic transaction records, simulated banking logs and
 
 ## Proposed Team Responsibilities
 
-- **Rudra Mehta:** Agent architecture, investigation workflow and rule engine.
-- **Aryan Patel:** Synthetic data generation and simulated banking systems.
-- **Ahmad:** User interface, testing, evaluation and response drafting.
+*Provisional until all three members confirm. Everyone learns the whole project; testing, debugging, documentation, source verification and presentation are shared.*
+
+- **Rudra Mehta:** Overall system architecture, agent development and orchestration, deterministic rule engine, final integration and GitHub repository management.
+- **Aryan Patel:** Synthetic dataset creation, ground-truth labels, three mock banking systems, and transaction lookup and data retrieval tools.
+- **Ahmad:** Human approval interface, Communication Agent and customer response drafting, evaluation framework and results dashboard.
 
 ## Current Status
 
@@ -57,6 +59,8 @@ The prototype will use synthetic transaction records, simulated banking logs and
 - Problem brief: [PROBLEM_BRIEF.md](PROBLEM_BRIEF.md) (the four faculty questions, customers, solution, feasibility, human oversight)
 - Research: [research/FINAL_VERIFIED_RESEARCH.md](research/FINAL_VERIFIED_RESEARCH.md) and [research/RESOLVEUPI_EVIDENCE_SUMMARY.md](research/RESOLVEUPI_EVIDENCE_SUMMARY.md)
 - Progress log: [LOG.md](LOG.md)
+- Design decisions: [docs/adr/](docs/adr/) (ADRs 0001 to 0007) and the development plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
+- Development status (14 December 2026): design complete, no code yet. Open blockers are listed in IMPLEMENTATION_PLAN.md section 8.
 
 **Verification status:** sources were checked by an automated process. Manual verification has started but is **not complete**; no individual source is recorded as manually confirmed yet.
 

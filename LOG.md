@@ -60,3 +60,34 @@
 - ResolveUPI AI confirmed as the final project
 - End every working session by updating `SESSION_HANDOVER.md` and `LOG.md`
 
+## Session 3 (14 December 2026)
+
+**Built:**
+- Architecture decision recorded as ADR 0001 (`docs/adr/0001-four-agent-architecture-with-single-agent-baseline.md`): four agents as the preferred design, single-agent baseline and fallback, deterministic work in ordinary code
+- Grilling session started on the development plan; one question asked at a time
+- Concluded the grilling session. Reviewed ADRs 0001 to 0007 for contradictions. Wrote `IMPLEMENTATION_PLAN.md` (architecture, ADR index, folder structure, dependencies, sequence, milestones M1 to M5, day-wise roadmap 14 to 24 December, blockers, inconsistencies, first task). Updated README, PROJECT_CONTEXT and SESSION_HANDOVER. No code written.
+- Secrets check on tracked files: no API keys or tokens found. `.env` does not exist.
+- Left untracked on purpose: `presentation/` (team deliverable; publication needs a team decision) and `thread_tokens.py` (personal laptop tool)
+
+**Flagged, not yet changed (to discuss before any edit):**
+- `PROBLEM_BRIEF.md` describes one LLM agent; the deck describes four agents
+- Pricing: `PROBLEM_BRIEF.md` gives pilot and licence ranges; slide 7 gives Rs 20 per resolved case
+- Competitors: slide 6 names Falcon, UnifyApps and M2P; `PROBLEM_BRIEF.md` says no verified vendor and excludes M2P
+
+**Decided:**
+- Four-agent architecture is the main design; the single-agent baseline is the comparison and fallback
+- Build order: synthetic data, mock systems, deterministic lookup tools, rule engine, then baseline, then four agents
+- Competitor and pricing claims stay marked unverified and unvalidated until checked
+- Stack: Python standard library only, plain HTML approval screen, no UI framework (ADR 0002)
+- AI model: Claude API, Haiku first with a configurable model ID; same model for baseline and four-agent design; key in a git-ignored `.env`; mock mode (ADR 0003)
+- Created `.gitignore` (before any secret file) and `.env.example` with placeholders only; no `.env` exists yet
+- Confirmed: the Claude subscription does not include API access; separate Console credits are needed (Max, Ultra and Team plans include some API credits)
+- Dataset design: 60 labelled synthetic cases (30 straightforward, 10 incomplete, 10 conflicting, 10 ambiguous); 40 for development, 20 held out; ground truth kept separate from agent-readable data (ADR 0004). No data files created yet
+- Evaluation: strict case-level accuracy (root cause, action and escalation all correct) as primary metric, with per-component accuracy, evidence grounding, rule and compensation accuracy, missed and unnecessary escalations, time, cost and unauthorised-action attempts; same criteria for both architectures; 2019 circular marked currency unverified (ADR 0005)
+- Rules: a separate `rules.json` with IDs, categories, deadlines, amounts, sources, dates and currency status; deterministic code calculates; the Decision Agent gets the rule and results, not its own interpretation; missing or unclear rules go to human review; the same file and engine for both architectures (ADR 0006)
+- Roles (provisional until all three confirm): Rudra on architecture, agent development and orchestration, rule engine, integration and GitHub; Aryan on dataset, labels, three mock systems and lookup tools; Ahmad on approval interface, Communication Agent, evaluation and dashboard. Testing, debugging, documentation, source verification and presentation are shared. Ahmad's surname is not assumed. Recorded in README and PROJECT_CONTEXT
+- Mock systems: three JSON files (`core_banking.json`, `upi_switch.json`, `npci_status.json`) joined by one transaction reference; read-only standard-library lookup functions with explicit statuses (success, missing, invalid reference, simulated failure), timestamps, source IDs and evidence IDs; conflicts and gaps are kept, never resolved; ground truth separate; no agent can modify records or move money (ADR 0007)
+
+**Stuck on:**
+- Blockers (IMPLEMENTATION_PLAN.md section 8): Console API credits; regulatory verification (2019 circular currency, unread NPCI circulars); documentation and presentation mismatches (section 9); role split not yet confirmed by all three; manual verification and TA approval still open.
+

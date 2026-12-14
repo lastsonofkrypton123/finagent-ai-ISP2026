@@ -5,7 +5,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 
 ## Current status
 - **Final project: ResolveUPI AI** (UPI Dispute Resolution Agent). Team: Rudra Mehta (`lastsonofkrypton123`), Aryan Patel (`aryanp8-gif`), Ahmad (`ahmadm1506`). Repo: https://github.com/lastsonofkrypton123/finagent-ai, branch `main`.
-- Documentation phase is done; **no code has been written**. Next phase is building the prototype with synthetic data.
+- Design phase complete on 14 Dec 2026: ADRs 0001 to 0007 and `IMPLEMENTATION_PLAN.md`. **No code has been written.** The first task is in `IMPLEMENTATION_PLAN.md` section 11.
 
 ## Completed
 - Group Formation Google Sheet (stated by user).
@@ -29,6 +29,15 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - ResolveUPI AI is final. Pricing (pilot Rs 3 to 6 lakh; licence Rs 18 to 45 lakh) is an **unvalidated hypothesis**.
 - Competitor gap is **unverified**. No regulation is stated as current without confirmation.
 - Agent assists only; a human officer decides; synthetic data only.
+- **14 Dec 2026:** four-agent architecture is the preferred design (ADR 0001); single-agent baseline is the comparison and fallback; deterministic work stays in code. No code written yet.
+- **14 Dec 2026:** stack is Python standard library only with a plain HTML approval screen (ADR 0002). Installing packages needs asking first.
+- **14 Dec 2026:** AI step uses the Claude API (Haiku first, model ID configurable, same model for both architectures; ADR 0003). Key only in a local `.env`, which is git-ignored. `.gitignore` and `.env.example` exist. The subscription does not include API access, so Console credits are needed before live runs. No `.env` created.
+- **14 Dec 2026:** dataset is 60 labelled synthetic cases (30/10/10/10 by category), 40 for development and 20 held out, ground truth separate from agent data (ADR 0004). No data files created yet.
+- **14 Dec 2026:** evaluation uses strict case-level accuracy as the primary metric, with component, safety, time and cost tracking, the same for both architectures (ADR 0005). The 2019 RBI circular stays "currency unverified".
+- **14 Dec 2026:** compensation and deadline rules live in `rules.json`, read with the standard-library JSON module and calculated by deterministic code; the Decision Agent gets the rule and results only; gaps go to human review; same file and engine for both architectures (ADR 0006). The 2019 circular stays currency unverified and is used only in labelled demos.
+- **14 Dec 2026:** role split is provisional until all three confirm: Rudra (architecture, agents, orchestration, rule engine, integration, GitHub); Aryan (dataset, labels, mock systems, lookup tools); Ahmad (approval interface, Communication Agent, evaluation, dashboard). Shared work and whole-project understanding for all. Recorded in README and PROJECT_CONTEXT. Ahmad's surname still not recorded.
+- **14 Dec 2026:** mock systems are `core_banking.json`, `upi_switch.json` and `npci_status.json`, joined by one transaction reference. Read-only standard-library lookup functions return explicit statuses and evidence IDs. Conflicts and gaps are never resolved. Ground truth is separate. No agent can change records or move money (ADR 0007).
+- **Open mismatches (to discuss before editing):** PROBLEM_BRIEF one agent vs deck four agents; pricing (pilot/licence vs Rs 20 per case); deck names Falcon, UnifyApps and M2P as competitors, brief says unverified and excludes M2P.
 
 ## Next recommended steps
 1. Write and submit the 400-word reflection (without AI), then submit Session 02 and ask for the `session-02` tag.
