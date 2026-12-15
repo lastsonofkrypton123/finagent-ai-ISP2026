@@ -124,6 +124,26 @@ _INSTRUCTION = re.compile(
 )
 
 
+def _soft_notes(output: dict, missing: list) -> list:
+    """Problems that do not justify a retry but that the officer should see."""
+    notes = []
+    amount = output.get("amount")
+    if isinstance(amount, dict) and amount.get("quote"):
+        digits = [float(x.replace(",", "")) for x in re.findall(r"\d[\d,]*(?:\.\d+)?", amount["quote"])]
+        try:
+            literal = float(amount["value"]) in digits
+        except (TypeError, ValueError):
+            literal = False
+        if not literal:
+            notes.append(f"amount {amount['value']} is not written as digits in its quote "
+                         f"({amount['quote']!r}); an officer should confirm")
+    said = sorted(output.get("missing_fields") or [])
+    if said != sorted(missing):
+        notes.append(f"model's missing_fields ({', '.join(said) or 'none'}) differs from what code sees "
+                     f"({', '.join(sorted(missing)) or 'none'}); code's list is used")
+    return notes
+
+
 def _route(complaint: str, output: dict) -> list:
     """Reasons a human must see this Claim before anything else happens. Empty means go on."""
     reasons = []
@@ -156,9 +176,9 @@ def process_complaint(complaint: str, metadata: dict, model_call: ModelCall) -> 
             log.append(f"Attempt {attempt} accepted.")
             phrase = (output.get("date_phrase") or {}).get("value")
             resolved, note = resolve_date(phrase, metadata["received_at"])
-            notes = [note] if note else []
             reasons = _route(complaint, output)
             missing = [f for f in ("transaction_ref", "amount", "date_phrase") if output.get(f) is None]
+            notes = ([note] if note else []) + _soft_notes(output, missing)
             status = "human_review" if reasons else "to_evidence"
             log.append(f"Routed: {status}.")
             return IntakeResult(

@@ -287,5 +287,33 @@ class HiddenInstructions(unittest.TestCase):
         self.assertEqual(result.status, "to_evidence")
 
 
+class OfficerNotes(unittest.TestCase):
+    def test_an_amount_written_in_words_gives_a_note_but_still_proceeds(self):
+        text = "Mere account se do hazaar kat gaye, payment fail ho gaya. Ref UPI771200998877."
+        out = model_output(
+            transaction_ref=field("UPI771200998877"),
+            amount=field(2000, "do hazaar"),
+            claimed_category=field("failed", "payment fail ho gaya"),
+            summary_en="Customer says Rs 2,000 was debited and the payment failed.",
+            language="Hinglish",
+            missing_fields=["date_phrase"],
+        )
+        result = process_complaint(text, META, fake_model(out))
+        self.assertEqual(result.status, "to_evidence")
+        self.assertEqual(result.attempts, 1)
+        self.assertTrue(any("amount" in n for n in result.notes), result.notes)
+
+    def test_a_digit_amount_gives_no_amount_note(self):
+        result = process_complaint(CLEAN, META, fake_model(clean_output()))
+        self.assertFalse(any("amount" in n for n in result.notes))
+
+    def test_a_missing_field_list_that_disagrees_with_code_gives_a_note_and_code_wins(self):
+        out = clean_with(date_phrase=None, missing_fields=[])
+        result = process_complaint(CLEAN, META, fake_model(out))
+        self.assertEqual(result.missing_fields, ["date_phrase"])
+        self.assertEqual(result.attempts, 1)
+        self.assertTrue(any("missing_fields" in n for n in result.notes), result.notes)
+
+
 if __name__ == "__main__":
     unittest.main()
