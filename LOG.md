@@ -121,3 +121,14 @@
 **Not done:**
 - Dataset labels and ADR 0004 not yet updated for the extra Intake label fields. The UI-variant prototype of the officer's Claim screen was not built (it belongs with the approval-screen work). No Intake code written yet.
 
+## Session 3, continued (15 December 2026): Intake Agent implemented
+
+**Built (committed on `claude/quirky-cannon-cjch46`, not pushed):**
+- `src/resolveupi/agents/intake.py` and `tests/test_intake.py`: all eight tickets (#28 to #35), test-first at the single agreed seam (`process_complaint`, model call passed in). Standard library only; `unittest`.
+- 33 tests, all passing; mypy reports no issues. No real model was called: every test uses canned model outputs.
+- Code review (medium) found four real bugs and three smaller issues; fixed with tests first: a blank quote passed the check; `date_phrase` was not checked against its quote; malformed field types crashed instead of retrying; a failing model call escaped instead of counting as a failed attempt; mypy errors; an explicit year in a date phrase was ignored.
+
+**Left open:**
+- Whether a model call with no mock marker should count as real or mock (default is real). Needs a team decision before evaluation.
+- The "states a cause or recommendation" check is a crude word list; the quote check cannot catch a wrong value with a real quote. Both are documented limits, not bugs.
+- Not pushed. The pull request (#36) was described as documentation only, so its description needs updating if this code is added to it.

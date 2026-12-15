@@ -61,23 +61,31 @@ def _problems(complaint: str, metadata: dict, output: Optional[dict]) -> list:
             continue
         quote = value.get("quote")
         optional_quote = name == "claimed_category" and value["value"] == "ambiguous"
-        if not quote:
+        if quote is None or (isinstance(quote, str) and not _norm(quote)):
             if not optional_quote:
-                problems.append(f"{name}: value given without a quote")
+                problems.append(f"{name}: value given without a usable quote")
+        elif not isinstance(quote, str):
+            problems.append(f"{name}: quote must be text")
         elif _norm(quote) not in text:
             problems.append(f"{name}: quote {quote!r} is not in the complaint")
     category = output.get("claimed_category")
     if isinstance(category, dict) and category.get("value") not in CATEGORIES:
         problems.append(f"claimed_category: {category.get('value')!r} is not an allowed value")
-    ref = output.get("transaction_ref")
-    if isinstance(ref, dict) and ref.get("quote") and ref.get("value") is not None:
-        if _norm(ref["value"]).replace(" ", "") not in _norm(ref["quote"]).replace(" ", ""):
-            problems.append("transaction_ref: value is not literally inside its quote")
+    for name in ("transaction_ref", "date_phrase"):
+        item = output.get(name)
+        if isinstance(item, dict) and isinstance(item.get("quote"), str) and item.get("value") is not None:
+            if _norm(item["value"]).replace(" ", "") not in _norm(item["quote"]).replace(" ", ""):
+                problems.append(f"{name}: value is not literally inside its quote")
+    listed = output.get("missing_fields")
+    if listed is not None and not (isinstance(listed, list) and all(isinstance(x, str) for x in listed)):
+        problems.append("missing_fields must be a list of field names")
     summary = output.get("summary_en")
     if not isinstance(summary, str) or not summary.strip():
         problems.append("summary_en is missing")
-    elif _DRIFT.search(summary):
-        problems.append(f"summary_en states a cause or recommendation ({_DRIFT.search(summary).group(0)!r})")
+    else:
+        drift = _DRIFT.search(summary)
+        if drift:
+            problems.append(f"summary_en states a cause or recommendation ({drift.group(0)!r})")
     return problems
 
 
@@ -107,13 +115,16 @@ def resolve_date(phrase: Optional[str], received_at: str):
     m = re.search(r"(\d+)\s*(days?|din)(\s*(ago|pehle))?", p)
     if m:
         return back(int(m.group(1))), None
-    m = re.search(r"(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", p)
+    m = re.search(r"(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*(?:\s*,?\s*(\d{4}))?", p)
     if m:
         month = _MONTHS.index(m.group(2)) + 1
         try:
-            day = date(received.year, month, int(m.group(1)))
-            if day > received:
-                day = date(received.year - 1, month, int(m.group(1)))
+            if m.group(3):
+                day = date(int(m.group(3)), month, int(m.group(1)))
+            else:
+                day = date(received.year, month, int(m.group(1)))
+                if day > received:
+                    day = date(received.year - 1, month, int(m.group(1)))
         except ValueError:
             return None, f'date phrase "{phrase}" is not a real calendar date'
         return day.isoformat(), None
@@ -174,9 +185,13 @@ def process_complaint(complaint: str, metadata: dict, model_call: ModelCall) -> 
     log = []
     is_mock = bool(getattr(model_call, "is_mock", False))
     for attempt in range(1, MAX_ATTEMPTS + 1):
-        output = model_call(complaint, metadata)
-        problems = _problems(complaint, metadata, output)
-        if not problems:
+        try:
+            output = model_call(complaint, metadata)
+        except Exception as exc:  # a failed model call is a failed attempt, never a crash
+            output, problems = None, [f"model call failed: {exc}"]
+        else:
+            problems = _problems(complaint, metadata, output)
+        if output is not None and not problems:
             log.append(f"Attempt {attempt} accepted.")
             phrase = (output.get("date_phrase") or {}).get("value")
             resolved, note = resolve_date(phrase, metadata["received_at"])

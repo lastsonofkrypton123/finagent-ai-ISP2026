@@ -376,5 +376,47 @@ class MockMarker(unittest.TestCase):
         self.assertTrue(result.is_mock)
 
 
+class ReviewFindings(unittest.TestCase):
+    def retried(self, bad):
+        result = process_complaint(CLEAN, META, fake_model(bad, clean_output()))
+        self.assertEqual(result.attempts, 2)
+        self.assertEqual(result.status, "to_evidence")
+
+    def test_a_blank_quote_is_rejected(self):
+        self.retried(clean_with(amount={"value": 9999, "quote": "   "}))
+
+    def test_a_date_phrase_that_is_not_in_its_quote_is_rejected(self):
+        self.retried(clean_with(date_phrase={"value": "yesterday", "quote": "payment of Rs 2,500"}))
+
+    def test_malformed_types_are_rejected_not_crashed_on(self):
+        self.retried(clean_with(missing_fields=[1, "amount"]))
+        self.retried(clean_with(missing_fields="amount"))
+        self.retried(clean_with(amount={"value": 2500, "quote": 2500}))
+
+    def test_a_model_call_that_raises_counts_as_a_failed_attempt(self):
+        calls = []
+
+        def flaky(complaint, metadata):
+            calls.append(1)
+            if len(calls) == 1:
+                raise TimeoutError("simulated timeout")
+            return clean_output()
+
+        result = process_complaint(CLEAN, META, flaky)
+        self.assertEqual((result.status, result.attempts), ("to_evidence", 2))
+        self.assertTrue(any("timeout" in line.lower() for line in result.log))
+
+    def test_a_model_call_that_always_raises_ends_in_human_review(self):
+        def broken(complaint, metadata):
+            raise TimeoutError("simulated timeout")
+
+        result = process_complaint(CLEAN, META, broken)
+        self.assertEqual(result.status, "human_review")
+        self.assertIsNone(result.claim)
+
+    def test_an_explicit_year_in_a_date_phrase_is_respected(self):
+        self.assertEqual(complaint_with_date("12 Dec 2025").resolved_date, "2025-12-12")
+
+
 if __name__ == "__main__":
     unittest.main()
