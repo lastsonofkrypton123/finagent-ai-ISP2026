@@ -5,6 +5,7 @@ mock mode can supply canned outputs. Intake has no tools and never looks at reco
 """
 import re
 from dataclasses import dataclass, field
+from datetime import date, timedelta
 from typing import Callable, Optional
 
 ModelCall = Callable[[str, dict], Optional[dict]]
@@ -19,6 +20,8 @@ class IntakeResult:
     claim: Optional[dict] = None
     attempts: int = 0
     reasons: list = field(default_factory=list)
+    notes: list = field(default_factory=list)
+    resolved_date: Optional[str] = None
     log: list = field(default_factory=list)
 
 
@@ -74,6 +77,45 @@ def _problems(complaint: str, metadata: dict, output: Optional[dict]) -> list:
     return problems
 
 
+_MONTHS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
+
+
+def resolve_date(phrase: Optional[str], received_at: str):
+    """Turn the customer's own words for a date into (ISO date, note), using the received time."""
+    if phrase is None:
+        return None, None
+    p = _norm(phrase)
+    received = date.fromisoformat(received_at[:10])
+
+    def back(days: int) -> str:
+        return (received - timedelta(days=days)).isoformat()
+
+    if p in ("today", "aaj"):
+        return back(0), None
+    if p in ("yesterday", "kal"):
+        note = None
+        if p == "kal":
+            note = ('"kal" can mean yesterday or tomorrow in Hindi; read as yesterday '
+                    "because a complaint is about the past")
+        return back(1), note
+    if p in ("day before yesterday", "parson", "parso", "parsoon"):
+        return back(2), None
+    m = re.search(r"(\d+)\s*(days?|din)(\s*(ago|pehle))?", p)
+    if m:
+        return back(int(m.group(1))), None
+    m = re.search(r"(\d{1,2})\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)", p)
+    if m:
+        month = _MONTHS.index(m.group(2)) + 1
+        try:
+            day = date(received.year, month, int(m.group(1)))
+            if day > received:
+                day = date(received.year - 1, month, int(m.group(1)))
+        except ValueError:
+            return None, f'date phrase "{phrase}" is not a real calendar date'
+        return day.isoformat(), None
+    return None, f'date phrase "{phrase}" could not be turned into a date'
+
+
 def process_complaint(complaint: str, metadata: dict, model_call: ModelCall) -> IntakeResult:
     log = []
     for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -81,7 +123,13 @@ def process_complaint(complaint: str, metadata: dict, model_call: ModelCall) -> 
         problems = _problems(complaint, metadata, output)
         if not problems:
             log.append(f"Attempt {attempt} accepted.")
-            return IntakeResult(status="to_evidence", claim=output, attempts=attempt, log=log)
+            phrase = (output.get("date_phrase") or {}).get("value")
+            resolved, note = resolve_date(phrase, metadata["received_at"])
+            notes = [note] if note else []
+            return IntakeResult(
+                status="to_evidence", claim=output, attempts=attempt,
+                notes=notes, resolved_date=resolved, log=log,
+            )
         log.append(f"Attempt {attempt} failed the check: {'; '.join(problems)}.")
     return IntakeResult(
         status="human_review",

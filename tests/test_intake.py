@@ -160,5 +160,59 @@ class UntrustworthyOutputs(unittest.TestCase):
         self.assertEqual(result.attempts, 1)
 
 
+def complaint_with_date(phrase, received="2026-12-15T10:30:00+05:30"):
+    meta = {"complaint_id": "C-2000", "received_at": received, "language_hint": "en"}
+    text = f"Payment of Rs 700 failed {phrase}. Ref UPI123123123123."
+    out = model_output(
+        complaint_id="C-2000",
+        received_at=received,
+        transaction_ref=field("UPI123123123123"),
+        amount=field(700, "Rs 700"),
+        date_phrase=field(phrase),
+        claimed_category=field("failed", "Payment of Rs 700 failed"),
+        summary_en="Customer says a Rs 700 payment failed.",
+    )
+    return process_complaint(text, meta, fake_model(out))
+
+
+class DatesByCode(unittest.TestCase):
+    def test_date_phrases_are_turned_into_calendar_dates_by_code(self):
+        cases = [
+            ("today", "2026-12-15"),
+            ("aaj", "2026-12-15"),
+            ("yesterday", "2026-12-14"),
+            ("parson", "2026-12-13"),
+            ("day before yesterday", "2026-12-13"),
+            ("3 days ago", "2026-12-12"),
+            ("2 din pehle", "2026-12-13"),
+            ("12 Dec", "2026-12-12"),
+        ]
+        for phrase, expected in cases:
+            with self.subTest(phrase):
+                self.assertEqual(complaint_with_date(phrase).resolved_date, expected)
+
+    def test_a_day_and_month_after_the_received_date_means_the_previous_year(self):
+        result = complaint_with_date("20 Dec", received="2026-01-05T09:00:00+05:30")
+        self.assertEqual(result.resolved_date, "2025-12-20")
+
+    def test_kal_is_read_as_yesterday_with_a_note_for_the_officer(self):
+        result = complaint_with_date("kal")
+        self.assertEqual(result.resolved_date, "2026-12-14")
+        self.assertTrue(any("kal" in n for n in result.notes))
+
+    def test_an_unresolvable_phrase_leaves_the_date_empty_with_a_note_and_no_retry(self):
+        result = complaint_with_date("a while back")
+        self.assertIsNone(result.resolved_date)
+        self.assertEqual(result.status, "to_evidence")
+        self.assertEqual(result.attempts, 1)
+        self.assertTrue(result.notes)
+
+    def test_an_impossible_calendar_date_is_left_empty_with_a_note_not_a_crash(self):
+        result = complaint_with_date("31 Feb")
+        self.assertIsNone(result.resolved_date)
+        self.assertEqual(result.status, "to_evidence")
+        self.assertTrue(result.notes)
+
+
 if __name__ == "__main__":
     unittest.main()
