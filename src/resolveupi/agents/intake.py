@@ -4,6 +4,7 @@ Single public seam: process_complaint. The model call is passed in, so tests and
 mock mode can supply canned outputs. Intake has no tools and never looks at records.
 """
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Callable, Optional
@@ -27,7 +28,8 @@ class IntakeResult:
 
 
 def _norm(text: str) -> str:
-    return " ".join(str(text).lower().split())
+    """Compare text without caring about case, spacing or the Unicode form of a letter."""
+    return " ".join(unicodedata.normalize("NFC", str(text)).lower().split())
 
 
 CATEGORIES = ("failed", "pending", "wrongly_debited", "out_of_scope", "ambiguous")

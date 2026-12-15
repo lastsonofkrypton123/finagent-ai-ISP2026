@@ -315,5 +315,45 @@ class OfficerNotes(unittest.TestCase):
         self.assertTrue(any("missing_fields" in n for n in result.notes), result.notes)
 
 
+HINDI = "मेरे खाते से 2,000 रुपये कट गए, पेमेंट फेल हो गया। Ref UPI771200998877."
+HINDI_META = {"complaint_id": "C-3001", "received_at": "2026-12-15T10:30:00+05:30", "language_hint": "hi"}
+
+
+def hindi_output(quote="पेमेंट फेल हो गया"):
+    return model_output(
+        complaint_id="C-3001",
+        transaction_ref=field("UPI771200998877"),
+        amount=field(2000, "2,000"),
+        claimed_category=field("failed", quote),
+        summary_en="Customer says Rs 2,000 was debited and the payment failed.",
+        language="Hindi",
+        missing_fields=["date_phrase"],
+    )
+
+
+class HindiAndHinglish(unittest.TestCase):
+    def test_a_devanagari_complaint_passes_with_an_exact_quote_and_an_english_summary(self):
+        result = process_complaint(HINDI, HINDI_META, fake_model(hindi_output()))
+        self.assertEqual(result.status, "to_evidence")
+        self.assertEqual(result.claim["language"], "Hindi")
+        self.assertEqual(result.claim["claimed_category"]["quote"], "पेमेंट फेल हो गया")
+        self.assertTrue(result.claim["summary_en"].isascii())
+
+    def test_an_invented_hindi_quote_is_still_rejected(self):
+        result = process_complaint(HINDI, HINDI_META, fake_model(hindi_output("मैंने पांच हज़ार दिए"), hindi_output()))
+        self.assertEqual(result.attempts, 2)
+
+    def test_a_quote_that_differs_only_in_unicode_form_still_matches(self):
+        # complaint has the letter as base + nukta; the model returns the single precomposed letter
+        complaint = "मेरे खाते से 2,000 रुपये कट गए, पेमेंट फ\u093cेल हो गया। Ref UPI771200998877."
+        quote = "पेमेंट \u095eेल हो गया"
+        result = process_complaint(complaint, HINDI_META, fake_model(hindi_output(quote)))
+        self.assertEqual(result.attempts, 1)
+
+    def test_a_quote_that_differs_only_in_spacing_still_matches(self):
+        result = process_complaint(HINDI, HINDI_META, fake_model(hindi_output("पेमेंट   फेल\nहो गया")))
+        self.assertEqual(result.attempts, 1)
+
+
 if __name__ == "__main__":
     unittest.main()
