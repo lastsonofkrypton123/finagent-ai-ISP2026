@@ -91,3 +91,13 @@
 **Stuck on:**
 - Blockers (IMPLEMENTATION_PLAN.md section 8): Console API credits; regulatory verification (2019 circular currency, unread NPCI circulars); documentation and presentation mismatches (section 9); role split not yet confirmed by all three; manual verification and TA approval still open.
 
+## Session 3, continued (15 December 2026)
+
+**Built:**
+- Created 5 GitHub milestones (M1 to M5, from `IMPLEMENTATION_PLAN.md` section 6) with 5 issues each (issues 1 to 25); suggested owners are named in each issue and remain provisional
+- Issue 1: synthetic mock banking data for the 40 development cases in `data/mock/` (core banking, UPI switch, NPCI status, joined by `txn_ref`, with source and evidence IDs, deliberate gaps and conflicts), a schema README and `tests/test_mock_data.py` (4 tests pass). Opened as pull request 26 on branch `issue-1-mock-banking-data`
+
+**Decided:**
+- The mix of scenarios in the mock data was chosen by the assistant and has not been reviewed by the team; Aryan (suggested owner) should review it
+- Ground-truth labels are not in the mock files (issue 5)
+
