@@ -41,6 +41,11 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - **14 Dec 2026:** mock systems are `core_banking.json`, `upi_switch.json` and `npci_status.json`, joined by one transaction reference. Read-only standard-library lookup functions return explicit statuses and evidence IDs. Conflicts and gaps are never resolved. Ground truth is separate. No agent can change records or move money (ADR 0007).
 - **Open mismatches (to discuss before editing):** PROBLEM_BRIEF one agent vs deck four agents; pricing (pilot/licence vs Rs 20 per case); deck names Falcon, UnifyApps and M2P as competitors, brief says unverified and excludes M2P.
 
+- **15 Dec 2026 (Intake Agent):** design recorded in ADR 0008 and `CONTEXT.md` (glossary). Intake extracts a quoted Claim only; no tools; nulls for gaps; one retry on a failed quote check, then human review; missing transaction reference, several transactions, out-of-scope and instructions inside a complaint all go to human review; dates calculated by code; Intake scored separately. A throwaway logic prototype is on branch `claude/intake-prototype-throwaway` (not for `main`). GitHub: spec #27 and tickets #28 to #35 (all `ready-for-agent`; #28 starts first). The rest is on `claude/quirky-cannon-cjch46`, in a pull request awaiting the user's review; nothing is merged.
+- **Still to do from that session:** add stated-value fields for Intake to the ADR 0004 labels (Aryan); add Intake metrics to ADR 0005 (Ahmad); decide where the prototype is kept (throwaway branch, per the prototype skill); the officer's Claim screen layout is open and belongs with Ahmad's approval screen. `docs/design.md` does not exist.
+
+- **15 Dec 2026 (Intake implemented):** tickets #28 to #35 are implemented and committed locally (33 tests pass, mypy clean, review fixes applied), **not yet pushed**. Open: default for an unmarked mock model (team decision); issues #28 to #35 left open until the code is reviewed and merged.
+
 ## Next recommended steps
 1. Write and submit the 400-word reflection (without AI), then submit Session 02 and ask for the `session-02` tag.
 2. Split remaining manual verification three ways; save progress in the workbook; then update the disclosure in `README.md`, `PROBLEM_BRIEF.md`, `research/` and this file with real counts.

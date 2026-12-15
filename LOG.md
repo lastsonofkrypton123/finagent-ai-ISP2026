@@ -101,3 +101,44 @@
 - The mix of scenarios in the mock data was chosen by the assistant and has not been reviewed by the team; Aryan (suggested owner) should review it
 - Ground-truth labels are not in the mock files (issue 5)
 
+## Session 3, continued (15 December 2026): Intake Agent design
+
+**Built:**
+- Grilling session on the Intake Agent. The file `docs/design.md` named in the request does not exist; the design was taken from ADR 0001 and `IMPLEMENTATION_PLAN.md`.
+- `CONTEXT.md` (new): glossary of Complaint, Claim, Evidence, Case, Dispute category, Root cause, Recommendation, Decision.
+- `docs/adr/0008-...md` (new): Intake Agent design.
+- `prototypes/intake-claim-check.PROTOTYPE.html` (new, throwaway): one-file logic prototype with ten walkthroughs. Run in a headless browser: no console errors, each walkthrough ended in the state its description gives. No AI model was called; model outputs are canned.
+
+**Decided:**
+- Intake extracts and classifies a Claim only: no tools, no lookups, no root cause, no recommendation. Input is complaint text plus trusted metadata (complaint ID, received time, language tag as a hint only).
+- Every extracted value carries an exact quote that code checks; a failed check allows one retry, then human review; nothing silently dropped.
+- Gaps stay null and are flagged, never guessed; the agent never contacts the customer.
+- Summary is in English, quotes stay in the original language. `out_of_scope` is an allowed category. Relative dates ("parson") are calculated by code. Several transactions in one complaint and instructions inside a complaint are flagged for a human. A Claim with no transaction reference goes to human review.
+- Intake is scored on its own (category accuracy, rate of invented values); this needs extra stated-value fields in the ADR 0004 labels. Mock-mode Claims never count toward scores.
+
+**Found by the prototype:**
+- The quote check cannot catch a wrong value with a real quote; only scoring against labels can.
+- The check for Intake stating a cause or recommendation is a crude word list and will have false positives and misses.
+
+**Published on GitHub (at the user's request):**
+- Spec: issue #27 (Intake Agent, single test seam at the module's entry point, label `ready-for-agent`).
+- Eight tickets, #28 to #35, each naming #27 as parent and listing blockers: #28 clean Claim tracer bullet; #29 quote check, retry, human review; #30 dates by code; #31 gaps, out-of-scope, multiple transactions; #32 hidden instructions; #33 officer notes; #34 Hindi/Hinglish/Devanagari; #35 mock marker. #28 has no blockers; #29 to #33 and #35 wait on #28; #34 waits on #29.
+- Not made into tickets: the dataset label fields for Intake (Aryan) and the Intake metrics (Ahmad); they are listed in the handover instead.
+
+**Git:**
+- The prototype is on its own throwaway branch `claude/intake-prototype-throwaway` (pushed, not for `main`). Everything else is on `claude/quirky-cannon-cjch46` with a pull request for the user to review. Nothing merged.
+
+**Not done:**
+- Dataset labels and ADR 0004 not yet updated for the extra Intake label fields. The UI-variant prototype of the officer's Claim screen was not built (it belongs with the approval-screen work).
+
+## Session 3, continued (15 December 2026): Intake Agent implemented
+
+**Built (committed and pushed on `claude/quirky-cannon-cjch46`, pull request #36):**
+- `src/resolveupi/agents/intake.py` and `tests/test_intake.py`: all eight tickets (#28 to #35), test-first at the single agreed seam (`process_complaint`, model call passed in). Standard library only; `unittest`.
+- 33 tests, all passing; mypy reports no issues. No real model was called: every test uses canned model outputs.
+- Code review (medium) found four real bugs and three smaller issues; fixed with tests first: a blank quote passed the check; `date_phrase` was not checked against its quote; malformed field types crashed instead of retrying; a failing model call escaped instead of counting as a failed attempt; mypy errors; an explicit year in a date phrase was ignored.
+
+**Left open:**
+- Whether a model call with no mock marker should count as real or mock (default is real). Needs a team decision before evaluation.
+- The "states a cause or recommendation" check is a crude word list; the quote check cannot catch a wrong value with a real quote. Both are documented limits, not bugs.
+- Pull request #36 now covers the design documents and this code; it is not merged.
