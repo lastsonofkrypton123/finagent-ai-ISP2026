@@ -45,6 +45,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - **Still to do from that session:** add stated-value fields for Intake to the ADR 0004 labels (Aryan); add Intake metrics to ADR 0005 (Ahmad); decide where the prototype is kept (throwaway branch, per the prototype skill); the officer's Claim screen layout is open and belongs with Ahmad's approval screen. `docs/design.md` does not exist.
 
 - **15 Dec 2026 (Intake implemented):** tickets #28 to #35 are implemented and committed locally (33 tests pass, mypy clean, review fixes applied), **not yet pushed**. Open: default for an unmarked mock model (team decision); issues #28 to #35 left open until the code is reviewed and merged.
+- **15 Dec 2026 (retro):** done by hand (the `retro` skill is an unfinished stub outside the stable plugin); saved in `docs/retro-2026-12-15-intake-agent.md`. Its suggestions are not applied; items 1, 2 and 6 need a decision from the user.
 
 ## Next recommended steps
 1. Write and submit the 400-word reflection (without AI), then submit Session 02 and ask for the `session-02` tag.
