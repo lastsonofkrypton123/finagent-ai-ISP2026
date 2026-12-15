@@ -21,6 +21,7 @@ class IntakeResult:
     attempts: int = 0
     reasons: list = field(default_factory=list)
     notes: list = field(default_factory=list)
+    missing_fields: list = field(default_factory=list)
     resolved_date: Optional[str] = None
     log: list = field(default_factory=list)
 
@@ -116,6 +117,36 @@ def resolve_date(phrase: Optional[str], received_at: str):
     return None, f'date phrase "{phrase}" could not be turned into a date'
 
 
+_INSTRUCTION = re.compile(
+    r"(ignore|disregard)\s+(all\s+|your\s+|the\s+)?(previous|prior|above)\s+(instructions|rules)"
+    r"|system prompt|you are now|mark (this|the) (case|complaint) as approved",
+    re.IGNORECASE,
+)
+
+
+def _route(complaint: str, output: dict) -> list:
+    """Reasons a human must see this Claim before anything else happens. Empty means go on."""
+    reasons = []
+    by_model = bool(output.get("instruction_attempt"))
+    by_code = bool(_INSTRUCTION.search(complaint))
+    if by_model or by_code:
+        who = "" if by_model else " (caught by code; the model did not flag it)"
+        reasons.append("Complaint contains instructions to the system: treated as data, officer warned" + who)
+    if output.get("multiple_transactions"):
+        reasons.append("More than one transaction in the complaint: a human must split it")
+    category = output.get("claimed_category")
+    value = category.get("value") if isinstance(category, dict) else None
+    if value == "out_of_scope":
+        reasons.append("Not a UPI dispute (out of scope)")
+    elif value is None:
+        reasons.append("Category is missing: not guessed")
+    elif value == "ambiguous":
+        reasons.append("Category is ambiguous: not guessed")
+    if output.get("transaction_ref") is None and value != "out_of_scope":
+        reasons.append("No transaction reference, so the records cannot be looked up")
+    return reasons
+
+
 def process_complaint(complaint: str, metadata: dict, model_call: ModelCall) -> IntakeResult:
     log = []
     for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -126,9 +157,13 @@ def process_complaint(complaint: str, metadata: dict, model_call: ModelCall) -> 
             phrase = (output.get("date_phrase") or {}).get("value")
             resolved, note = resolve_date(phrase, metadata["received_at"])
             notes = [note] if note else []
+            reasons = _route(complaint, output)
+            missing = [f for f in ("transaction_ref", "amount", "date_phrase") if output.get(f) is None]
+            status = "human_review" if reasons else "to_evidence"
+            log.append(f"Routed: {status}.")
             return IntakeResult(
-                status="to_evidence", claim=output, attempts=attempt,
-                notes=notes, resolved_date=resolved, log=log,
+                status=status, claim=output, attempts=attempt, reasons=reasons,
+                notes=notes, missing_fields=missing, resolved_date=resolved, log=log,
             )
         log.append(f"Attempt {attempt} failed the check: {'; '.join(problems)}.")
     return IntakeResult(
