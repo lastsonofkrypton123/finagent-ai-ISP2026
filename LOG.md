@@ -142,3 +142,17 @@
 - Whether a model call with no mock marker should count as real or mock (default is real). Needs a team decision before evaluation.
 - The "states a cause or recommendation" check is a crude word list; the quote check cannot catch a wrong value with a real quote. Both are documented limits, not bugs.
 - Pull request #36 now covers the design documents and this code; it is not merged.
+
+## Session 3, continued (15 December 2026): merge, retro and hand-off
+
+**Done:**
+- Resolved the merge conflict between this branch and `main` in `LOG.md` (both sides had added an entry); kept both entries, corrected three lines in the Intake entries that were no longer true. `SESSION_HANDOVER.md` merged cleanly. After the merge: 37 tests pass, mypy clean. Merge commit `ef8f446`.
+- Updated the description of pull request #36 to say it contains code as well as design documents, and that Intake is not complete.
+- Retro done by hand and saved as `docs/retro-2026-12-15-intake-agent.md`. The `retro` skill is not part of the stable plugin (it is a stub in the plugin's `in-progress` folder), so this is the skill's steps followed manually, not a run of the skill. None of its suggested changes have been applied.
+- Pull request #36 merged into `main` at the user's request.
+
+**Still open:**
+- Intake is built and tested only around the model call. Not built: the Claude API call and Intake prompt (needs API credits), Intake label fields (Aryan), Intake metrics (Ahmad), connection to the orchestrator and Evidence Agent.
+- Decision for the team: whether a model call with no mock marker counts as real or mock.
+- Issues #28 to #35 left open; the three-layout prototype of the officer's Claim screen was not built.
+
