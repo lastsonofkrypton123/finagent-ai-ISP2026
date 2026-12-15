@@ -24,6 +24,7 @@ class IntakeResult:
     notes: list = field(default_factory=list)
     missing_fields: list = field(default_factory=list)
     resolved_date: Optional[str] = None
+    is_mock: bool = False  # True when the model call is a mock; evaluation must leave these out
     log: list = field(default_factory=list)
 
 
@@ -171,6 +172,7 @@ def _route(complaint: str, output: dict) -> list:
 
 def process_complaint(complaint: str, metadata: dict, model_call: ModelCall) -> IntakeResult:
     log = []
+    is_mock = bool(getattr(model_call, "is_mock", False))
     for attempt in range(1, MAX_ATTEMPTS + 1):
         output = model_call(complaint, metadata)
         problems = _problems(complaint, metadata, output)
@@ -185,12 +187,14 @@ def process_complaint(complaint: str, metadata: dict, model_call: ModelCall) -> 
             log.append(f"Routed: {status}.")
             return IntakeResult(
                 status=status, claim=output, attempts=attempt, reasons=reasons,
-                notes=notes, missing_fields=missing, resolved_date=resolved, log=log,
+                notes=notes, missing_fields=missing, resolved_date=resolved,
+                is_mock=is_mock, log=log,
             )
         log.append(f"Attempt {attempt} failed the check: {'; '.join(problems)}.")
     return IntakeResult(
         status="human_review",
         attempts=MAX_ATTEMPTS,
         reasons=["Intake failed its checks twice: nothing was extracted that can be trusted"],
+        is_mock=is_mock,
         log=log,
     )

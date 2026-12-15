@@ -355,5 +355,26 @@ class HindiAndHinglish(unittest.TestCase):
         self.assertEqual(result.attempts, 1)
 
 
+class MockMarker(unittest.TestCase):
+    def mock_model(self, *outputs):
+        model = fake_model(*outputs)
+        model.is_mock = True
+        return model
+
+    def test_a_result_from_a_mock_model_is_marked_mock(self):
+        result = process_complaint(CLEAN, META, self.mock_model(clean_output()))
+        self.assertTrue(result.is_mock)
+
+    def test_a_result_from_a_real_model_is_not_marked_mock(self):
+        result = process_complaint(CLEAN, META, fake_model(clean_output()))
+        self.assertFalse(result.is_mock)
+
+    def test_the_marker_is_also_set_when_the_case_fails_to_human_review(self):
+        bad = clean_with(complaint_id="C-9999")
+        result = process_complaint(CLEAN, META, self.mock_model(bad, bad))
+        self.assertEqual(result.status, "human_review")
+        self.assertTrue(result.is_mock)
+
+
 if __name__ == "__main__":
     unittest.main()
