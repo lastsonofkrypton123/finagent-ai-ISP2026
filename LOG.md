@@ -91,9 +91,19 @@
 **Stuck on:**
 - Blockers (IMPLEMENTATION_PLAN.md section 8): Console API credits; regulatory verification (2019 circular currency, unread NPCI circulars); documentation and presentation mismatches (section 9); role split not yet confirmed by all three; manual verification and TA approval still open.
 
+## Session 3, continued (15 December 2026)
+
+**Built:**
+- Created 5 GitHub milestones (M1 to M5, from `IMPLEMENTATION_PLAN.md` section 6) with 5 issues each (issues 1 to 25); suggested owners are named in each issue and remain provisional
+- Issue 1: synthetic mock banking data for the 40 development cases in `data/mock/` (core banking, UPI switch, NPCI status, joined by `txn_ref`, with source and evidence IDs, deliberate gaps and conflicts), a schema README and `tests/test_mock_data.py` (4 tests pass). Opened as pull request 26 on branch `issue-1-mock-banking-data`
+
+**Decided:**
+- The mix of scenarios in the mock data was chosen by the assistant and has not been reviewed by the team; Aryan (suggested owner) should review it
+- Ground-truth labels are not in the mock files (issue 5)
+
 ## Session 3, continued (15 December 2026): Intake Agent design
 
-**Built (nothing committed):**
+**Built:**
 - Grilling session on the Intake Agent. The file `docs/design.md` named in the request does not exist; the design was taken from ADR 0001 and `IMPLEMENTATION_PLAN.md`.
 - `CONTEXT.md` (new): glossary of Complaint, Claim, Evidence, Case, Dispute category, Root cause, Recommendation, Decision.
 - `docs/adr/0008-...md` (new): Intake Agent design.
@@ -119,11 +129,11 @@
 - The prototype is on its own throwaway branch `claude/intake-prototype-throwaway` (pushed, not for `main`). Everything else is on `claude/quirky-cannon-cjch46` with a pull request for the user to review. Nothing merged.
 
 **Not done:**
-- Dataset labels and ADR 0004 not yet updated for the extra Intake label fields. The UI-variant prototype of the officer's Claim screen was not built (it belongs with the approval-screen work). No Intake code written yet.
+- Dataset labels and ADR 0004 not yet updated for the extra Intake label fields. The UI-variant prototype of the officer's Claim screen was not built (it belongs with the approval-screen work).
 
 ## Session 3, continued (15 December 2026): Intake Agent implemented
 
-**Built (committed on `claude/quirky-cannon-cjch46`, not pushed):**
+**Built (committed and pushed on `claude/quirky-cannon-cjch46`, pull request #36):**
 - `src/resolveupi/agents/intake.py` and `tests/test_intake.py`: all eight tickets (#28 to #35), test-first at the single agreed seam (`process_complaint`, model call passed in). Standard library only; `unittest`.
 - 33 tests, all passing; mypy reports no issues. No real model was called: every test uses canned model outputs.
 - Code review (medium) found four real bugs and three smaller issues; fixed with tests first: a blank quote passed the check; `date_phrase` was not checked against its quote; malformed field types crashed instead of retrying; a failing model call escaped instead of counting as a failed attempt; mypy errors; an explicit year in a date phrase was ignored.
@@ -131,4 +141,4 @@
 **Left open:**
 - Whether a model call with no mock marker should count as real or mock (default is real). Needs a team decision before evaluation.
 - The "states a cause or recommendation" check is a crude word list; the quote check cannot catch a wrong value with a real quote. Both are documented limits, not bugs.
-- Not pushed. The pull request (#36) was described as documentation only, so its description needs updating if this code is added to it.
+- Pull request #36 now covers the design documents and this code; it is not merged.

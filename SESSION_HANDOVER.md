@@ -1,6 +1,6 @@
 # SESSION_HANDOVER.md
 
-Last updated: 12 December 2026 (end of the working session that created the memory system).
+Last updated: 15 December 2026.
 Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `LOG.md` at the end of every session.
 
 ## Current status
@@ -8,6 +8,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - Design phase complete on 14 Dec 2026: ADRs 0001 to 0007 and `IMPLEMENTATION_PLAN.md`. **No code has been written.** The first task is in `IMPLEMENTATION_PLAN.md` section 11.
 
 ## Completed
+- 15 Dec 2026: 5 milestones and 25 issues created on GitHub. Issue 1 (mock banking data, 40 dev cases) done in pull request 26, awaiting review and merge; scenario mix not yet reviewed by the team.
 - Group Formation Google Sheet (stated by user).
 - PowerPoint presentation (stated by user).
 - Session 01 (ideas, competitor research, tag `session-01`).
@@ -16,6 +17,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - Memory system: `CLAUDE.md`, `PROJECT_CONTEXT.md`, this file.
 
 ## Pending
+- Review and merge pull request 26 (issue 1); then issues 2 to 25 per the milestones. Aryan to review the scenario mix in `data/mock/`.
 - **400-word independent reflection** (written by the team without AI; confirm required format and deadline: course rule is before 9:30 AM next class day).
 - Submit Session 02 on Google Classroom, create and push tag `session-02` (does not exist yet; the user must ask for it).
 - **Manual source verification:** started, incomplete. Re-read the saved workbook before reporting counts. Start with scanned NPCI circulars (IDs 51, 52, 26, 17, 54, 9, 18, 28, 16) and RBI AI guidance (ID 11); check currency of RBI/2019-20/67.
