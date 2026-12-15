@@ -149,7 +149,7 @@
 - Resolved the merge conflict between this branch and `main` in `LOG.md` (both sides had added an entry); kept both entries, corrected three lines in the Intake entries that were no longer true. `SESSION_HANDOVER.md` merged cleanly. After the merge: 37 tests pass, mypy clean. Merge commit `ef8f446`.
 - Updated the description of pull request #36 to say it contains code as well as design documents, and that Intake is not complete.
 - Retro done by hand and saved as `docs/retro-2026-12-15-intake-agent.md`. The `retro` skill is not part of the stable plugin (it is a stub in the plugin's `in-progress` folder), so this is the skill's steps followed manually, not a run of the skill. None of its suggested changes have been applied.
-- Pull request #36 merged into `main` at the user's request.
+- Pull request #36 was merged into `main` by Ahmad (`ahmadm1506`) at 10:26 UTC on 15 December, before this entry was pushed. This entry, the retro and the handover note went in a follow-up pull request from a fresh branch, because the original branch's pull request had already merged.
 
 **Still open:**
 - Intake is built and tested only around the model call. Not built: the Claude API call and Intake prompt (needs API credits), Intake label fields (Aryan), Intake metrics (Ahmad), connection to the orchestrator and Evidence Agent.
