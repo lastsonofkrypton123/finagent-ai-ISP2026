@@ -1,7 +1,7 @@
 # Decision: ResolveUPI AI
 
-**Decided by:** 
-**Date:** 
+**Decided by:** Rudra Mehta, Aryan Patel, Ahmad
+**Date:** 15 December 2026
 
 Source: Roast Room quick council, 15 Dec 2026 (`verdict.md`, unchanged). Advisors are simulations built from public work. Section 1 is the council's view; section 2 is ours. They differ.
 
