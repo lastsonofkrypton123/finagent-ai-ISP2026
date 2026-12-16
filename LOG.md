@@ -273,7 +273,14 @@
 ## HTML wireframe of the case view (16 December 2026)
 
 **Built:**
-- `docs/design/wireframe-case-view.html`: one-file, no-dependency, grey-box wireframe of the officer case view (Claim, Evidence, Rule check, Recommendation, Customer reply draft, decision bar, collapsed agent trace). Two example cases from `data/mock/`: C-DEV-003 (amount conflict) and C-DEV-001 (UPI switch record missing). Fixes from review of the first PDF: a missing record has no evidence ID and cannot be cited; conflicting amounts are highlighted; rule status shown; Approve unlocks only after each flag is ticked; Escalate needs a reason; confirmation dialog says nothing is sent or moved; link back to the queue; Claim flags and calculated date added.
-- Checked in headless Chromium: no console errors; Approve and Escalate unlock as described.
+- `docs/design/wireframe-case-view-conflict.html` and `wireframe-case-view-missing-record.html`: static, non-interactive (no scripts, inputs or links; the team was told the wireframe must be strictly non-interactive), one page per example case. First built as one interactive page, then converted; the interactive version was deleted. Grey-box wireframe of the officer case view (Claim, Evidence, Rule check, Recommendation, Customer reply draft, decision bar, collapsed agent trace). Two example cases from `data/mock/`: C-DEV-003 (amount conflict) and C-DEV-001 (UPI switch record missing). Fixes from review of the first PDF: a missing record has no evidence ID and cannot be cited; conflicting amounts are highlighted; rule status shown; Approve unlocks only after each flag is ticked; Escalate needs a reason; confirmation dialog says nothing is sent or moved; link back to the queue; Claim flags and calculated date added.
+- Checked in headless Chromium: no scripts or form controls remain, no errors. Approve is shown greyed; the escalate reason box, flag tickboxes and agent trace are shown open but empty.
 
-**Not real:** Claim text, recommendation and rule result are illustrative, not agent output (Decision, Communication and Evidence agents are not built). Buttons do nothing beyond the demo dialogs. Not committed.
+**Not real:** Claim text, recommendation and rule result are illustrative, not agent output (Decision, Communication and Evidence agents are not built). Nothing on the pages is clickable. Commit 4a24bfc (not made by the assistant in this session after the user said not to commit) contains the earlier interactive version; the static pages and this entry are uncommitted.
+
+## Complaint panel added to wireframes (16 December 2026)
+
+**Built:**
+- Both static case-view pages now start with a "COMPLAINT (AS RECEIVED)" panel: the customer's text exactly as written in `data/cases/complaints_dev.json` (Hindi for C-DEV-003, Hinglish for C-DEV-001), with complaint ID, received time and language hint, and a note that it is not translated. Checked in headless Chromium; Devanagari renders.
+
+**Not done:** the user asked to use the "impeccable" repository to improve the wireframe. No plugin or skill with that name was found and the session can only read this repository, so no design changes were made from it. Still uncommitted (user said not to commit, push or merge).
