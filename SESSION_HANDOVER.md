@@ -8,6 +8,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - Design phase complete on 14 Dec 2026: ADRs 0001 to 0007 and `IMPLEMENTATION_PLAN.md`. **No code has been written.** The first task is in `IMPLEMENTATION_PLAN.md` section 11.
 
 ## Completed
+- 16 Dec 2026: issue 9 (`python -m evaluation.run_eval`, token counting, held-out guard) done. M2 now waits only on #10 (live baseline run: needs API key and Console credits, plus current model prices for cost).
 - 16 Dec 2026: issue 8 (`evaluation/metrics.py`) done. Remaining in M2: #9 (`run_eval.py`, needs cost recording) and #10 (live baseline run, needs API key and credits).
 - 16 Dec 2026: issue 7 (single-agent baseline, vocabulary, scripted mock model) done. Live mode untried; cost tracking missing (issue 9).
 - 16 Dec 2026: issue 5 (60 labelled cases, complaints, mock records for all 60, `eval_truth/`) done. M1 issues 1 to 5 are complete. The answer key still needs review by Aryan and Ahmad. Held-out cases (`TXN2026EVL...`) must not be used for tuning.
