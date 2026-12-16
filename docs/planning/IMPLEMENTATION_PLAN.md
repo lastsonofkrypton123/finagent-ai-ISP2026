@@ -66,8 +66,8 @@ Ground rules that apply throughout:
 ```
 finagent-ai/
 ├── README.md, PROJECT_CONTEXT.md, LOG.md, SESSION_HANDOVER.md   (existing)
-├── PROBLEM_BRIEF.md, ideas.md, TODO.md, research/               (existing, unchanged)
-├── IMPLEMENTATION_PLAN.md                                       (this file)
+├── docs/products/PROBLEM_BRIEF.md, ideas.md, research/          (moved 16 Dec 2026)
+├── docs/planning/IMPLEMENTATION_PLAN.md, TODO.md                (moved 16 Dec 2026; this file)
 ├── CLAUDE.md                                                    (existing, unchanged)
 ├── .gitignore                                                   (exists)
 ├── .env.example                                                 (exists; placeholders only)
@@ -204,10 +204,10 @@ The roadmap fits the slide 9 plan (test bench first, then agents, then evaluatio
 
 These are not settled. Each needs a team decision before any document changes.
 
-1. **Agent design.** `PROBLEM_BRIEF.md` section 6 describes one LLM agent. The deck and ADR 0001 describe four agents, with the single agent as the baseline. ADR 0001 is followed here. The brief needs updating once the team agrees.
-2. **Pricing.** `PROBLEM_BRIEF.md` gives a pilot of Rs 3 to 6 lakh and a licence of Rs 18 to 45 lakh per year. Slide 7 gives Rs 20 per resolved case. Both are unvalidated hypotheses. No bank has been interviewed.
-3. **Competitors.** Slide 6 names Falcon (MerlinFX/DisputeFX), UnifyApps and M2P as the closest competitors. `PROBLEM_BRIEF.md` says no verified source identifies a vendor selling this product, and it excludes M2P. The competitor gap is unverified. The deck's claims about vendors are the vendors' own.
-4. **Ombudsman awards.** Slide 2 gives awards up to Rs 3 lakh for time and harassment and Rs 30 lakh for consequential loss. `PROBLEM_BRIEF.md` cites only the Rs 3 lakh figure (E20). The Rs 30 lakh figure needs a source check.
+1. **Agent design.** `docs/products/PROBLEM_BRIEF.md` section 6 describes one LLM agent. The deck and ADR 0001 describe four agents, with the single agent as the baseline. ADR 0001 is followed here. The brief needs updating once the team agrees.
+2. **Pricing.** `docs/products/PROBLEM_BRIEF.md` gives a pilot of Rs 3 to 6 lakh and a licence of Rs 18 to 45 lakh per year. Slide 7 gives Rs 20 per resolved case. Both are unvalidated hypotheses. No bank has been interviewed.
+3. **Competitors.** Slide 6 names Falcon (MerlinFX/DisputeFX), UnifyApps and M2P as the closest competitors. `docs/products/PROBLEM_BRIEF.md` says no verified source identifies a vendor selling this product, and it excludes M2P. The competitor gap is unverified. The deck's claims about vendors are the vendors' own.
+4. **Ombudsman awards.** Slide 2 gives awards up to Rs 3 lakh for time and harassment and Rs 30 lakh for consequential loss. `docs/products/PROBLEM_BRIEF.md` cites only the Rs 3 lakh figure (E20). The Rs 30 lakh figure needs a source check.
 5. **"Validated" rules.** ADR 0001 says deterministic code applies "validated banking rules". ADR 0006 says rules must be marked with their currency status, and the 2019 circular is currency unverified. Here "validated" means the code's behaviour has been tested against the source text. It does not mean the rule is confirmed as current law. The wording in ADR 0001 should be tightened.
 6. **Decision Agent inputs.** Slide 4 says the Decision Agent receives the Case Card and the timeline. ADR 0006 adds the rule and calculation results. This is an addition, not a conflict, but the slide should show it.
 

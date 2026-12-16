@@ -249,3 +249,12 @@
 
 **Done:**
 - Moved ADRs 0001 to 0008 from `docs/adr/` to `docs/decisions/` (with `git mv`, so history follows) and removed the empty `docs/adr/`. Updated the links in `README.md`, `PROJECT_CONTEXT.md` and `IMPLEMENTATION_PLAN.md`. Earlier log entries and the retro were left as written.
+
+## Repo reorganised into docs/ (16 December 2026)
+
+**Done:**
+- Moved with `git mv`: `IMPLEMENTATION_PLAN.md`, `TODO.md` to `docs/planning/`; `PROBLEM_BRIEF.md`, `ideas.md`, `research/` to `docs/products/`; `CONTEXT.md` to `docs/architecture/`; the Intake retro and `rules/README.md` (renamed `rules-README.md`) to `docs/engineering/`. `ideas.md` contents unchanged.
+- Updated links in README, PROJECT_CONTEXT, PROBLEM_BRIEF, IMPLEMENTATION_PLAN and the note text in `rules/rules.json`. Earlier log entries were left as written.
+
+**Open:**
+- `CLAUDE.md` still lists the old paths; not edited without the user's go-ahead.

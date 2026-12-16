@@ -56,11 +56,11 @@ The prototype will use synthetic transaction records, simulated banking logs and
 
 **Session 02 (11 December 2026):** ResolveUPI AI, the UPI Dispute Resolution Agent, is our **final selected project** for the three-member team.
 
-- Problem brief: [PROBLEM_BRIEF.md](PROBLEM_BRIEF.md) (the four faculty questions, customers, solution, feasibility, human oversight)
-- Research: [research/FINAL_VERIFIED_RESEARCH.md](research/FINAL_VERIFIED_RESEARCH.md) and [research/RESOLVEUPI_EVIDENCE_SUMMARY.md](research/RESOLVEUPI_EVIDENCE_SUMMARY.md)
+- Problem brief: [docs/products/PROBLEM_BRIEF.md](docs/products/PROBLEM_BRIEF.md) (the four faculty questions, customers, solution, feasibility, human oversight)
+- Research: [docs/products/research/FINAL_VERIFIED_RESEARCH.md](docs/products/research/FINAL_VERIFIED_RESEARCH.md) and [docs/products/research/RESOLVEUPI_EVIDENCE_SUMMARY.md](docs/products/research/RESOLVEUPI_EVIDENCE_SUMMARY.md)
 - Progress log: [LOG.md](LOG.md)
-- Design decisions: [docs/decisions/](docs/decisions/) (ADRs 0001 to 0007) and the development plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
-- Development status (14 December 2026): design complete, no code yet. Open blockers are listed in IMPLEMENTATION_PLAN.md section 8.
+- Design decisions: [docs/decisions/](docs/decisions/) (ADRs 0001 to 0007) and the development plan: [docs/planning/IMPLEMENTATION_PLAN.md](docs/planning/IMPLEMENTATION_PLAN.md)
+- Development status (14 December 2026): design complete, no code yet. Open blockers are listed in docs/planning/IMPLEMENTATION_PLAN.md section 8.
 
 **Verification status:** sources were checked by an automated process. Manual verification has started but is **not complete**; no individual source is recorded as manually confirmed yet.
 

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "note": "Synthetic-case rule set for ResolveUPI AI (ADR 0006). Built only from research/ in this repository. No rule here is confirmed as currently in force: every currency_status is unconfirmed, and manual verification is not complete. The rule engine must use 'usage' to decide whether a rule may be applied, shown as a labelled demo, or sent to a human officer.",
+  "note": "Synthetic-case rule set for ResolveUPI AI (ADR 0006). Built only from docs/products/research/ in this repository. No rule here is confirmed as currently in force: every currency_status is unconfirmed, and manual verification is not complete. The rule engine must use 'usage' to decide whether a rule may be applied, shown as a labelled demo, or sent to a human officer.",
   "rules": [
     {
       "id": "RBI-2019-67-UPI-TRANSFER",
@@ -16,7 +16,7 @@
       "publication_date": "2019-09",
       "publication_date_status": "month only, from research; exact day not recorded",
       "effective_date": "2019-10-15",
-      "effective_date_status": "per the circular's own text, as reported in research/FINAL_VERIFIED_RESEARCH.md",
+      "effective_date_status": "per the circular's own text, as reported in docs/products/research/FINAL_VERIFIED_RESEARCH.md",
       "currency_status": "unverified",
       "currency_note": "Issued 2019. Whether it has been amended or superseded was NOT checked. Say 'RBI circular of 2019', never 'current rule'.",
       "last_verified_date": "2026-12-11",
@@ -38,7 +38,7 @@
       "publication_date": "2019-09",
       "publication_date_status": "month only, from research; exact day not recorded",
       "effective_date": "2019-10-15",
-      "effective_date_status": "per the circular's own text, as reported in research/FINAL_VERIFIED_RESEARCH.md",
+      "effective_date_status": "per the circular's own text, as reported in docs/products/research/FINAL_VERIFIED_RESEARCH.md",
       "currency_status": "unverified",
       "currency_note": "Same circular as RBI-2019-67-UPI-TRANSFER. Amendment or supersession NOT checked. The Rs 100 per day figure for this row is the one reported for the circular generally; confirm per row on the RBI site.",
       "last_verified_date": "2026-12-11",
