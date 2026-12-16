@@ -1,0 +1,55 @@
+"""Settings from a local .env file and the environment, using only the standard library.
+
+The API key is read here and nowhere else. It is never printed: repr hides it.
+Mock mode is the default, so nothing calls the API unless MOCK_LLM=0 is set on purpose.
+"""
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Optional
+
+DEFAULT_MODEL = "claude-haiku-5-5"  # ADR 0003: Haiku first, switch by changing CLAUDE_MODEL
+ROOT = Path(__file__).resolve().parents[2]
+_TRUE = {"1", "true", "yes", "on"}
+_FALSE = {"0", "false", "no", "off"}
+
+
+def parse_env_text(text: str) -> dict:
+    """Parse KEY=VALUE lines. Blank lines and # comments are skipped; matching quotes are removed."""
+    values = {}
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, _, value = line.partition("=")
+        key, value = key.strip(), value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if key:
+            values[key] = value
+    return values
+
+
+@dataclass(frozen=True)
+class Config:
+    model: str = DEFAULT_MODEL
+    mock_llm: bool = True
+    api_key: Optional[str] = field(default=None, repr=False)
+
+
+def load_config(env_path: Optional[Path] = None, environ: Optional[dict] = None) -> Config:
+    """Environment variables override .env; a missing .env file is fine."""
+    path = Path(env_path) if env_path is not None else ROOT / ".env"
+    values = parse_env_text(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    values.update(os.environ if environ is None else environ)
+    flag = values.get("MOCK_LLM", "1").strip().lower()
+    if flag not in _TRUE | _FALSE:
+        raise ValueError(f"MOCK_LLM must be 1 or 0, got {flag!r}")
+    key = values.get("ANTHROPIC_API_KEY", "").strip()
+    if key in ("", "your-api-key-here"):  # the placeholder from .env.example is not a key
+        key = None
+    return Config(
+        model=values.get("CLAUDE_MODEL", "").strip() or DEFAULT_MODEL,
+        mock_llm=flag in _TRUE,
+        api_key=key,
+    )
