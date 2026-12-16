@@ -224,3 +224,14 @@
 
 **Note:** the check that the mock baseline scores 100% on the development labels is a plumbing check only. Cost is still not recorded anywhere (issue 9).
 
+## Issue 9 (16 December 2026)
+
+**Built:**
+- `evaluation/run_eval.py`: runs an architecture over a case set and writes a results file (metrics from issue 8, plus every case's recommendation, reasons, steps and tokens) to `results/` (git-ignored). Use: `python -m evaluation.run_eval --set dev --architecture baseline`. The system under test gets only the complaint text and metadata; labels are used for scoring only. Mock runs are excluded from the metrics unless `--allow-mock` is given, and the file says so
+- Held-out guard: the `eval` set needs `--final`, cannot be limited, and runs once per architecture. This is a safeguard against accidents, not a lock: deleting the results file removes it
+- Cost: `ClaudeLLM` now counts input and output tokens and the baseline reports them per case. Cost in USD is calculated only when prices are passed on the command line (`--price-in`, `--price-out`, USD per million tokens); no prices are built in because we have not verified any
+- The four-agent design will register in `ARCHITECTURES` when it exists
+- `tests/test_run_eval.py` (suite: 142 tests pass)
+
+**Not done:** no live run (no key or credits); token counting is tested only against a fake transport and has not been checked against the real API response.
+

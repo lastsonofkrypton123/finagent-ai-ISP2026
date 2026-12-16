@@ -51,6 +51,7 @@ class BaselineResult:
     unauthorised_attempts: int = 0   # asked for a tool that is not on the allowlist
     elapsed_seconds: float = 0.0
     is_mock: bool = False            # mock results must stay out of evaluation
+    tokens: Optional[dict] = None    # input and output tokens used by this case; None if the client does not count
     rejected_recommendation: Optional[dict] = None
 
 
@@ -89,6 +90,7 @@ class Baseline:
 
     def run(self, complaint: str, metadata: dict) -> BaselineResult:
         started = time.perf_counter()
+        before = dict(getattr(self.llm, "usage", None) or {})
         result = BaselineResult(status="human_review", is_mock=bool(getattr(self.llm, "is_mock", False)))
         seen = {"evidence": set(), "rules": [], "rule_ids": set()}
         bad = 0
@@ -115,6 +117,9 @@ class Baseline:
         except LLMError as exc:
             result.reasons.append(f"model call failed: {exc}")
         result.elapsed_seconds = round(time.perf_counter() - started, 4)
+        after = getattr(self.llm, "usage", None)
+        if after:
+            result.tokens = {k: after[k] - before.get(k, 0) for k in after}
         return result
 
     @staticmethod

@@ -49,6 +49,7 @@ class ClaudeLLM:
         self._api_key = api_key
         self.model = model
         self._transport = transport
+        self.usage = {"input_tokens": 0, "output_tokens": 0}  # running total for this client
 
     def __repr__(self):
         return f"ClaudeLLM(model={self.model!r})"
@@ -65,7 +66,11 @@ class ClaudeLLM:
         })
         try:
             payload = json.loads(self._transport(request))
-            return "".join(b["text"] for b in payload["content"] if b.get("type") == "text")
+            text = "".join(b["text"] for b in payload["content"] if b.get("type") == "text")
+            used = payload.get("usage") or {}
+            for key in self.usage:
+                self.usage[key] += used.get(key) if isinstance(used.get(key), int) else 0
+            return text
         except urllib.error.HTTPError as exc:
             raise LLMError(f"Claude API returned HTTP {exc.code}") from None
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
