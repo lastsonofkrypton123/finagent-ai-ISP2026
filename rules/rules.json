@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "note": "Synthetic-case rule set for ResolveUPI AI (ADR 0006). Built only from research/ in this repository. No rule here is confirmed as currently in force: every currency_status is unconfirmed, and manual verification is not complete. The rule engine must use 'usage' to decide whether a rule may be applied, shown as a labelled demo, or sent to a human officer.",
+  "rules": [
+    {
+      "id": "RBI-2019-67-UPI-TRANSFER",
+      "title": "Failed UPI transfer: auto-reversal and delay compensation",
+      "category": "failed_upi_transfer",
+      "deadline": {"days": 1, "basis": "T+1", "day_type": "calendar", "day_type_status": "assumption, not checked against the circular text"},
+      "amount": {"type": "per_day_of_delay", "inr": 100, "applies_beyond": "deadline", "cap_inr": null, "cap_status": "not recorded in research"},
+      "source": {
+        "name": "RBI/2019-20/67, Harmonisation of TAT and customer compensation for failed transactions (Annex, UPI row)",
+        "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=11693",
+        "source_tier": 1
+      },
+      "publication_date": "2019-09",
+      "publication_date_status": "month only, from research; exact day not recorded",
+      "effective_date": "2019-10-15",
+      "effective_date_status": "per the circular's own text, as reported in research/FINAL_VERIFIED_RESEARCH.md",
+      "currency_status": "unverified",
+      "currency_note": "Issued 2019. Whether it has been amended or superseded was NOT checked. Say 'RBI circular of 2019', never 'current rule'.",
+      "last_verified_date": "2026-12-11",
+      "verification_method": "automated quote check (Session 02); manual verification not done",
+      "usage": "labelled_demo_only",
+      "research_ids": ["S13", "E2"]
+    },
+    {
+      "id": "RBI-2019-67-UPI-MERCHANT",
+      "title": "UPI merchant payment debited but not confirmed: auto-reversal and delay compensation",
+      "category": "failed_upi_merchant_payment",
+      "deadline": {"days": 5, "basis": "T+5", "day_type": "calendar", "day_type_status": "assumption, not checked against the circular text"},
+      "amount": {"type": "per_day_of_delay", "inr": 100, "applies_beyond": "deadline", "cap_inr": null, "cap_status": "not recorded in research"},
+      "source": {
+        "name": "RBI/2019-20/67, Harmonisation of TAT and customer compensation for failed transactions (Annex, row 4(b))",
+        "url": "https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=11693",
+        "source_tier": 1
+      },
+      "publication_date": "2019-09",
+      "publication_date_status": "month only, from research; exact day not recorded",
+      "effective_date": "2019-10-15",
+      "effective_date_status": "per the circular's own text, as reported in research/FINAL_VERIFIED_RESEARCH.md",
+      "currency_status": "unverified",
+      "currency_note": "Same circular as RBI-2019-67-UPI-TRANSFER. Amendment or supersession NOT checked. The Rs 100 per day figure for this row is the one reported for the circular generally; confirm per row on the RBI site.",
+      "last_verified_date": "2026-12-11",
+      "verification_method": "automated quote check (Session 02); manual verification not done",
+      "usage": "labelled_demo_only",
+      "research_ids": ["S14", "E3"]
+    },
+    {
+      "id": "RBI-2017-15-ZERO-LIABILITY",
+      "title": "Unauthorised electronic transaction reported within 3 working days: zero customer liability",
+      "category": "unauthorised_transaction",
+      "deadline": {"days": 3, "basis": "customer reports within 3 working days of bank communication", "day_type": "working", "day_type_status": "from research summary"},
+      "amount": {"type": "customer_liability", "inr": 0},
+      "source": {
+        "name": "RBI/2017-18/15, Customer Protection: Limiting Liability of Customers in Unauthorised Electronic Banking Transactions",
+        "url": "https://www.rbi.org.in/Scripts/BS_CircularIndexDisplay.aspx?Id=11040",
+        "source_tier": 1
+      },
+      "publication_date": null,
+      "publication_date_status": "not recorded in research",
+      "effective_date": null,
+      "effective_until": "2027-01-01",
+      "effective_until_status": "2017 framework is being replaced by Amendment Directions effective 1 Jan 2027 (RBI press release, per research); scope of replacement not read",
+      "currency_status": "being_replaced_from_2027-01-01",
+      "currency_note": "Valid-to date and exact scope of the replacement are unverified.",
+      "last_verified_date": "2026-12-11",
+      "verification_method": "automated quote check (Session 02); manual verification not done",
+      "usage": "needs_human_review",
+      "research_ids": ["S5", "E4"]
+    },
+    {
+      "id": "RBI-2017-15-LIMITED-LIABILITY",
+      "title": "Unauthorised electronic transaction reported in 4 to 7 working days: limited customer liability",
+      "category": "unauthorised_transaction",
+      "deadline": {"days_from": 4, "days_to": 7, "basis": "customer reports in 4 to 7 working days", "day_type": "working", "day_type_status": "from research summary"},
+      "amount": {"type": "customer_liability_cap_by_account_type", "inr_options": [5000, 10000, 25000], "mapping_status": "which amount applies to which account type is not recorded in research"},
+      "source": {
+        "name": "RBI/2017-18/15, Customer Protection: Limiting Liability of Customers in Unauthorised Electronic Banking Transactions",
+        "url": "https://www.rbi.org.in/Scripts/BS_CircularIndexDisplay.aspx?Id=11040",
+        "source_tier": 1
+      },
+      "publication_date": null,
+      "publication_date_status": "not recorded in research",
+      "effective_date": null,
+      "effective_until": "2027-01-01",
+      "effective_until_status": "being replaced by Amendment Directions effective 1 Jan 2027; scope not read",
+      "currency_status": "being_replaced_from_2027-01-01",
+      "currency_note": "Amount depends on account type and the mapping is missing, so the engine cannot calculate it: it must flag this rule for a human officer.",
+      "last_verified_date": "2026-12-11",
+      "verification_method": "automated quote check (Session 02); manual verification not done",
+      "usage": "needs_human_review",
+      "research_ids": ["S5", "E4"]
+    },
+    {
+      "id": "RBI-2026-AMEND-SMALL-FRAUD-COMPENSATION",
+      "title": "Small-value digital fraud compensation (Amendment Directions, effective 1 Jan 2027)",
+      "category": "unauthorised_transaction",
+      "deadline": null,
+      "amount": {"type": "compensation_up_to", "max_loss_covered_inr": 50000, "max_compensation_inr": 25000, "frequency": "once per lifetime", "amount_source": "press report only"},
+      "source": {
+        "name": "RBI press release on Amendment Directions (amounts not stated there); amounts from Business Today press report",
+        "url": "https://rbi.org.in/SCRIPTS/BS_PressReleaseDisplay.aspx?prid=63011",
+        "amount_url": "https://www.businesstoday.in/personal-finance/banking/story/rbi-sets-rs-50000-cap-on-small-value-digital-fraud-claims-how-will-that-affect-you-519585-2026-03-07",
+        "source_tier": 1,
+        "amount_source_tier": 2
+      },
+      "publication_date": "2026-06-24",
+      "publication_date_status": "issue date per research summary",
+      "effective_date": "2027-01-01",
+      "currency_status": "future_dated_amounts_press_reported",
+      "currency_note": "Not yet in force. Amounts come from a press report, not the RBI direction text. Draft figures (Rs 29,412 / 85%) are excluded and must not be used.",
+      "last_verified_date": "2026-12-11",
+      "verification_method": "automated quote check (Session 02); manual verification not done",
+      "usage": "blocked",
+      "research_ids": ["S35", "S131", "S136", "E1", "E5"]
+    }
+  ]
+}
