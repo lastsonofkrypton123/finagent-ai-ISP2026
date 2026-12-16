@@ -156,3 +156,11 @@
 - Decision for the team: whether a model call with no mock marker counts as real or mock.
 - Issues #28 to #35 left open; the three-layout prototype of the officer's Claim screen was not built.
 
+## Issue 6 (16 December 2026)
+
+**Built:**
+- `src/resolveupi/config.py`: reads `.env` and the environment with the standard library; mock mode is the default; the API key is hidden from `repr`
+- `src/resolveupi/llm.py`: `MockLLM` (canned replies, `is_mock=True`) and `ClaudeLLM` (Claude Messages API over `urllib`, configurable model ID); `get_llm` picks one. Tests in `tests/test_llm_config.py`
+
+**Not done:** the live API call has not been run (no key or Console credits yet); it is tested only against a fake transport.
+
