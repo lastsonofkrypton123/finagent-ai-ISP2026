@@ -8,6 +8,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - Design phase complete on 14 Dec 2026: ADRs 0001 to 0007 and `IMPLEMENTATION_PLAN.md`. **No code has been written.** The first task is in `IMPLEMENTATION_PLAN.md` section 11.
 
 ## Completed
+- 16 Dec 2026: cloud session set up a private `.venv` (git-ignored) with `timesfm[torch]==2.0.2` only, and wrote a minimal `forecast.py` (CSV column to TimesFM point forecast). Only `--help` was run; the model download from Hugging Face was not tried (host not allowed in that session), so a real forecast is untested. Not part of the ResolveUPI AI plan. The installed 2.0.2 package exposes the TimesFM 2.5 API, and the Hugging Face repo id in the script is from memory, unverified.
 - 16 Dec 2026: issue 9 (`python -m evaluation.run_eval`, token counting, held-out guard) done. M2 now waits only on #10 (live baseline run: needs API key and Console credits, plus current model prices for cost).
 - 16 Dec 2026: issue 8 (`evaluation/metrics.py`) done. Remaining in M2: #9 (`run_eval.py`, needs cost recording) and #10 (live baseline run, needs API key and credits).
 - 16 Dec 2026: issue 7 (single-agent baseline, vocabulary, scripted mock model) done. Live mode untried; cost tracking missing (issue 9).

@@ -235,3 +235,11 @@
 
 **Not done:** no live run (no key or credits); token counting is tested only against a fake transport and has not been checked against the real API response.
 
+
+## TimesFM forecasting script (16 December 2026)
+
+**Built:**
+- Private `.venv` in the repo folder (git-ignored) with exactly `timesfm[torch]==2.0.2` (plus its dependencies); nothing else installed
+- `forecast.py`: reads a numeric CSV column and prints a TimesFM point forecast; `--help` shows two usage examples
+
+**Not done:** no forecast was actually run, because the model weights download from Hugging Face and that host was not reachable in the session. The model id in the script is unverified. `forecast.py` is not connected to ResolveUPI AI.
