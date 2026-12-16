@@ -8,6 +8,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - Design phase complete on 14 Dec 2026: ADRs 0001 to 0007 and `IMPLEMENTATION_PLAN.md`. **No code has been written.** The first task is in `IMPLEMENTATION_PLAN.md` section 11.
 
 ## Completed
+- 16 Dec 2026: issue 2 (read-only lookup functions, four statuses) done in `src/resolveupi/lookup.py`.
 - 16 Dec 2026: issue 6 (`config.py`, `llm.py` with mock mode) done; live API call untested until a key and credits exist.
 - 15 Dec 2026: 5 milestones and 25 issues created on GitHub. Issue 1 (mock banking data, 40 dev cases) done in pull request 26, awaiting review and merge; scenario mix not yet reviewed by the team.
 - Group Formation Google Sheet (stated by user).

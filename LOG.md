@@ -164,3 +164,10 @@
 
 **Not done:** the live API call has not been run (no key or Console credits yet); it is tested only against a fake transport.
 
+## Issue 2 (16 December 2026)
+
+**Built:**
+- `src/resolveupi/lookup.py`: `MockBanking` with read-only lookups for core banking, UPI switch and NPCI status. Each returns a `LookupResult` with one of four statuses (success, missing, invalid_reference, simulated_failure), a timestamp, the source ID and the record's evidence ID. Records are returned as stored (copies); conflicts and gaps are never resolved. Simulated failures are switched on per (system, reference) pair. Tests in `tests/test_lookup.py` cover all four statuses
+
+**Note:** the lookup timestamp is the time of the call (clock can be injected for tests), so results are not byte-identical between runs.
+
