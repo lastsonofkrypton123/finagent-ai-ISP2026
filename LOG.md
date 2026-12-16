@@ -202,3 +202,16 @@
 - Labels use the 2019 circular, currency unverified, so compensation amounts are for labelled synthetic demonstrations only
 - Ambiguous and conflicting cases are labelled escalate with no compensation, because the records cannot settle them
 
+## Issue 7 (16 December 2026)
+
+**Built:**
+- `src/resolveupi/baseline.py`: the single-agent baseline. One model works in a loop (ask for a read-only tool as JSON, see the result, then give a recommendation) using the same lookups and rule engine as the four-agent design. Code checks the tool allowlist, the vocabulary, that cited evidence IDs were actually returned, and that any rule and compensation come from `evaluate_rule`. A failed check, unusable replies, a model error or more than 8 steps ends in human review. Refused tool requests are counted as unauthorised attempts (ADR 0005)
+- `src/resolveupi/vocab.py`: the fixed root-cause and action vocabulary both architectures answer in
+- `src/resolveupi/mock_models.py`: a scripted stand-in model for mock mode. Its results are marked `is_mock` and must stay out of evaluation
+- `tests/test_baseline.py` (suite: 112 tests pass). In mock mode the baseline runs end to end on all 40 development cases and matches the labels, which is a plumbing check only because we wrote both the scripted model and the labels
+
+**Not done:**
+- No live-mode run (no key or credits); the real prompt has not been tried on a real model
+- The held-out cases were not touched
+- Token and cost tracking (ADR 0005) is not recorded yet: `llm.complete` returns text only. Needed for issue 9
+
