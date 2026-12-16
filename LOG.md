@@ -258,3 +258,22 @@
 
 **Open:**
 - `CLAUDE.md` still lists the old paths; not edited without the user's go-ahead.
+
+## Wireframe description (16 December 2026)
+
+**Built:**
+- `docs/design/wireframes.md` (draft): text description of the officer screens (queue, case view with five regions, decision confirmation, agent trace, later the evaluation dashboard), a mapping of each agent or code module to a region, five walkthroughs from the dataset groups, what exists in code versus what does not, and six open questions. Written from the existing code and ADRs; no image or HTML wireframe made yet.
+
+**Decided (advice only, not yet agreed by the team):**
+- Agents do not get their own wireframes; their outputs are regions of one case view.
+
+**Open:**
+- Team has not reviewed the draft or answered its open questions. Not committed.
+
+## HTML wireframe of the case view (16 December 2026)
+
+**Built:**
+- `docs/design/wireframe-case-view.html`: one-file, no-dependency, grey-box wireframe of the officer case view (Claim, Evidence, Rule check, Recommendation, Customer reply draft, decision bar, collapsed agent trace). Two example cases from `data/mock/`: C-DEV-003 (amount conflict) and C-DEV-001 (UPI switch record missing). Fixes from review of the first PDF: a missing record has no evidence ID and cannot be cited; conflicting amounts are highlighted; rule status shown; Approve unlocks only after each flag is ticked; Escalate needs a reason; confirmation dialog says nothing is sent or moved; link back to the queue; Claim flags and calculated date added.
+- Checked in headless Chromium: no console errors; Approve and Escalate unlock as described.
+
+**Not real:** Claim text, recommendation and rule result are illustrative, not agent output (Decision, Communication and Evidence agents are not built). Buttons do nothing beyond the demo dialogs. Not committed.

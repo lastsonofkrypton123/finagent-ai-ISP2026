@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ResolveUPI AI - case view wireframe (draft)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 Arial, Helvetica, sans-serif; color: #111; background: #fff; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid #999; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  .tag { border: 1px solid #666; background: #eee; padding: 1px 7px; font-size: 12px; border-radius: 2px; white-space: nowrap; }
+  .tag.dashed { border-style: dashed; background: #fff; }
+  .tag.bold { border: 2px solid #111; font-weight: bold; background: #fff; }
+  .spacer { flex: 1; }
+  .backlink { color: #111; font-size: 13px; }
+  .scenario { padding: 8px 24px; background: #f2f2f2; border-bottom: 1px solid #ccc; font-size: 13px; }
+  .scenario select { font: inherit; }
+  .note { color: #555; font-size: 12px; }
+  .layout { display: flex; align-items: flex-start; }
+  main { flex: 1; max-width: 860px; margin: 0 auto; padding: 16px 16px 110px; }
+  section.panel { border: 1px solid #888; margin-bottom: 14px; padding: 10px 14px; background: #fff; }
+  section.panel h2 { font-size: 14px; margin: 0 0 8px; letter-spacing: .03em; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  h2 .by { font-weight: normal; font-size: 11px; color: #666; letter-spacing: 0; }
+  table.kv { border-collapse: collapse; width: 100%; }
+  table.kv td { border: 1px solid #bbb; padding: 4px 8px; vertical-align: top; }
+  table.kv td:first-child { width: 28%; background: #f7f7f7; }
+  .quote { color: #555; font-size: 12px; }
+  .banner { background: #e2e2e2; border: 1px solid #888; font-weight: bold; text-align: center; padding: 6px; margin-bottom: 10px; }
+  .cards { display: flex; gap: 10px; }
+  .card { flex: 1; border: 1px solid #888; padding: 8px; min-width: 0; font-size: 13px; }
+  .card.missing { border-style: dashed; background: #fafafa; }
+  .card h3 { font-size: 13px; margin: 0 0 6px; display: flex; justify-content: space-between; align-items: center; }
+  .card dl { margin: 0 0 6px; }
+  .card dt { color: #666; font-size: 11px; }
+  .card dd { margin: 0 0 3px; }
+  .diff { background: #ddd; font-weight: bold; padding: 0 3px; }
+  .warnbox { border: 2px solid #111; padding: 6px 10px; margin-top: 8px; font-weight: bold; }
+  .warnbox ul { margin: 4px 0 0 18px; padding: 0; font-weight: normal; }
+  .reco-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .ids { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  textarea { width: 100%; min-height: 90px; font: inherit; border: 1px solid #888; padding: 6px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #888; padding: 10px 24px; display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .bar .flags { max-width: 380px; font-size: 12px; }
+  .bar .flags label { display: block; }
+  button { font: inherit; padding: 8px 20px; border: 1px solid #555; background: #fff; cursor: pointer; }
+  button:disabled { background: #e6e6e6; color: #888; cursor: not-allowed; border-color: #bbb; }
+  .escalate-box { display: none; }
+  .escalate-box.open { display: block; }
+  .escalate-box textarea { min-height: 40px; }
+  aside { width: 38px; border-left: 1px solid #888; min-height: 100vh; background: #f4f4f4; cursor: pointer; flex: none; }
+  aside.open { width: 320px; padding: 12px; cursor: default; }
+  aside .vert { writing-mode: vertical-rl; font-weight: bold; padding: 14px 8px; }
+  aside.open .vert { display: none; }
+  aside .content { display: none; font-size: 12px; }
+  aside.open .content { display: block; }
+  aside ol { padding-left: 18px; margin: 6px 0; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35); align-items: center; justify-content: center; z-index: 5; }
+  .modal.open { display: flex; }
+  .modal .box { background: #fff; border: 2px solid #111; padding: 18px 22px; max-width: 460px; }
+  .modal .box h3 { margin-top: 0; }
+  .modal .row { display: flex; gap: 10px; margin-top: 14px; justify-content: flex-end; }
+</style>
+</head>
+<body>
+
+<header>
+  <a class="backlink" href="#" onclick="return false">&larr; Case queue</a>
+  <h1 id="title">ResolveUPI AI - Case</h1>
+  <span class="tag">Synthetic data</span>
+  <span class="tag dashed">Wireframe draft: not functional</span>
+  <span class="spacer"></span>
+  <span class="tag" id="status-tag"></span>
+</header>
+
+<div class="scenario">
+  Example case:
+  <select id="scenario" onchange="render(this.value)">
+    <option value="conflict">C-DEV-003: records conflict on amount</option>
+    <option value="missing">C-DEV-001: UPI switch record missing</option>
+  </select>
+  <span class="note">&nbsp; Records are real synthetic data from <code>data/mock/</code>. The Claim text, recommendation and rule result are illustrative, not real agent output (the Decision, Communication and Evidence agents are not built).</span>
+</div>
+
+<div class="layout">
+<main>
+
+  <section class="panel" id="claim">
+    <h2>CLAIM <span class="by">filled by: Intake Agent</span></h2>
+    <div id="claim-flags" class="ids" style="margin:0 0 8px"></div>
+    <table class="kv" id="claim-table"></table>
+    <p class="quote" id="claim-summary" style="margin:8px 0 0"></p>
+  </section>
+
+  <section class="panel" id="evidence">
+    <h2>EVIDENCE <span class="by">filled by: Evidence Agent, read-only lookups</span></h2>
+    <div class="banner" id="evidence-banner"></div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="panel" id="rule">
+    <h2>RULE CHECK <span class="by">filled by: rule engine (plain code, no model)</span></h2>
+    <table class="kv" id="rule-table"></table>
+    <div class="warnbox" id="rule-labels"></div>
+  </section>
+
+  <section class="panel" id="reco">
+    <h2>RECOMMENDATION <span class="by">filled by: Decision Agent</span></h2>
+    <div class="reco-row">
+      <table class="kv" id="reco-table" style="flex:1"></table>
+      <span class="tag bold" id="escalate-tag">ESCALATE</span>
+    </div>
+    <div class="ids"><span class="note">Cites:</span><span id="cited"></span></div>
+  </section>
+
+  <section class="panel" id="reply">
+    <h2>CUSTOMER REPLY (DRAFT - NOT SENT) <span class="by">filled by: Communication Agent</span></h2>
+    <textarea id="reply-text" placeholder="[Draft reply appears here. The officer edits it. Nothing is sent from this screen.]"></textarea>
+    <div class="note" id="reply-lang" style="margin-top:4px"></div>
+  </section>
+
+  <section class="panel escalate-box" id="escalate-box">
+    <h2>ESCALATE TO SENIOR OFFICER</h2>
+    <label for="esc-reason">Reason (required):</label>
+    <textarea id="esc-reason" placeholder="Why is this case being escalated?" oninput="updateBar()"></textarea>
+  </section>
+
+</main>
+
+<aside id="trace" onclick="toggleTrace(event)">
+  <div class="vert">Agent trace</div>
+  <div class="content">
+    <strong>Agent trace</strong> <a href="#" onclick="toggleTrace(event, true);return false">close</a>
+    <ol id="trace-list"></ol>
+    <div class="note">Shows what went in and out of each step, retries, failed checks and refused tool requests.</div>
+  </div>
+</aside>
+</div>
+
+<div class="bar">
+  <div class="flags" id="flags"><strong>Review flags first</strong></div>
+  <button id="approve" disabled onclick="openModal('Approve')">Approve</button>
+  <button id="edit" onclick="alert('Wireframe: opens root cause, action, compensation and reply for editing. The edit is recorded as an override.')">Edit</button>
+  <button id="escalate" onclick="openEscalate()">Escalate</button>
+</div>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="modal-title">Confirm decision</h3>
+    <p id="modal-body"></p>
+    <p class="note"><strong>Recording a decision does not move money or send anything.</strong> Those steps happen outside this prototype.</p>
+    <div class="row"><button onclick="closeModal()">Cancel</button><button onclick="closeModal()">Confirm</button></div>
+  </div>
+</div>
+
+<script>
+const CASES = {
+  conflict: {
+    id: "C-DEV-003", status: "needs review",
+    claimFlags: [],
+    claim: [
+      ["Transaction ref", "TXN2026DEV0003", "TXN2026DEV0003"],
+      ["Amount", "Rs 1,850", "Rs 1,850"],
+      ["Date phrase", "11 नवंबर", "11 नवंबर"],
+      ["Date (calculated by code)", "2026-11-11", "from received_at 2026-11-15"],
+      ["Claimed category", "wrongly_debited", "पाने वाले का कहना है कि उन्हें पैसे नहीं मिले"]
+    ],
+    summary: "Summary (English): Customer paid Rs 1,850 by UPI on 11 November; the payee says it was not received. Customer wants the money back.",
+    missingClaim: "none",
+    banner: "Records conflict: amount differs (core banking Rs 1,850, UPI switch Rs 2,350). The Claim says Rs 1,850.",
+    cards: [
+      { name: "Core banking", status: "success", id: "EV-CBS-DEV003", rows: [["Debit amount", "Rs 1,850", true], ["Debit status", "POSTED"], ["Reversal", "NONE"], ["Debited at", "2026-11-11 13:35"]] },
+      { name: "UPI switch", status: "success", id: "EV-SW-DEV003", rows: [["Amount", "Rs 2,350", true], ["Status", "SUCCESS (code 00)"], ["Initiated", "2026-11-11 13:35"]] },
+      { name: "NPCI status", status: "success", id: "EV-NPCI-DEV003", rows: [["NPCI status", "SUCCESS"], ["Settlement", "SETTLED 2026-11-12"], ["Updated", "2026-11-11 14:35"]] }
+    ],
+    rule: [["Status", "human_review"], ["Rule", "none applied"], ["Deadline", "-"], ["Days of delay", "-"], ["Compensation", "not calculated"]],
+    ruleLabels: ["Not calculated: the records conflict, so no rule can be applied until an officer settles the amount.", "Rules from the 2019 RBI circular are currency unverified; calendar days are an assumption."],
+    reco: [["Root cause", "conflicting_records_amount"], ["Action", "escalate_conflicting_records"]],
+    escalate: true, cited: ["EV-CBS-DEV003", "EV-SW-DEV003", "EV-NPCI-DEV003"],
+    reply: "", lang: "Customer wrote in Hindi (language hint: hi). Draft language to be decided.",
+    flags: ["Records conflict on amount", "Rule not calculated (human review)"],
+    trace: ["Intake: Claim extracted, quotes checked, 1 attempt", "Evidence: core_banking success", "Evidence: upi_switch success", "Evidence: npci_status success", "Rule engine: status human_review (conflict)", "Decision: escalate_conflicting_records", "Communication: draft created"]
+  },
+  missing: {
+    id: "C-DEV-001", status: "needs review",
+    claimFlags: [],
+    claim: [
+      ["Transaction ref", "TXN2026DEV0001", "TXN2026DEV0001"],
+      ["Amount", "Rs 12,000", "Rs 12,000"],
+      ["Date phrase", "24 Nov", "24 Nov"],
+      ["Date (calculated by code)", "2026-11-24", "explicit date in complaint"],
+      ["Claimed category", "failed", "payment fail ho gaya lekin paisa account se kat gaya"]
+    ],
+    summary: "Summary (English): Customer made a Rs 12,000 UPI payment on 24 November; it failed but the money was debited.",
+    missingClaim: "none",
+    banner: "Record missing: no UPI switch record was found for this reference",
+    cards: [
+      { name: "Core banking", status: "success", id: "EV-CBS-DEV001", rows: [["Debit amount", "Rs 12,000"], ["Debit status", "POSTED"], ["Reversal", "NONE"], ["Debited at", "2026-11-24 18:18"]] },
+      { name: "UPI switch", status: "missing", id: null, rows: [["Result", "No record returned"], ["Note", "A missing record has no evidence ID and cannot be cited"]] },
+      { name: "NPCI status", status: "success", id: "EV-NPCI-DEV001", rows: [["NPCI status", "FAILURE"], ["Settlement", "REVERSED"], ["Updated", "2026-11-24 19:18"]] }
+    ],
+    rule: [["Status", "human_review"], ["Rule", "none applied"], ["Deadline", "-"], ["Days of delay", "-"], ["Compensation", "not calculated"]],
+    ruleLabels: ["Not calculated: the switch record is missing, so the timeline cannot be established.", "Rules from the 2019 RBI circular are currency unverified; calendar days are an assumption."],
+    reco: [["Root cause", "undetermined_missing_switch_record"], ["Action", "escalate_missing_evidence"]],
+    escalate: true, cited: ["EV-CBS-DEV001", "EV-NPCI-DEV001"],
+    reply: "", lang: "Customer wrote in Hinglish (language hint: hinglish).",
+    flags: ["UPI switch record missing", "Rule not calculated (human review)"],
+    trace: ["Intake: Claim extracted, quotes checked, 1 attempt", "Evidence: core_banking success", "Evidence: upi_switch missing", "Evidence: npci_status success", "Rule engine: status human_review (missing input)", "Decision: escalate_missing_evidence", "Communication: draft created"]
+  }
+};
+
+let cur = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+function render(key) {
+  const c = cur = CASES[key];
+  $("title").textContent = "ResolveUPI AI - Case " + c.id;
+  $("status-tag").textContent = "Status: " + c.status;
+  $("claim-flags").innerHTML = '<span class="tag">Missing claim fields: ' + esc(c.missingClaim) + '</span>' +
+    '<span class="tag">Several transactions: no</span><span class="tag">Instructions in complaint: no</span>';
+  $("claim-table").innerHTML = c.claim.map(r =>
+    "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + '<div class="quote">' + (r[0].startsWith("Date (calc") ? "basis: " + esc(r[2]) : "quote: &ldquo;" + esc(r[2]) + "&rdquo;") + "</div></td></tr>").join("");
+  $("claim-summary").textContent = c.summary;
+  $("evidence-banner").textContent = c.banner;
+  $("cards").innerHTML = c.cards.map(k =>
+    '<div class="card ' + (k.status === "missing" ? "missing" : "") + '"><h3>' + esc(k.name) +
+    '<span class="tag ' + (k.status === "missing" ? "dashed" : "") + '">' + k.status + "</span></h3><dl>" +
+    k.rows.map(r => "<dt>" + esc(r[0]) + "</dt><dd>" + (r[2] ? '<span class="diff">' + esc(r[1]) + "</span>" : esc(r[1])) + "</dd>").join("") +
+    "</dl>" + (k.id ? '<span class="tag">' + k.id + "</span>" : '<span class="note">no evidence ID</span>') + "</div>").join("");
+  $("rule-table").innerHTML = c.rule.map(r => "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>").join("");
+  $("rule-labels").innerHTML = "Labels and reasons<ul>" + c.ruleLabels.map(l => "<li>" + esc(l) + "</li>").join("") + "</ul>";
+  $("reco-table").innerHTML = c.reco.map(r => "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>").join("");
+  $("escalate-tag").style.display = c.escalate ? "" : "none";
+  $("cited").innerHTML = c.cited.map(i => '<span class="tag">' + i + "</span> ").join("");
+  $("reply-text").value = c.reply;
+  $("reply-lang").textContent = c.lang;
+  $("trace-list").innerHTML = c.trace.map(t => "<li>" + esc(t) + "</li>").join("");
+  $("flags").innerHTML = "<strong>Review flags first:</strong>" + c.flags.map((f, i) =>
+    '<label><input type="checkbox" class="flagbox" onchange="updateBar()"> I have reviewed: ' + esc(f) + "</label>").join("");
+  $("escalate-box").classList.remove("open");
+  $("esc-reason").value = "";
+  updateBar();
+}
+
+function updateBar() {
+  const boxes = [...document.querySelectorAll(".flagbox")];
+  $("approve").disabled = !boxes.every(b => b.checked);
+  const open = $("escalate-box").classList.contains("open");
+  $("escalate").textContent = open ? "Confirm escalation" : "Escalate";
+  $("escalate").disabled = open && !$("esc-reason").value.trim();
+}
+function openEscalate() {
+  const box = $("escalate-box");
+  if (!box.classList.contains("open")) { box.classList.add("open"); updateBar(); box.scrollIntoView({behavior: "smooth"}); return; }
+  openModal("Escalate");
+}
+function openModal(kind) {
+  $("modal-title").textContent = kind + " - confirm";
+  const reco = cur.reco.map(r => r[0] + ": " + r[1]).join("; ");
+  $("modal-body").textContent = "Decision: " + kind + ". " + reco + ". Compensation: " + cur.rule[4][1] + ". Reply: " +
+    ($("reply-text").value.trim() ? "included (draft, not sent)" : "none") + ".";
+  $("modal").classList.add("open");
+}
+function closeModal() { $("modal").classList.remove("open"); }
+function toggleTrace(e, close) {
+  const a = $("trace");
+  if (close) { a.classList.remove("open"); e.stopPropagation(); return; }
+  a.classList.add("open");
+}
+render("conflict");
+</script>
+</body>
+</html>
