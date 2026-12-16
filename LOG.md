@@ -171,3 +171,13 @@
 
 **Note:** the lookup timestamp is the time of the call (clock can be injected for tests), so results are not byte-identical between runs.
 
+## Issue 3 (16 December 2026)
+
+**Built:**
+- `rules/rules.json` with five rules taken only from `research/`: two RBI/2019-20/67 rows (UPI transfer T+1, UPI merchant T+5, Rs 100 per day), two 2017 liability rules (zero within 3 working days; limited in 4 to 7), and the 2026 small-value fraud compensation (future-dated, amounts press-reported only). Every ADR 0006 field is present; `rules/README.md` explains the extra fields and the `usage` flag (labelled_demo_only, needs_human_review, blocked). Tests in `tests/test_rules_file.py`
+
+**Honesty notes:**
+- No rule is marked current. The 2019 circular is `unverified` and demo-only; the 2026 rule is `blocked`; the 2017 rules need human review because they are being replaced on 1 January 2027
+- Not recorded in research, so left null or flagged rather than guessed: exact 2019 publication day, 2017 circular date, which liability cap applies to which account type, and whether days are calendar or working days in the 2019 circular (calendar is an assumption)
+- NPCI circulars are not included because they were not read
+
