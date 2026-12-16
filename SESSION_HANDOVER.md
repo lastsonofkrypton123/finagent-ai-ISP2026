@@ -1,11 +1,34 @@
 # SESSION_HANDOVER.md
 
-Last updated: 15 December 2026.
+Last updated: 16 December 2026.
 Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `LOG.md` at the end of every session.
 
 ## Current status
-- **Final project: ResolveUPI AI** (UPI Dispute Resolution Agent). Team: Rudra Mehta (`lastsonofkrypton123`), Aryan Patel (`aryanp8-gif`), Ahmad (`ahmadm1506`). Repo: https://github.com/lastsonofkrypton123/finagent-ai, branch `main`.
+- **Final project: ResolveUPI AI** (UPI Dispute Resolution Agent). Team: Rudra Mehta (`lastsonofkrypton123`), Aryan Patel (`aryanp8-gif`), Ahmad (`ahmadm1506`). Repo: https://github.com/lastsonofkrypton123/finagent-ai-ISP2026 (the repository was renamed; the old `finagent-ai` URL redirects), branch `main`.
 - Design phase complete on 14 Dec 2026: ADRs 0001 to 0007 and `IMPLEMENTATION_PLAN.md`. **No code has been written.** The first task is in `IMPLEMENTATION_PLAN.md` section 11.
+
+## Session 4 update (16 December 2026): MCP work on branch `mcp-readonly-tools` (committed locally, not pushed)
+- The "no code has been written" line above is out of date. Existing: `decision.py` (Decision Agent), and now `lookup.py`, `tools.py`, `mcp_server.py` with 3 read-only MCP tools (`lookup_transaction`, `build_evidence_timeline`, `recommend_action`), `.mcp.json`, `requirements.txt` (`fastmcp==4.2.10`, in a git-ignored `.venv`), ADR 0008 (exception to ADR 0002) and `docs/mcp/tool_cards.md`.
+- Run tests: `$env:PYTHONPATH='src'; .\.venv\Scripts\python.exe -m unittest discover -s tests -t .` (60 pass after the hardening review; system Python skips the server tests).
+- `recommend_action` has no rule engine: it passes `{"status": "missing"}`, so deadline and compensation are empty and every case escalates. Replace with `rules.py` results when ADR 0006 is implemented. Case card has no complaint data yet.
+- **Waiting on the user:** approval to merge and push (not done); the coordinated integration with `origin/main` (see update 3). The MCP work was committed locally on `mcp-readonly-tools` on 16 Dec 2026; nothing pushed; remote unchanged. `.mcp.json` approval is per user in Claude Code.
+- **Hardening review (16 Dec, later):** the live MCP checks (7 of 7) passed first. Then: reference check re-reviewed (regex was already strict; the schema length limit was removed because it echoed rejected text, so over-long input now returns `invalid_reference`); malformed or poisoned evidence records (missing fields, free-text `evidence_id`) are now failed sources; `uncertainty` is always filled when "model flagged uncertainty" is raised; **DEEMED is no longer mapped to pending** (no spec or verified research defines it): it stays `deemed` and is escalated as insufficient evidence. New file `tests/test_hardening.py` (16 tests); 60 tests pass in total. See ADR 0008 and `docs/mcp/tool_cards.md`.
+- **Restart the MCP server** (reconnect in `/mcp`) before live-testing again: a running server still has the old code.
+- **Still open:** the real meaning of DEEMED (to be checked against NPCI/RBI sources); rule engine; live-LLM prompt-injection test; DEEMED vs PENDING between switch and NPCI is now flagged as a status mismatch (conservative).
+- Untracked files from earlier work (`presentation/`, `thread_tokens.py`, `docs/agents/`, `src/resolveupi/decision.py`, decision tests) and the modified `CLAUDE.md` were left untouched.
+
+## Session 4 update 2 (16 December 2026): standalone FastMCP client (committed locally, not pushed; branch `mcp-readonly-tools`)
+- New: `mcp_client.py`, `investigation.py`, `review_cli.py`, `tests/test_mcp_client.py`, `tests/fixtures/fake_servers.py`, ADR 0009, `docs/evidence/screenshots/` (3 screenshots plus README). `.gitignore` now excludes `results/` and `.playwright-mcp/`. 77 tests pass in `.venv`.
+- Run the demo: `$env:PYTHONPATH='src'; .\.venv\Scripts\python.exe -m resolveupi.review_cli` (optional `--ref TXN2026DEV0001`, `--log <file>`). Officer choices are appended to `results/review_log.jsonl`; this file is local, editable, not tamper-proof, not production-grade.
+- Product talks to the data only through MCP; packs with a wrong safety flag are rejected, not fixed; no server means no recommendation.
+- Still open: rule engine, real meaning of DEEMED / code DE, live LLM, HTML approval screen, `.mcp.json` approval, remote name mismatch, approve commit/merge/push.
+
+## Session 4 update 3 (16 December 2026): demo accepted, pre-commit review (committed locally, not pushed)
+- The user ran the CLI and accepted it: DEV0004, Escalate, DEMO-OFFICER-01, audit record with `executed_financial_action: false`. 80 tests pass.
+- **Repository name:** `finagent-ai` and `finagent-ai-ISP2026` are one repository; GitHub redirects the old name. `origin` uses the new name. Docs that say `finagent-ai` are stale but still resolve. `C:\dev\finagent-ai-ISP2026` is an old second clone of the same remote (at an old commit).
+- **MERGE BLOCKER (needs a separate, coordinated effort with the team, not done today):** `origin/main` is 29 commits ahead (issues 2 to 9, intake agent). Overlapping files: `src/resolveupi/lookup.py`, `src/resolveupi/__init__.py`, `tests/test_lookup.py`, `tests/__init__.py`, `.gitignore`, `LOG.md`, `SESSION_HANDOVER.md`. Also: their ADR 0008 (intake agent) collides with our ADR 0008 and 0009 numbering; their `data/mock/*.json` changed (our tests use DEV0001/0003/0004 and the old hashes); their `vocab.py` and `rules.py` use a different root-cause and action vocabulary than our `pack_contract.py` / `decision.py`. Resolve in a rebase or merge on a separate step, with the team.
+- **MCP connection and approval status:** the user reported that both MCP servers (ResolveUPI, 3 tools; Playwright, 25 tools) were connected and tested in their own Claude Code sessions. In the session that wrote this commit, both servers were available and their tool calls worked (ResolveUPI lookup, timeline and recommendation on TXN2026DEV0001; Playwright opened pages and took screenshots). Earlier in the day `claude mcp list` showed `.mcp.json` as "Pending approval"; that approval is stored per user and project in Claude Code, not in the repository, and it was not re-checked here. A teammate who pulls `.mcp.json` must approve it themselves.
+- Unrelated pre-existing changes (not part of the MCP work): `CLAUDE.md` edit, `presentation/`, `thread_tokens.py`, `docs/agents/`, `decision.py` and its tests (earlier uncommitted work that the MCP code depends on).
 
 ## Completed
 - 15 Dec 2026: 5 milestones and 25 issues created on GitHub. Issue 1 (mock banking data, 40 dev cases) done in pull request 26, awaiting review and merge; scenario mix not yet reviewed by the team.
@@ -54,15 +77,15 @@ cd C:\dev\finagent-ai
 git status -sb
 git fetch; git log --oneline --decorate -5
 cd C:\dev\isp-2026-student; git pull        # instructor updates (read-only for us)
-gh api repos/lastsonofkrypton123/finagent-ai/collaborators --jq '.[].login'
-gh api repos/lastsonofkrypton123/finagent-ai/invitations
+gh api repos/lastsonofkrypton123/finagent-ai-ISP2026/collaborators --jq '.[].login'
+gh api repos/lastsonofkrypton123/finagent-ai-ISP2026/invitations
 ```
 Read workbook statuses without Excel: parse `C:\dev\source-verification\Manual_Verification_Checklist.xlsx` with Python `zipfile` (column K of sheets 2 to 4 is manual status). Run Python with `-I -X utf8`.
 
 ## Key locations
 - Repo: `C:\dev\finagent-ai` (`README.md`, `PROBLEM_BRIEF.md`, `PROJECT_CONTEXT.md`, `LOG.md`, `ideas.md`, `research/`).
 - Verification work: `C:\dev\source-verification\` (not in git).
-- Instructor repo: `C:\dev\isp-2026-student`. Original workbook: `C:\Users\RUDRA\Downloads\ISP_Session02_Source_Verification.xlsx`.
+- Instructor repo: `C:\dev\isp-2026-student`. Original workbook: `ISP_Session02_Source_Verification.xlsx` in the user's Downloads folder (full path omitted).
 
 ## Git state at handover
 `main` with tag `session-01` at `46dc407` (never move it). Commits through `48a747f`, then the memory/handover commit. No `session-02` tag.

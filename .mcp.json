@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "resolveupi": {
+      "type": "stdio",
+      "command": ".venv/Scripts/python.exe",
+      "args": ["-m", "resolveupi.mcp_server"],
+      "env": { "PYTHONPATH": "src" }
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "cmd.exe",
+      "args": ["/c", "npx", "-y", "@playwright/mcp@latest", "--isolated"]
+    }
+  }
+}

@@ -101,3 +101,36 @@
 - The mix of scenarios in the mock data was chosen by the assistant and has not been reviewed by the team; Aryan (suggested owner) should review it
 - Ground-truth labels are not in the mock files (issue 5)
 
+
+## Session 4 (16 December 2026): MCP, FastMCP, tool calling and financial safety
+
+**Built (branch `mcp-readonly-tools`; committed locally on 16 Dec 2026, not pushed):**
+- `src/resolveupi/lookup.py`: read-only lookups into the three mock systems with the four statuses (success, missing, invalid reference, simulated failure); strict ASCII reference check
+- `src/resolveupi/tools.py`: `lookup_transaction`, `build_evidence_timeline` and `recommend_action`; the last one reuses the existing `decision.decide()` and passes `{"status": "missing"}` as rule results because the rule engine does not exist, so deadline and compensation stay empty and every case is escalated
+- `src/resolveupi/mcp_server.py`: thin FastMCP wrapper registering exactly those three tools, all marked read-only; `.mcp.json` connects it to Claude Code; `requirements.txt` pins `fastmcp==4.2.10` in a git-ignored `.venv`
+- Tests: `test_lookup.py`, `test_tools.py`, `test_mcp_server.py` (31 new; 43 in total with the existing ones, all pass in `.venv`; the 6 server tests skip without FastMCP)
+- ADR 0008 and `docs/mcp/tool_cards.md`
+- A test found a real bug while writing: `\d` in the reference pattern accepted non-ASCII digits; fixed with `[0-9]`
+
+**Decided (user approval, 16 Dec):** FastMCP is allowed in a project `.venv` as an exception to ADR 0002; three tools only; no commit, merge or push without approval; Git remote not changed.
+
+**Open:** the `origin` remote is `finagent-ai-ISP2026`, not `finagent-ai` as the docs say; the user will confirm the right repository. `.mcp.json` is awaiting the user's approval inside Claude Code (`claude mcp list` shows "Pending approval"). The mock model, not a live LLM, produces recommendations, so prompt-injection resistance against a live model is untested. Local `main` is 15 commits behind `origin/main` (not pulled).
+
+**Session 4, later: safety-hardening review (16 December 2026; part of the 16 Dec 2026 local commit)**
+- Live MCP tests through Claude Code passed 7 of 7 (three tools; DEV0001, DEV0003, DEV0004, FAIL0001; over-long injection string; mock data hashes unchanged).
+- Found and changed: (1) the MCP schema length limit echoed rejected text; removed it, the code check now returns `invalid_reference` for everything bad, with short malformed and non-ASCII cases tested; (2) records with missing fields or a free-text `evidence_id` could crash the timeline or be cited; they are now failed sources; (3) `uncertainty` was empty when "model flagged uncertainty" was raised; now always filled, pack keys unchanged; (4) DEEMED was mapped to `pending` without any supporting source (searched repo docs, ADRs, research: no definition); now kept as `deemed` and escalated. Meaning of DEEMED is still unverified.
+- Tests: new `tests/test_hardening.py` plus 2 changed or added MCP server tests; 60 tests, 60 pass (`.venv`). Mock data hashes unchanged. Updated ADR 0008, `docs/mcp/tool_cards.md`, SESSION_HANDOVER.md.
+
+
+**Session 4, later still: standalone FastMCP client (16 December 2026; part of the 16 Dec 2026 local commit)**
+- Built `src/resolveupi/mcp_client.py` (FastMCP client, real stdio subprocess, tool discovery and checks, timeout), `investigation.py` (states, pack validation, no repair) and `review_cli.py` (terminal demo and officer review that only records a decision to `results/review_log.jsonl`). ADR 0009 written; ADR 0008 left as is.
+- Tests: `tests/test_mcp_client.py` (17) with a controlled fake MCP server in `tests/fixtures/fake_servers.py`. Full suite 77 tests, all pass in `.venv`. Mock data SHA-256 hashes identical before and after.
+- CLI demonstrated on DEV0001 (DEEMED, unverified), DEV0003 (missing switch record), DEV0004 (status conflict), FAIL0001 (system failure), a malicious reference and an unavailable server; one review recorded to a temporary log.
+- Added `results/` and `.playwright-mcp/` to `.gitignore`; kept three Playwright screenshots in `docs/evidence/screenshots/` with a README of sources and limits.
+- DEEMED and response code DE remain unverified; conservative handling unchanged. No rule engine, extra agents, HTML screen or live LLM added.
+
+**Session 4, end: demonstration accepted and pre-commit review (16 December 2026; part of the 16 Dec 2026 local commit)**
+- The user ran the standalone CLI in PowerShell on TXN2026DEV0004: conflicting evidence found, all three evidence IDs shown, manual investigation recommended with escalation reasons and uncertainty. The user chose Escalate as DEMO-OFFICER-01; the decision and note were written to `results/review_log.jsonl` with `executed_financial_action: false`. The user accepted the demonstration.
+- Pre-commit review: server stderr now goes to a private temp file and only a short redacted tail (paths, user name, secrets, control characters removed) is shown on failure; allowed root causes and actions now live once in `src/resolveupi/pack_contract.py`, used by the Decision Agent and the client's pack check. Three new tests; 80 tests pass; mock data hashes unchanged.
+- Repository check: `finagent-ai` and `finagent-ai-ISP2026` are the same GitHub repository (the old name redirects). `origin/main` is 29 commits ahead of this branch (intake agent, lookup, rules, dataset, baseline, evaluation), so merging will conflict (see SESSION_HANDOVER.md).
+- Commit prepared on `mcp-readonly-tools` (local only, not pushed). Removed a personal Downloads path and updated the repository name to `finagent-ai-ISP2026` in SESSION_HANDOVER.md. Recorded that `origin/main` is 29 commits ahead and integration needs a separate coordinated effort. Both MCP servers worked in the user's Claude Code sessions and in this one; `.mcp.json` approval is per user and was not re-checked here.

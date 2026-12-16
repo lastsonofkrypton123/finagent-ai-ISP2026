@@ -1,0 +1,19 @@
+{"_note": "STAND-IN data written by hand for Decision Agent development. Replace with mock-system output and rule engine results.",
+ "clean": {
+  "case_card": {"transaction_ref": "STUB0001", "amount_inr": 2500, "category": "debit_no_credit", "missing_fields": []},
+  "timeline": {"transaction_ref": "STUB0001", "conflict_flags": [], "missing_sources": [], "events": [
+    {"evidence_id": "CB-STUB0001-1", "source": "core_banking", "timestamp": "2026-12-01T10:00:05", "status": "debit_posted"},
+    {"evidence_id": "SW-STUB0001-1", "source": "upi_switch", "timestamp": "2026-12-01T10:00:07", "status": "credit_request_no_response"},
+    {"evidence_id": "NP-STUB0001-1", "source": "npci", "timestamp": "2026-12-01T10:05:00", "status": "pending"}]},
+  "rules": {"status": "ok", "rule_id": "DEMO-RBI-2019-20-67", "currency_status": "unverified", "demo_only": true, "deadline": "2026-12-02", "compensation_inr": 0}},
+ "conflict": {
+  "case_card": {"transaction_ref": "STUB0002", "amount_inr": 900, "category": "debit_no_credit", "missing_fields": []},
+  "timeline": {"transaction_ref": "STUB0002", "conflict_flags": ["ledger says credited, npci says failed"], "missing_sources": [], "events": [
+    {"evidence_id": "CB-STUB0002-1", "source": "core_banking", "timestamp": "2026-12-01T11:00:00", "status": "debit_posted"},
+    {"evidence_id": "NP-STUB0002-1", "source": "npci", "timestamp": "2026-12-01T11:02:00", "status": "failed"}]},
+  "rules": {"status": "ok", "rule_id": "DEMO-RBI-2019-20-67", "currency_status": "unverified", "demo_only": true, "deadline": "2026-12-02", "compensation_inr": 0}},
+ "missing_rule": {
+  "case_card": {"transaction_ref": "STUB0003", "amount_inr": 1200, "category": "pending", "missing_fields": ["date"]},
+  "timeline": {"transaction_ref": "STUB0003", "conflict_flags": [], "missing_sources": ["upi_switch"], "events": [
+    {"evidence_id": "CB-STUB0003-1", "source": "core_banking", "timestamp": "2026-12-01T12:00:00", "status": "debit_posted"}]},
+  "rules": {"status": "missing"}}}

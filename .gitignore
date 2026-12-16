@@ -13,3 +13,7 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+
+# Generated output and browser artifacts (Playwright MCP logs, snapshots, review log)
+results/
+.playwright-mcp/

@@ -1,0 +1,2 @@
+# Only for the MCP server (ADR 0008). Install inside .venv; the rest of the project is standard library only.
+fastmcp==4.2.10
