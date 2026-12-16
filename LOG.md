@@ -244,3 +244,8 @@
 
 **Open:**
 - `docs/decisions/` may overlap with `docs/adr/`; the team should decide whether to keep both.
+
+## ADRs moved (16 December 2026)
+
+**Done:**
+- Moved ADRs 0001 to 0008 from `docs/adr/` to `docs/decisions/` (with `git mv`, so history follows) and removed the empty `docs/adr/`. Updated the links in `README.md`, `PROJECT_CONTEXT.md` and `IMPLEMENTATION_PLAN.md`. Earlier log entries and the retro were left as written.

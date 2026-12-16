@@ -58,7 +58,7 @@ Rule-driven and auditable workflow, feasible prototype on synthetic data, human 
 
 ## 9. Key decisions
 - Finance area: Payments and Disputes. Synthetic data only. Human approval for every financial decision.
-- Development decisions (14 Dec 2026): architecture, stack, AI model, dataset, metrics, rules and mock systems are in `docs/adr/0001` to `0007`; the plan is `IMPLEMENTATION_PLAN.md`.
+- Development decisions (14 Dec 2026): architecture, stack, AI model, dataset, metrics, rules and mock systems are in `docs/decisions/0001` to `0007`; the plan is `IMPLEMENTATION_PLAN.md`.
 - Agent assists only; it does not reverse transactions, move money or message customers.
 - Business hypotheses (**unvalidated, our assumptions**): pilot Rs 3 to 6 lakh; annual licence Rs 18 to 45 lakh for mid-sized institutions (co-operative banks, small finance banks, regional/smaller private banks; none interviewed).
 - Regulatory currency rules: see `PROBLEM_BRIEF.md` section 2. In short: RBI/2019-20/67 (T+1/T+5, Rs 100 per day) is a 2019 circular, amendment **not checked**; 2017 liability framework being replaced from 1 Jan 2027; mule-account KYC directions final 27 Nov 2026 effective 1 Jul 2027 (earlier 1 Apr 2027 draft is superseded); NPCI circular details are secondary summaries only; RBI AI guidance (Dec 2026) is guidance, contents unread; RuPay 2012 regulations excluded.

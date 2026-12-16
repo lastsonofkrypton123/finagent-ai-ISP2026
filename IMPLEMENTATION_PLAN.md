@@ -1,6 +1,6 @@
 # IMPLEMENTATION_PLAN.md: ResolveUPI AI
 
-Status: planning complete on 14 December 2026. No implementation code exists yet. This plan consolidates the agreed decisions in `docs/adr/0001` to `0007`. Where a decision is still open, or two documents disagree, this file says so rather than choosing.
+Status: planning complete on 14 December 2026. No implementation code exists yet. This plan consolidates the agreed decisions in `docs/decisions/0001` to `0007`. Where a decision is still open, or two documents disagree, this file says so rather than choosing.
 
 ## 1. Final architecture
 
@@ -72,7 +72,7 @@ finagent-ai/
 ├── .gitignore                                                   (exists)
 ├── .env.example                                                 (exists; placeholders only)
 ├── .env                                                         (local only, never committed; not yet created)
-├── docs/adr/0001 ... 0007                                       (ADRs)
+├── docs/decisions/0001 ... 0007                                       (ADRs)
 ├── rules/
 │   └── rules.json                              (rules with ID, category, deadline, amount, source, dates, currency status)
 ├── data/

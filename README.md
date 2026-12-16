@@ -59,7 +59,7 @@ The prototype will use synthetic transaction records, simulated banking logs and
 - Problem brief: [PROBLEM_BRIEF.md](PROBLEM_BRIEF.md) (the four faculty questions, customers, solution, feasibility, human oversight)
 - Research: [research/FINAL_VERIFIED_RESEARCH.md](research/FINAL_VERIFIED_RESEARCH.md) and [research/RESOLVEUPI_EVIDENCE_SUMMARY.md](research/RESOLVEUPI_EVIDENCE_SUMMARY.md)
 - Progress log: [LOG.md](LOG.md)
-- Design decisions: [docs/adr/](docs/adr/) (ADRs 0001 to 0007) and the development plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
+- Design decisions: [docs/decisions/](docs/decisions/) (ADRs 0001 to 0007) and the development plan: [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)
 - Development status (14 December 2026): design complete, no code yet. Open blockers are listed in IMPLEMENTATION_PLAN.md section 8.
 
 **Verification status:** sources were checked by an automated process. Manual verification has started but is **not complete**; no individual source is recorded as manually confirmed yet.
