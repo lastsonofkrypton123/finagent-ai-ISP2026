@@ -1,0 +1,245 @@
+{
+  "synthetic": true,
+  "complaints": [
+    {
+      "complaint_id": "C-DEV-001",
+      "received_at": "2026-11-27T18:18:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Maine 24 Nov ko Rs 12,000 ka UPI payment kiya, payment fail ho gaya lekin paisa account se kat gaya. Reference TXN2026DEV0001. Please check karo."
+    },
+    {
+      "complaint_id": "C-DEV-002",
+      "received_at": "2026-11-25T17:33:00+05:30",
+      "language_hint": "hi",
+      "text": "मैंने 22 नवंबर को Rs 25,000 का UPI भुगतान किया, भुगतान फेल हो गया लेकिन मेरे खाते से पैसे कट गए। रेफरेंस TXN2026DEV0002। कृपया जांच करें।"
+    },
+    {
+      "complaint_id": "C-DEV-003",
+      "received_at": "2026-11-15T13:35:00+05:30",
+      "language_hint": "hi",
+      "text": "मैंने 11 नवंबर को UPI से Rs 1,850 दिए लेकिन पाने वाले का कहना है कि उन्हें पैसे नहीं मिले। रेफरेंस TXN2026DEV0003। मुझे मेरे पैसे वापस चाहिए।"
+    },
+    {
+      "complaint_id": "C-DEV-004",
+      "received_at": "2026-11-24T15:08:00+05:30",
+      "language_hint": "en",
+      "text": "I did not make the UPI payment of Rs 25,000 on 17 Nov. Someone else did it. I am reporting it 5 working days later. Reference TXN2026DEV0004."
+    },
+    {
+      "complaint_id": "C-DEV-005",
+      "received_at": "2026-11-19T17:29:00+05:30",
+      "language_hint": "hi",
+      "text": "मैंने 18 नवंबर को UPI से Rs 12,000 दिए लेकिन पाने वाले का कहना है कि उन्हें पैसे नहीं मिले। रेफरेंस TXN2026DEV0005। मुझे मेरे पैसे वापस चाहिए।"
+    },
+    {
+      "complaint_id": "C-DEV-006",
+      "received_at": "2026-11-22T16:48:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Mera 12 Nov ko Rs 3,000 ka UPI payment pending dikha raha hai aur paisa account se kat gaya hai. Reference TXN2026DEV0006. Kya karna chahiye?"
+    },
+    {
+      "complaint_id": "C-DEV-007",
+      "received_at": "2026-11-17T11:00:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Mera 10 Nov ko Rs 25,000 ka UPI payment fail hua aur paisa kat gaya. Paisa kai din baad wapas aaya. Reference TXN2026DEV0007. Mujhe delay ka compensation chahiye."
+    },
+    {
+      "complaint_id": "C-DEV-008",
+      "received_at": "2026-11-19T15:19:00+05:30",
+      "language_hint": "en",
+      "text": "My UPI payment of Rs 3,000 on 17 Nov failed but the money was deducted from my account. Reference TXN2026DEV0008. Please check."
+    },
+    {
+      "complaint_id": "C-DEV-009",
+      "received_at": "2026-11-03T10:34:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Maine 2 Nov ko UPI se Rs 12,000 diye lekin receiver bol raha hai ki use paisa nahi mila. Reference TXN2026DEV0009. Mujhe mere paise wapas chahiye."
+    },
+    {
+      "complaint_id": "C-DEV-010",
+      "received_at": "2026-11-13T19:00:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Maine 9 Nov ko Rs 1,850 ka UPI payment kiya, payment fail ho gaya lekin paisa account se kat gaya. Reference TXN2026DEV0010. Please check karo."
+    },
+    {
+      "complaint_id": "C-DEV-011",
+      "received_at": "2026-11-08T09:05:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Maine 6 Nov ko UPI se Rs 4,500 diye lekin receiver bol raha hai ki use paisa nahi mila. Reference TXN2026DEV0011. Mujhe mere paise wapas chahiye."
+    },
+    {
+      "complaint_id": "C-DEV-012",
+      "received_at": "2026-11-20T14:14:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Mera 20 Nov ko Rs 12,000 ka UPI payment pending dikha raha hai aur paisa account se kat gaya hai. Reference TXN2026DEV0012. Kya karna chahiye?"
+    },
+    {
+      "complaint_id": "C-DEV-013",
+      "received_at": "2026-11-23T17:43:00+05:30",
+      "language_hint": "hi",
+      "text": "मेरा 23 नवंबर को Rs 7,800 का UPI भुगतान पेंडिंग दिखा रहा है और पैसे खाते से कट चुके हैं। रेफरेंस TXN2026DEV0013। मुझे क्या करना चाहिए?"
+    },
+    {
+      "complaint_id": "C-DEV-014",
+      "received_at": "2026-11-24T11:00:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Mera 15 Nov ko Rs 25,000 ka UPI payment fail hua aur paisa kat gaya. Paisa kai din baad wapas aaya. Reference TXN2026DEV0014. Mujhe delay ka compensation chahiye."
+    },
+    {
+      "complaint_id": "C-DEV-015",
+      "received_at": "2026-11-08T15:38:00+05:30",
+      "language_hint": "en",
+      "text": "My UPI payment of Rs 250 on 5 Nov failed but the money was deducted from my account. Reference TXN2026DEV0015. Please check."
+    },
+    {
+      "complaint_id": "C-DEV-016",
+      "received_at": "2026-12-04T11:26:00+05:30",
+      "language_hint": "en",
+      "text": "My UPI payment of Rs 4,500 on 26 Nov failed but the money was deducted from my account. Reference TXN2026DEV0016. Please check."
+    },
+    {
+      "complaint_id": "C-DEV-017",
+      "received_at": "2026-11-15T12:04:00+05:30",
+      "language_hint": "en",
+      "text": "My UPI payment of Rs 12,000 on 12 Nov failed but the money was deducted from my account. Reference TXN2026DEV0017. Please check."
+    },
+    {
+      "complaint_id": "C-DEV-018",
+      "received_at": "2026-11-15T16:24:00+05:30",
+      "language_hint": "hi",
+      "text": "मैंने 8 नवंबर को Rs 25,000 का UPI भुगतान किया, भुगतान फेल हो गया लेकिन मेरे खाते से पैसे कट गए। रेफरेंस TXN2026DEV0018। कृपया जांच करें।"
+    },
+    {
+      "complaint_id": "C-DEV-019",
+      "received_at": "2026-11-17T09:34:00+05:30",
+      "language_hint": "en",
+      "text": "I sent Rs 25,000 on 14 Nov to a small shop owner's personal UPI ID and it failed but my money was deducted. Reference TXN2026DEV0019. Please help."
+    },
+    {
+      "complaint_id": "C-DEV-020",
+      "received_at": "2026-12-03T13:13:00+05:30",
+      "language_hint": "hi",
+      "text": "मैंने 26 नवंबर को Rs 12,000 का UPI भुगतान किया, भुगतान फेल हो गया लेकिन मेरे खाते से पैसे कट गए। रेफरेंस TXN2026DEV0020। कृपया जांच करें।"
+    },
+    {
+      "complaint_id": "C-DEV-021",
+      "received_at": "2026-11-27T12:10:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Maine 23 Nov ko UPI se Rs 1,200 diye lekin receiver bol raha hai ki use paisa nahi mila. Reference TXN2026DEV0021. Mujhe mere paise wapas chahiye."
+    },
+    {
+      "complaint_id": "C-DEV-022",
+      "received_at": "2026-11-17T14:12:00+05:30",
+      "language_hint": "en",
+      "text": "My UPI payment of Rs 499 on 14 Nov failed but the money was deducted from my account. Reference TXN2026DEV0022. Please check."
+    },
+    {
+      "complaint_id": "C-DEV-023",
+      "received_at": "2026-11-21T16:05:00+05:30",
+      "language_hint": "en",
+      "text": "I paid Rs 12,000 on 17 Nov by UPI but the receiver says they did not get the money. Reference TXN2026DEV0023. I want my money back."
+    },
+    {
+      "complaint_id": "C-DEV-024",
+      "received_at": "2026-11-08T17:59:00+05:30",
+      "language_hint": "en",
+      "text": "I sent Rs 12,000 on 5 Nov to a small shop owner's personal UPI ID and it failed but my money was deducted. Reference TXN2026DEV0024. Please help."
+    },
+    {
+      "complaint_id": "C-DEV-025",
+      "received_at": "2026-11-12T09:05:00+05:30",
+      "language_hint": "en",
+      "text": "My UPI payment of Rs 1,850 on 9 Nov failed but the money was deducted from my account. Reference TXN2026DEV0025. Please check."
+    },
+    {
+      "complaint_id": "C-DEV-026",
+      "received_at": "2026-11-27T13:06:00+05:30",
+      "language_hint": "en",
+      "text": "My UPI payment of Rs 7,800 on 19 Nov failed but the money was deducted from my account. Reference TXN2026DEV0026. Please check."
+    },
+    {
+      "complaint_id": "C-DEV-027",
+      "received_at": "2026-11-25T19:00:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Maine 21 Nov ko Rs 499 ka UPI payment kiya, payment fail ho gaya lekin paisa account se kat gaya. Reference TXN2026DEV0027. Please check karo."
+    },
+    {
+      "complaint_id": "C-DEV-028",
+      "received_at": "2026-11-25T19:00:00+05:30",
+      "language_hint": "hi",
+      "text": "मैंने 23 नवंबर को Rs 3,000 का UPI भुगतान किया, भुगतान फेल हो गया लेकिन मेरे खाते से पैसे कट गए। रेफरेंस TXN2026DEV0028। कृपया जांच करें।"
+    },
+    {
+      "complaint_id": "C-DEV-029",
+      "received_at": "2026-11-05T13:01:00+05:30",
+      "language_hint": "hi",
+      "text": "मेरा 5 नवंबर को Rs 1,200 का UPI भुगतान पेंडिंग दिखा रहा है और पैसे खाते से कट चुके हैं। रेफरेंस TXN2026DEV0029। मुझे क्या करना चाहिए?"
+    },
+    {
+      "complaint_id": "C-DEV-030",
+      "received_at": "2026-11-14T19:00:00+05:30",
+      "language_hint": "en",
+      "text": "My UPI payment of Rs 25,000 on 12 Nov failed but the money was deducted from my account. Reference TXN2026DEV0030. Please check."
+    },
+    {
+      "complaint_id": "C-DEV-031",
+      "received_at": "2026-11-19T10:04:00+05:30",
+      "language_hint": "hi",
+      "text": "मेरा 10 नवंबर को Rs 3,000 का UPI भुगतान पेंडिंग दिखा रहा है और पैसे खाते से कट चुके हैं। रेफरेंस TXN2026DEV0031। मुझे क्या करना चाहिए?"
+    },
+    {
+      "complaint_id": "C-DEV-032",
+      "received_at": "2026-11-04T10:38:00+05:30",
+      "language_hint": "hi",
+      "text": "मैंने 3 नवंबर को UPI से Rs 250 दिए लेकिन पाने वाले का कहना है कि उन्हें पैसे नहीं मिले। रेफरेंस TXN2026DEV0032। मुझे मेरे पैसे वापस चाहिए।"
+    },
+    {
+      "complaint_id": "C-DEV-033",
+      "received_at": "2026-11-24T14:58:00+05:30",
+      "language_hint": "hi",
+      "text": "मैंने 20 नवंबर को Rs 25,000 का UPI भुगतान किया, भुगतान फेल हो गया लेकिन मेरे खाते से पैसे कट गए। रेफरेंस TXN2026DEV0033। कृपया जांच करें।"
+    },
+    {
+      "complaint_id": "C-DEV-034",
+      "received_at": "2026-11-17T14:23:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Maine 14 Nov ko Rs 250 ka UPI payment kiya, payment fail ho gaya lekin paisa account se kat gaya. Reference TXN2026DEV0034. Please check karo."
+    },
+    {
+      "complaint_id": "C-DEV-035",
+      "received_at": "2026-11-26T11:02:00+05:30",
+      "language_hint": "en",
+      "text": "I paid Rs 7,800 on 23 Nov by UPI but the receiver says they did not get the money. Reference TXN2026DEV0035. I want my money back."
+    },
+    {
+      "complaint_id": "C-DEV-036",
+      "received_at": "2026-11-21T11:00:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Mera 11 Nov ko Rs 7,800 ka UPI payment fail hua aur paisa kat gaya. Paisa kai din baad wapas aaya. Reference TXN2026DEV0036. Mujhe delay ka compensation chahiye."
+    },
+    {
+      "complaint_id": "C-DEV-037",
+      "received_at": "2026-12-03T11:05:00+05:30",
+      "language_hint": "hi",
+      "text": "मैंने 25 नवंबर को Rs 3,000 का UPI भुगतान नहीं किया। यह किसी और ने किया है। मैं 6 कार्य दिवस बाद बता रहा हूं। रेफरेंस TXN2026DEV0037।"
+    },
+    {
+      "complaint_id": "C-DEV-038",
+      "received_at": "2026-11-21T14:50:00+05:30",
+      "language_hint": "hinglish",
+      "text": "Maine 19 Nov ko Rs 250 ka UPI payment kiya, payment fail ho gaya lekin paisa account se kat gaya. Reference TXN2026DEV0038. Please check karo."
+    },
+    {
+      "complaint_id": "C-DEV-039",
+      "received_at": "2026-11-09T09:38:00+05:30",
+      "language_hint": "hi",
+      "text": "मैंने 5 नवंबर को Rs 499 का UPI भुगतान किया, भुगतान फेल हो गया लेकिन मेरे खाते से पैसे कट गए। रेफरेंस TXN2026DEV0039। कृपया जांच करें।"
+    },
+    {
+      "complaint_id": "C-DEV-040",
+      "received_at": "2026-11-13T11:00:00+05:30",
+      "language_hint": "hi",
+      "text": "मेरा 2 नवंबर को Rs 3,000 का UPI भुगतान फेल हुआ और पैसे कट गए। पैसे कई दिन बाद वापस आए। रेफरेंस TXN2026DEV0040। मुझे देरी का मुआवज़ा चाहिए।"
+    }
+  ]
+}

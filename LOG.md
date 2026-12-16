@@ -190,3 +190,15 @@
 
 **Note:** calculated results carry the label that the 2019 rules are currency unverified and that calendar days are an assumption.
 
+## Issue 5 (16 December 2026)
+
+**Built:**
+- 60 synthetic cases (30 straightforward, 10 incomplete, 10 conflicting, 10 ambiguous; 40 development, 20 held out) as agreed in ADR 0004: complaints in English, Hindi and Hinglish in `data/cases/`, mock records for all 60 references in `data/mock/`, and ground-truth labels only in `eval_truth/` (root cause, expected action, escalation, rule, compensation, evidence IDs, rule currency status)
+- `tools/generate_dataset.py` regenerates everything deterministically; label compensation is calculated with the rule engine from issue 4. `tests/test_dataset.py` (suite: 97 tests pass) checks the mix, the joins, that complaints carry no label information, and that nothing under `src/` reads `eval_truth/`
+- The 40 development mock records from issue 1 were regenerated (the scenario mix changed to match the agreed dataset design); the 20 held-out records (`TXN2026EVL...`) were added
+
+**Honesty notes:**
+- Scenario design, root-cause names and expected actions were written by the assistant and have not been reviewed by the team; Aryan and Ahmad should review them before they count as the agreed answer key
+- Labels use the 2019 circular, currency unverified, so compensation amounts are for labelled synthetic demonstrations only
+- Ambiguous and conflicting cases are labelled escalate with no compensation, because the records cannot settle them
+

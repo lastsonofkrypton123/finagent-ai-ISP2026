@@ -8,6 +8,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - Design phase complete on 14 Dec 2026: ADRs 0001 to 0007 and `IMPLEMENTATION_PLAN.md`. **No code has been written.** The first task is in `IMPLEMENTATION_PLAN.md` section 11.
 
 ## Completed
+- 16 Dec 2026: issue 5 (60 labelled cases, complaints, mock records for all 60, `eval_truth/`) done. M1 issues 1 to 5 are complete. The answer key still needs review by Aryan and Ahmad. Held-out cases (`TXN2026EVL...`) must not be used for tuning.
 - 16 Dec 2026: issue 4 (rule engine `src/resolveupi/rules.py`) done. Remaining M1 issue: #5 (60 labelled cases and ground truth).
 - 16 Dec 2026: issue 3 (`rules/rules.json`, five rules, none marked current) done. Team should check the flagged gaps (day type, liability cap mapping, dates) against the RBI texts.
 - 16 Dec 2026: issue 2 (read-only lookup functions, four statuses) done in `src/resolveupi/lookup.py`.
