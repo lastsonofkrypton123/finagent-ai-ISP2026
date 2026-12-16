@@ -215,3 +215,12 @@
 - The held-out cases were not touched
 - Token and cost tracking (ADR 0005) is not recorded yet: `llm.complete` returns text only. Needed for issue 9
 
+## Issue 8 (16 December 2026)
+
+**Built:**
+- `evaluation/metrics.py`: scoring for both architectures (ADR 0005). Primary metric is strict case-level accuracy (root cause, action and escalation all match). Also reported: each component, rule and compensation accuracy, evidence valid and complete, missed, unnecessary and fallback escalations, accuracy by case group, unauthorised attempts, time and cost. `prediction_from_result` turns a baseline result into the shared prediction format
+- Scoring rules: a human-review fallback counts as escalating but is never strictly correct; a missing prediction is scored wrong and listed; mock predictions are excluded unless explicitly allowed and the report says so; cost is reported only where recorded
+- `tests/test_metrics.py` (suite: 129 tests pass)
+
+**Note:** the check that the mock baseline scores 100% on the development labels is a plumbing check only. Cost is still not recorded anywhere (issue 9).
+
