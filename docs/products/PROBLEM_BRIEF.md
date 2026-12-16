@@ -5,7 +5,7 @@
 
 ## How to read this brief
 
-Evidence labels match `research/FINAL_VERIFIED_RESEARCH.md` (evidence IDs such as E41 point to its register, which has the exact URL and quote).
+Evidence labels match `docs/products/research/FINAL_VERIFIED_RESEARCH.md` (evidence IDs such as E41 point to its register, which has the exact URL and quote).
 
 - **Verified (automated):** an automated check found the quoted text in the cited page. **Manual verification has started but is not complete**; no individual source is recorded as manually confirmed in the saved `Manual_Verification_Checklist.xlsx` (checked 11 Dec 2026), so none is described here as manually confirmed.
 - **Reported:** a press or secondary summary, not the primary document.

@@ -19,7 +19,7 @@ Proposed responsibilities (**Provisional** until all three confirm; agreed 14 De
 History: the team changed early (Session 1); the previous team's repository was left and its local copy removed. The earlier plan assumed a two-member team; the final team is three.
 
 ## 3. Timeline
-- **Session 01, 10 Dec 2026:** repo created; tools installed; three idea cards (`ideas.md`); competitor research done in Claude.ai and recorded; ResolveUPI AI provisionally selected; README overview written from a Word doc (`C:\dev\ResolveUPI AI.docx`); Session 1 log; tag `session-01`.
+- **Session 01, 10 Dec 2026:** repo created; tools installed; three idea cards (`docs/products/ideas.md`); competitor research done in Claude.ai and recorded; ResolveUPI AI provisionally selected; README overview written from a Word doc (`C:\dev\ResolveUPI AI.docx`); Session 1 log; tag `session-01`.
 - **Session 02, 11 Dec 2026:** deep-research source verification; problem brief; final verified research report; evidence summary; manual verification checklist; three-member team finalised; project confirmed final.
 - **12 Dec 2026:** this memory and handover system created.
 
@@ -30,14 +30,14 @@ History: the team changed early (Session 1); the previous team's repository was 
 
 ## 5. Deep Research and consolidation
 - Research was run with **Claude, Gemini and NotebookLM**. Their citations were consolidated by the team into `C:\Users\RUDRA\Downloads\ISP_Session02_Source_Verification.xlsx` (original, untouched; SHA-256 `ac79096feb68bf4499e4ee2e93039f09e6f108f51b5c620dd4979aed33387cdf`): 157 URL groups (163 raw entries), each with claims tagged like "Gemini #47". 61 were marked "Official first".
-- Session 01 competitor research (Claude.ai) is in `ideas.md` and is marked unverified there.
+- Session 01 competitor research (Claude.ai) is in `docs/products/ideas.md` and is marked unverified there.
 
 ## 6. Source verification methodology (hallucination detection)
 All work in `C:\dev\source-verification\` (outside the repo; nothing there is committed).
 1. Parsed a copy of the workbook with Python `zipfile` (no installs).
 2. Fetched every URL; recorded status, redirects, content; extracted text (PDFs via `pdftotext`; no OCR).
 3. Subagents compared each claim with the saved text and had to give a **verbatim quote**. A script rejected any quote not found in the saved text, and could only **downgrade** a status, never upgrade.
-4. Statuses: Verified, Partially Verified, Unsupported, Requires Manual Review, Inaccessible. Source tiers: 1 (RBI/NPCI/PIB/FIU/government), 2 (research/reputable news), 3 (vendor/blog/other).
+4. Statuses: Verified, Partially Verified, Unsupported, Requires Manual Review, Inaccessible. Source tiers: 1 (RBI/NPCI/PIB/FIU/government), 2 (docs/products/research/reputable news), 3 (vendor/blog/other).
 5. Duplicate detection, contradiction cross-checks, and a spot-check of 9 random Verified claims (none wrong; weakness: multi-part claims carry one quote).
 - **Known pitfalls found:** `m.rbi.org.in` links all redirect to the RBI homepage (use `www.rbi.org.in`); a soft-404 on an NPCI page; scanned image-only NPCI/FIU PDFs (IDs 9, 16, 17, 18, 26, 28, 51, 52, 54, 65) that no tool could read; RBI PDF downloads blocked; PIB pages needing a browser.
 - "Verified" means *the source says it*, not that the rule is still current, and not that the claim is true in practice.
@@ -47,7 +47,7 @@ All work in `C:\dev\source-verification\` (outside the repo; nothing there is co
 **Contradictions recorded** (`contradictions.csv`): draft compensation figures (Rs 29,412 / 85%) vs final (loss up to Rs 50,000, compensation up to Rs 25,000, once per lifetime; amounts only from a press report); mule SOP date draft 1 Apr 2027 vs final 1 Jul 2027; Clari5 figures differing across its pages; differing fraud statistics by date and measure; turnaround rules from different regimes.
 
 ## 7. Comparison and recommendation
-`research/FINAL_VERIFIED_RESEARCH.md` answers the four faculty questions for all three ideas (Is the pain real? Who else solves it? Who would pay, how much, from which budget? Why now?). Summary of judgement (ours, not verified fact):
+`docs/products/research/FINAL_VERIFIED_RESEARCH.md` answers the four faculty questions for all three ideas (Is the pain real? Who else solves it? Who would pay, how much, from which budget? Why now?). Summary of judgement (ours, not verified fact):
 - **ResolveUPI AI:** clearest rule base (RBI timelines and compensation, NPCI reason codes), feasible with synthetic data for a small team, human-in-the-loop fits, strong timing (RBI liability and compensation amendments effective 1 Jan 2027). Weakness: no verified UPI-dispute volumes or costs; NPCI circulars unread.
 - **Mule Account Investigation:** strongest verified pain (official I4C, PIB, RBI figures) but crowded (RBI Innovation Hub's MuleHunter.ai plus global vendors) and needs graph/ML detection that is hard to fake with synthetic data. Fallback option.
 - **Chargeback Intelligence:** best pricing evidence, but merchant-side, global and mature; India/RuPay rule documents unread. Weakest for India.
@@ -58,10 +58,10 @@ Rule-driven and auditable workflow, feasible prototype on synthetic data, human 
 
 ## 9. Key decisions
 - Finance area: Payments and Disputes. Synthetic data only. Human approval for every financial decision.
-- Development decisions (14 Dec 2026): architecture, stack, AI model, dataset, metrics, rules and mock systems are in `docs/decisions/0001` to `0007`; the plan is `IMPLEMENTATION_PLAN.md`.
+- Development decisions (14 Dec 2026): architecture, stack, AI model, dataset, metrics, rules and mock systems are in `docs/decisions/0001` to `0007`; the plan is `docs/planning/IMPLEMENTATION_PLAN.md`.
 - Agent assists only; it does not reverse transactions, move money or message customers.
 - Business hypotheses (**unvalidated, our assumptions**): pilot Rs 3 to 6 lakh; annual licence Rs 18 to 45 lakh for mid-sized institutions (co-operative banks, small finance banks, regional/smaller private banks; none interviewed).
-- Regulatory currency rules: see `PROBLEM_BRIEF.md` section 2. In short: RBI/2019-20/67 (T+1/T+5, Rs 100 per day) is a 2019 circular, amendment **not checked**; 2017 liability framework being replaced from 1 Jan 2027; mule-account KYC directions final 27 Nov 2026 effective 1 Jul 2027 (earlier 1 Apr 2027 draft is superseded); NPCI circular details are secondary summaries only; RBI AI guidance (Dec 2026) is guidance, contents unread; RuPay 2012 regulations excluded.
+- Regulatory currency rules: see `docs/products/PROBLEM_BRIEF.md` section 2. In short: RBI/2019-20/67 (T+1/T+5, Rs 100 per day) is a 2019 circular, amendment **not checked**; 2017 liability framework being replaced from 1 Jan 2027; mule-account KYC directions final 27 Nov 2026 effective 1 Jul 2027 (earlier 1 Apr 2027 draft is superseded); NPCI circular details are secondary summaries only; RBI AI guidance (Dec 2026) is guidance, contents unread; RuPay 2012 regulations excluded.
 
 ## 10. Verification progress
 - **Automated verification: completed.** TA approval of this approach: **not confirmed**.
@@ -73,7 +73,7 @@ Rule-driven and auditable workflow, feasible prototype on synthetic data, human 
 |---|---|
 | `C:\dev\finagent-ai` | Team repo (this folder) |
 | `C:\dev\source-verification\` | Verification work: `FINAL_VERIFIED_RESEARCH.md`, `RESOLVEUPI_EVIDENCE_SUMMARY.md`, `VERIFICATION_REPORT.md`, `SHORTLIST.md`, `verification_results.csv`, `claims_detail.csv`, `contradictions.csv`, `duplicates.csv`, `Manual_Verification_Checklist.xlsx`, `sources.json`, `cache/`, `cache_text/`, `live_text/`, `original_copy.xlsx` |
-| `research/` (in repo) | Copies of the final research report and evidence summary (with corrected disclosure). The "two-member" wording in the report's recommendation section is left as originally written. |
+| `docs/products/research/` (in repo) | Copies of the final research report and evidence summary (with corrected disclosure). The "two-member" wording in the report's recommendation section is left as originally written. |
 | `C:\dev\isp-2026-student` | Instructor course repo (read-only for us) |
 | `C:\dev\finagent-ai-ISP2026` | An earlier personal repo of Rudra (README and TODO commits); not the team repo |
 | `C:\dev\ResolveUPI AI.docx` | Original project overview Word document |
@@ -87,7 +87,7 @@ Group Formation Google Sheet: completed. PowerPoint presentation: completed. Git
 
 ## 14. Known limitations, assumptions, unresolved issues
 - No verified data on UPI dispute volume, handling time, cost per case, buyer, budget or price. Pricing is hypothesis only.
-- Competitor gap unverified. Session 01 competitor claims in `ideas.md` were never personally checked by the team.
+- Competitor gap unverified. Session 01 competitor claims in `docs/products/ideas.md` were never personally checked by the team.
 - Many official NPCI documents unread (scanned PDFs); NPCI timelines and reason codes rest on secondary summaries.
 - Currency of every cited regulation unchecked, except where stated.
 - Automated verification checks that a quote exists in the saved page, not that the quote is complete or current. TA has not confirmed it as acceptable.
