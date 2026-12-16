@@ -235,3 +235,12 @@
 
 **Not done:** no live run (no key or credits); token counting is tested only against a fake transport and has not been checked against the real API response.
 
+
+## Docs folder structure (16 December 2026)
+
+**Done:**
+- Created six empty subfolders under the existing `docs/`: `architecture`, `planning`, `engineering`, `decisions`, `products`, `design`. Each holds a `.gitkeep` so Git keeps it. Existing `docs/adr/` and the retro file were not touched.
+- Answered two conceptual questions (what a wireframe is; how to build a website for the product). No code written.
+
+**Open:**
+- `docs/decisions/` may overlap with `docs/adr/`; the team should decide whether to keep both.
