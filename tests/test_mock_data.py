@@ -2,7 +2,8 @@ import json, unittest
 from pathlib import Path
 
 D = Path(__file__).resolve().parent.parent / "data" / "mock"
-REFS = {f"TXN2026DEV{n:04d}" for n in range(1, 41)}
+REFS = ({f"TXN2026DEV{n:04d}" for n in range(1, 41)}
+        | {f"TXN2026EVL{n:04d}" for n in range(1, 21)})
 
 def load(name):
     return json.loads((D / f"{name}.json").read_text())["records"]
