@@ -181,3 +181,12 @@
 - Not recorded in research, so left null or flagged rather than guessed: exact 2019 publication day, 2017 circular date, which liability cap applies to which account type, and whether days are calendar or working days in the 2019 circular (calendar is an assumption)
 - NPCI circulars are not included because they were not read
 
+## Issue 4 (16 December 2026)
+
+**Built:**
+- `src/resolveupi/rules.py`: `RuleEngine` loads `rules/rules.json` and calculates deadline date, days of delay and compensation (Rs 100 per day) for the two 2019 delay rules, in plain code with no model. Results are `calculated`, `human_review`, `blocked` or `no_rule`, each with the rule ID, source, currency status, labels and reasons. Tests in `tests/test_rules_engine.py` (suite: 85 tests pass)
+- Sent to human review instead of guessed: missing inputs, unknown category, transaction outside the rule's dates, working-day deadlines (no holiday calendar), the 2017 liability rules (being replaced; liability cap per account type missing), reports after 7 working days (no rule recorded). The 2026 rule is blocked
+- A test found a real bug (a rule with no deadline crashed the liability picker); fixed before merge
+
+**Note:** calculated results carry the label that the 2019 rules are currency unverified and that calendar days are an assumption.
+
