@@ -305,3 +305,7 @@
 **Found:** with a 2,048-token limit one Hindi draft came back empty (the model likely used the budget thinking); raised to 4,096. Hindi drafts used about 1,500 to 2,000 output tokens, so cost and speed need checking.
 
 **Not done:** there is no working case view, only the static wireframes (`docs/design/`), so nothing is shown on a screen. Draft quality in Hindi and Gujarati has not been reviewed by a native speaker. Not part of the orchestrator or evaluation. ADR for Sarvam's role still needed. Not committed.
+
+**Prompt fixes after review of Hindi/Gujarati drafts (17 December 2026):** the Communication prompt now forbids mentioning any recommendation, refund, reversal or compensation amount (the officer has not decided) and forbids extra reassurance. Test added. Re-run: C-DEV-018 no longer mentions the ₹200 recommendation; C-DEV-003 lost the "all necessary steps" line, but now says the records show a discrepancy ("रिकॉर्ड में विसंगति"), which reveals an internal finding. Native-speaker review still pending. Not committed.
+
+**Third prompt rule (17 December 2026):** the Communication prompt now also forbids mentioning record mismatches, missing records, conflicts, root causes or any other internal finding. Re-run of 7 drafts (5 Hindi, 2 Gujarati) on dev cases: no flags, no recommendation, amount, or internal finding mentioned. Native-speaker review of tone still pending. Tests pass.
