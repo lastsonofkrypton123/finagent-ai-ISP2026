@@ -1,8 +1,23 @@
 # Officer screens: wireframe description (draft)
 
-Status: **draft for team review, 16 December 2026.** Written by the assistant from the existing code and ADRs; no screen has been agreed or built. Owner of the real screen: Ahmad (provisional role split). Synthetic data only.
+Status: **draft for team review, updated 17 December 2026.** Written by the assistant from the existing code and ADRs; no screen has been agreed or built. Owner of the real screens: Ahmad (provisional role split). Synthetic data only. "XYZ Bank" and its logo are placeholders.
 
-## 1. Purpose and rules
+## 1. The wireframes
+
+Six wireframes, numbered in the order the officer meets them. Each is an HTML page with a PNG screenshot next to it. Records on the pages are real synthetic data from `data/`; the Claim text, recommendations, rule results and the officer's edit are **illustrative**, because the Decision, Communication, Evidence and Orchestrator agents are not built.
+
+| # | Wireframe | Case shown | Files |
+|---|---|---|---|
+| 1 | Officer login | none | `01-wireframe-login` |
+| 2 | Case queue | eight dev cases | `02-wireframe-case-queue` |
+| 3 | Case view, with a recommendation | C-DEV-009: payment succeeded, customer says it did not | `03-wireframe-case-view-recommendation` |
+| 4 | Case view, no recommendation | C-DEV-003: records conflict on the amount | `04-wireframe-case-view-conflict` |
+| 5 | Case view with the confirm-decision pop-up | C-DEV-007: failed payment reversed late, officer edits the compensation | `05-wireframe-case-view-confirm-popup` |
+| 6 | Decision recorded | C-DEV-007 | `06-wireframe-decision-recorded` |
+
+**Not wireframed:** the evaluation dashboard (screen S5 below, for the team, not the officer), a case view for a **missing record** (C-DEV-001 was drawn and then removed), and the Approve and Escalate variants of the confirm pop-up. The agent trace is drawn only as a side panel on the case views.
+
+## 2. Purpose and rules
 
 The officer screens are the only part of ResolveUPI AI a person uses. Rules every screen must follow:
 
@@ -11,82 +26,101 @@ The officer screens are the only part of ResolveUPI AI a person uses. Rules ever
 - **Show the labels the code attaches.** The 2019 RBI circular rules are `currency unverified`, calendar days are an assumption, and the 2026 compensation rule is `blocked`. The rule engine returns these as `labels` and `reasons`; the screen must display them next to the result (ADR 0006).
 - **Plain HTML, standard library, no UI framework** (ADR 0002). Keep the layout simple enough to build that way.
 
-Agents do not get their own screens. Each agent's output is one **region** of the case view (section 3).
+Agents do not get their own screens. Each agent's output is one **region** of the case view (section 4).
 
-## 2. Screens
+## 3. Screens
 
-| # | Screen | Purpose | Priority |
+| Screen | Wireframe | Purpose | Priority |
 |---|---|---|---|
-| S1 | Case queue | See open cases, pick one | Must have |
-| S2 | Case view | Review one case and decide (the main screen) | Must have |
-| S3 | Decision confirmation | Confirm the officer's choice before it is recorded | Must have |
-| S4 | Agent trace (panel or tab on S2) | Show which step produced what, for the Expo demo and audit | Should have |
-| S5 | Evaluation dashboard | Compare the baseline with the four-agent design | Later (Ahmad) |
+| Login | 1 | Officer signs in | Must have |
+| S1 Case queue | 2 | See open cases, pick one | Must have |
+| S2 Case view | 3 and 4 | Review one case and decide (the main screen) | Must have |
+| S3 Decision confirmation | 5 (a pop-up on the case view) | Confirm the officer's choice before it is recorded | Must have |
+| Decision recorded | 6 | Confirm that the decision was recorded and nothing was sent | Must have |
+| S4 Agent trace | side panel on 3 to 5 | Show which step produced what, for the Expo demo and audit | Should have |
+| S5 Evaluation dashboard | not drawn | Compare the baseline with the four-agent design | Later (Ahmad) |
 
-### S1. Case queue
-Table of cases, one row each:
+### Login (wireframe 1)
+- **Officer ID** and **password** fields, a **Sign in** button, and "Forgot password?" shown in blue.
+- A **language dropdown** at the top right, drawn open with English, Hindi, Gujarati and Hinglish. The list is our assumption (it follows the languages Intake and Communication handle); the team has not agreed it.
+- A drawn office tower with the placeholder XYZ Bank logo as background, and a notice that it is for authorised officers and uses synthetic data.
+- No login system exists. How Officer IDs are checked is not decided.
+
+### S1. Case queue (wireframe 2)
+Table of cases, one row each, with an "Open case" button:
 
 | Column | Source |
 |---|---|
 | Complaint ID | Intake metadata `complaint_id` |
 | Received | `received_at` |
+| Language | Language hint on the complaint |
 | Claimed category | Claim `claimed_category` (failed, pending, wrongly_debited, out_of_scope, ambiguous) |
 | Amount | Claim `amount` |
-| Case status | Orchestrator state: `to_evidence`, `human_review`, `recommended`, `decided` |
-| Why flagged | Intake `reasons` or Decision escalation reason, if any |
-| Deadline | Rule engine `deadline_date`, blank when no rule was calculated |
+| Case status | Orchestrator state, shown as "Needs review" or "Recommendation ready" (later "Decided") |
+| Why flagged | Intake `reasons` or the Evidence, Rule or Decision problem, if any |
+| Rule check | Rule engine status (`calculated`, `human_review`, `blocked`, `no_rule`) and the amount where calculated |
 
-Controls: filter by status (default: needs review first), open a case. Escalated and human-review cases sort to the top and are visibly marked.
+Above the table: counts (open, need review, recommendation ready), a status filter with "Needs review first" as the default, category and language filters, and a search box for complaint ID. Needs-review cases are listed first with a bold tag.
 
-### S2. Case view (main screen)
-One page with five regions, top to bottom. The first four are filled by the agent or code named in the right column.
+### S2. Case view (wireframes 3, 4 and 5)
+One page with six regions, top to bottom, plus a fixed decision bar. Each region says which agent or code fills it.
 
 | Region | What the officer sees | Filled by |
 |---|---|---|
-| R1 Claim | What the customer says: transaction reference, amount, date phrase and the calculated date, claimed category, English summary. Each value sits beside its exact **quote** from the complaint. Null values show as "not stated". Flags: several transactions, instructions found inside the complaint, no transaction reference, missing fields | Intake Agent (`IntakeResult.claim`, `missing_fields`, `notes`, `reasons`, `resolved_date`) |
-| R2 Evidence | Three side-by-side cards: core banking, UPI switch, NPCI status. Each shows the lookup **status** (success, missing, invalid_reference, simulated_failure), the record fields, timestamp, source ID and evidence ID. A banner appears when records conflict (for example amount or status differs) and when a record is missing. Mismatches against the Claim are marked | Evidence Agent over `lookup.py` (`LookupResult`) |
-| R3 Rule check | Rule ID, source name and link, deadline date, days of delay, compensation amount and type. The result status (`calculated`, `human_review`, `blocked`, `no_rule`), the `currency_status`, and every `label` and `reason` in a clearly visible box | Rule engine (`RuleResult`), plain code, no model |
-| R4 Recommendation | Root cause and recommended action in the fixed vocabulary (`vocab.py`), shown with readable names; an **escalate** marker; the evidence IDs the recommendation cites, each clickable to the card in R2 | Decision Agent (baseline: `final` answer) |
-| R5 Customer reply draft | Editable text box with the draft reply, marked **DRAFT: not sent**. Shows the language | Communication Agent (baseline: `customer_reply_draft`) |
+| R0 Complaint (as received) | The customer's text exactly as written, in its original language and script (Hindi in Devanagari, Hinglish in Latin script), with complaint ID, received time and language hint. A note says it is not translated or edited | Complaint channel, text unchanged |
+| R1 Claim | What the customer says: transaction reference, amount, date phrase and the calculated date, claimed category, English summary. Each value sits beside its exact **quote** from the complaint; the calculated date shows its basis. Flags: missing claim fields, several transactions, instructions found inside the complaint | Intake Agent (`IntakeResult.claim`, `missing_fields`, `notes`, `reasons`, `resolved_date`) |
+| R2 Evidence | Three side-by-side cards: core banking, UPI switch, NPCI status. Each shows the lookup **status**, the record fields, timestamp and evidence ID. A banner says whether records agree, conflict (the differing amounts are highlighted) or a record is missing | Evidence Agent over `lookup.py` (`LookupResult`) |
+| R3 Rule check | Result status, rule ID, deadline, days of delay and compensation. A bordered box lists every `label` and `reason`, including the currency warning | Rule engine (`RuleResult`), plain code, no model |
+| R4 Recommendation | Root cause and recommended action in the fixed vocabulary (`vocab.py`), a status tag, and the evidence IDs the recommendation cites. **Two states are drawn:** a recommendation (wireframe 3) and **no recommendation** (wireframe 4), where the panel says why none was produced, cites nothing and the case goes to human review | Decision Agent (baseline: `final` answer) |
+| R5 Customer reply draft | The draft reply, marked **DRAFT: not sent**, with the language. In the no-recommendation state it says no draft is made until there is a recommendation | Communication Agent (baseline: `customer_reply_draft`) |
 
-R6, the **decision bar**, is fixed at the bottom of the case view:
-- **Approve** the recommendation as shown.
-- **Edit** (opens root cause, action, compensation and reply for change; the edit is recorded as an override).
+The **agent trace** panel on the right lists each step in order (Intake, each lookup, rule evaluation, Decision, Communication) and shows "not run" for steps that did not happen.
+
+**Decision bar** (fixed at the bottom):
+- **Flag checklist.** Each unresolved flag has an "I have reviewed" tickbox. With no flags the bar says "No flags to review. The officer still decides."
+- **Approve** is greyed out until every flag is ticked, and always greyed out when there is no recommendation to approve.
+- **Edit** opens root cause, action, compensation and reply for change; the edit is recorded as an override. With no recommendation it reads **Enter my own decision**.
 - **Escalate** to a senior officer, with a required reason.
-- **Return for more evidence** is not offered unless the team decides the agent may request it (open question 3).
+- "Return for more evidence" is not offered unless the team decides the agent may request it (open question 3).
 
-Approve is disabled while the case has any unresolved blocking flag (conflicting records, `blocked` rule, Intake `human_review`) unless the officer ticks "I have reviewed this flag" for each. This keeps the officer's attention on exactly the hard cases.
+### S3. Decision confirmation (wireframe 5)
+A pop-up over the dimmed case view, shown here for an **Edit** decision on C-DEV-007. It shows: a "Nothing is final yet" notice (recording a decision does not move money, reverse a transaction or send a message); the case tags; the agent's recommendation next to the officer's change, with changed fields highlighted; the required reason; the rule and its currency status; the evidence cited; the reply (draft, not sent); the flags reviewed; and **Back to case** and **Confirm decision** buttons. For Approve the comparison table drops out; for Escalate the typed reason and senior officer replace it. Those two variants are not drawn.
 
-### S3. Decision confirmation
-A short summary of what will be recorded: officer's choice, final root cause and action, compensation amount if any, reply text, and a note that **recording a decision does not move money or send anything**; those steps happen outside this prototype. One confirm button, one cancel.
+### Decision recorded (wireframe 6)
+After confirming: a box saying the decision is recorded and that nothing was sent or paid, a table of what was recorded (decision, action, compensation and the agent's original value, reason, rule, officer, time, status "DECIDED"), and buttons to view the case or return to the queue.
 
 ### S4. Agent trace
-Collapsible panel on S2, one row per step in order: Intake, each lookup, rule evaluation, Decision, Communication. Each row shows what went in, what came out, attempts and retries, and any refused tool request or failed check (counted as unauthorised attempts in ADR 0005). Purpose: audit, and showing at the Expo that four agents were involved while the officer works on one screen. Text only; no diagram.
+Side panel on the case views, one row per step in order, showing what went in, what came out, attempts and retries, and any refused tool request or failed check (counted as unauthorised attempts in ADR 0005). Purpose: audit, and showing at the Expo that four agents were involved while the officer works on one screen. Text only.
 
-### S5. Evaluation dashboard (later)
-Fed by `results/` files from `python -m evaluation.run_eval`. Side-by-side baseline and four-agent: strict case-level accuracy (primary), component accuracy, missed and unnecessary escalations, unauthorised attempts, time, cost (only where recorded). Must show the "mock runs excluded" note and must never show held-out results before the `--final` run. Not part of the officer's daily work, so it is a separate page.
+### S5. Evaluation dashboard (not drawn)
+Fed by `results/` files from `python -m evaluation.run_eval`. Side-by-side baseline and four-agent: strict case-level accuracy (primary), component accuracy, missed and unnecessary escalations, unauthorised attempts, time, cost (only where recorded). Must show the "mock runs excluded" note and must never show held-out results before the `--final` run. Not part of the officer's daily work, so it would be a separate page. A first version was drawn and deleted at the team's request; it was never committed.
 
-## 3. Agent-to-region mapping
+## 4. Agent-to-region mapping
 
 | Agent or code | Region | Needs a screen of its own? |
 |---|---|---|
-| Orchestrator | Case status on S1; steps on S4 | No |
+| Complaint channel | R0 | No |
+| Orchestrator | Case status on the queue; steps in the agent trace | No |
 | Intake Agent | R1 | No |
 | Evidence Agent | R2 | No |
 | Rule engine (code) | R3 | No |
 | Decision Agent | R4 | No |
 | Communication Agent | R5 | No |
 
-## 4. Walkthroughs to check the layout against
-Design S2 so it works for each group in the dataset (ADR 0004), not only the clean case:
+## 5. Walkthroughs and what the wireframes cover
+The case view should work for each group in the dataset (ADR 0004), not only the clean case:
 
-1. **Straightforward:** all three records agree, rule calculated, recommendation clear. Officer approves quickly.
-2. **Incomplete:** one record is `missing`. R2 shows the gap, R4 says escalate with missing evidence, R5 may be empty.
-3. **Conflicting:** two records disagree. R2 shows the conflict banner, no compensation calculated, Approve blocked until the flag is reviewed.
-4. **Ambiguous:** category is unclear. R1 shows the ambiguity, R4 escalates, the officer decides the category.
-5. **Intake problem:** no transaction reference or hidden instructions in the complaint. The case lands in `human_review` with R2 to R5 empty and a clear "why".
+| Group | What the screen must show | Drawn in |
+|---|---|---|
+| Straightforward | Records agree, rule calculated or none needed, recommendation clear; officer approves or edits | Wireframe 3 (C-DEV-009, no rule applies) and wireframe 5 (C-DEV-007, rule calculated, officer edits) |
+| Conflicting | Records disagree; conflict banner with differing values highlighted; no rule or compensation calculated | Wireframe 4 (C-DEV-003), drawn as the no-recommendation state |
+| Incomplete | One record is `missing`; the card shows the gap and has no evidence ID | **Not drawn.** A C-DEV-001 page was removed |
+| Ambiguous | Category unclear; the officer decides the category | **Not drawn** |
+| Intake problem | No transaction reference or hidden instructions; case lands in `human_review` with R2 to R5 empty and a clear reason | **Not drawn** |
 
-## 5. What exists and what does not
+Note: the answer key labels conflicting cases "escalate", which is itself a recommendation. Wireframe 4 shows the other state, where no recommendation exists at all (the human-review fallback). A fallback counts as escalating but is never strictly correct (ADR 0005).
+
+## 6. What exists and what does not
 
 | Needed by the screens | State today |
 |---|---|
@@ -95,16 +129,21 @@ Design S2 so it works for each group in the dataset (ADR 0004), not only the cle
 | Rule results and labels | Built (`rules.py`) |
 | Recommendation, evidence IDs, reply draft | Only in the single-agent baseline (`baseline.py`); the Decision and Communication agents do not exist yet |
 | Evidence Agent, Orchestrator | Not built |
-| Case status values, officer decision record, override record | Not designed; new data the screen needs |
-| Officer decision storage | Not designed; decide where it is kept (a local JSON file is consistent with ADR 0002) |
+| Login and Officer ID checks | Not designed |
+| Case status values, officer decision record, override record | Not designed; new data the screens need |
+| Officer decision storage | Not designed; a local JSON file would be consistent with ADR 0002 |
 
-## 6. Open questions for the team
+## 7. Open questions for the team
 1. Is the case queue needed for the Expo, or is a single case picker enough?
 2. Where is the officer's decision stored, and what does an override record contain?
 3. May the officer send a case back to the agent for more evidence, or only approve, edit or escalate?
 4. Should the reply draft appear in English only, or in the customer's language (Intake handles Hindi and Hinglish)?
-5. Does the screen show the 2019-circular currency warning as a banner on every compensation result, or only in R3? Suggested: both.
-6. Layout choice for R1 to R5: single scrolling page (suggested), or tabs? A throwaway HTML wireframe with two or three variants would settle this.
+5. Does the screen show the 2019-circular currency warning as a banner on every compensation result, or only in the rule check? Suggested: both.
+6. Is a single scrolling case view right (as drawn), or should it use tabs?
+7. Which languages does the login dropdown offer, and does choosing one change the whole interface or only the reply drafts?
+8. How are Officer IDs checked in the prototype?
+9. What does "Enter my own decision" do when no recommendation exists, and does it need a reason?
+10. Should a missing-record case, an ambiguous case and an Intake problem each get a drawn example, and should the evaluation dashboard be drawn?
 
-## 7. Next step
-Team reviews this file and answers section 6. Then build a throwaway HTML wireframe of S2 from it, using real synthetic cases from `data/cases/` and `data/mock/`. Ahmad builds the real screen after one layout is chosen.
+## 8. Next step
+Team reviews this file and the six wireframes and answers section 7. Ahmad builds the real screens after the layout is chosen.
