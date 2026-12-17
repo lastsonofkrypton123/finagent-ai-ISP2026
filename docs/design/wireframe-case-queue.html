@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ResolveUPI AI - case queue wireframe (draft, static)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 Arial, Helvetica, sans-serif; color: #111; background: #fff; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid #999; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  .spacer { flex: 1; }
+  .tag { border: 1px solid #666; background: #eee; padding: 2px 8px; font-size: 12px; border-radius: 2px; white-space: nowrap; }
+  .tag.dashed { border-style: dashed; background: #fff; }
+  .tag.bold { border: 2px solid #111; font-weight: bold; background: #fff; }
+  .box { border: 1px solid #888; padding: 6px 10px; background: #fff; display: inline-block; min-width: 190px; }
+  .scenario { padding: 8px 24px; background: #f2f2f2; border-bottom: 1px solid #ccc; font-size: 13px; }
+  .note { color: #555; font-size: 12px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 18px 20px 30px; }
+  .title { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 12px; gap: 12px; flex-wrap: wrap; }
+  .title h2 { margin: 0; font-size: 20px; }
+  .counts { display: flex; gap: 8px; }
+  .tools { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+  .tools .lab { font-size: 12px; color: #555; margin-right: 4px; }
+  table.q { border-collapse: collapse; width: 100%; border: 1px solid #888; }
+  table.q th { text-align: left; background: #e6e6e6; border: 1px solid #999; padding: 8px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  table.q th small { display: block; text-transform: none; letter-spacing: 0; font-weight: normal; color: #666; }
+  table.q td { border: 1px solid #ccc; padding: 9px 10px; vertical-align: middle; }
+  table.q tr.review td { background: #f6f6f6; }
+  table.q td.num { text-align: right; white-space: nowrap; }
+  .flag { font-weight: bold; }
+  .dim { color: #888; }
+  .open { border: 1px solid #555; padding: 5px 12px; background: #fff; white-space: nowrap; display: inline-block; }
+  .legend { margin-top: 14px; border: 1px solid #bbb; padding: 10px 14px; background: #fafafa; font-size: 12px; color: #444; }
+  .legend strong { color: #111; }
+  .pager { display: flex; justify-content: space-between; margin-top: 10px; font-size: 12px; color: #555; }
+</style>
+</head>
+<body>
+
+<header>
+  <strong>XYZ Bank</strong><span class="tag">Dispute Resolution Desk</span>
+  <h1>ResolveUPI AI</h1>
+  <span class="tag">Synthetic data</span>
+  <span class="tag dashed">Wireframe: static, non-interactive</span>
+  <span class="spacer"></span>
+  <span class="box" style="min-width:120px">English &#9662;</span>
+  <span class="note">Officer ID: OFF-10234 (placeholder) &nbsp;|&nbsp; Sign out</span>
+</header>
+
+<div class="scenario">
+  Cases below are real synthetic dev cases (<code>data/cases/</code>, <code>data/mock/</code>). Category, status, flags and rule check are illustrative, not agent output (the Evidence, Decision and Orchestrator agents are not built).
+</div>
+
+<main>
+  <div class="title">
+    <h2>Case queue</h2>
+    <div class="counts"><span class="tag">8 open cases</span><span class="tag bold">6 need review</span><span class="tag">2 recommendation ready</span></div>
+  </div>
+
+  <div class="tools">
+    <span><span class="lab">Show:</span><span class="box">Needs review first &#9662;</span></span>
+    <span><span class="lab">Category:</span><span class="box" style="min-width:140px">All &#9662;</span></span>
+    <span><span class="lab">Language:</span><span class="box" style="min-width:140px">All &#9662;</span></span>
+    <span class="box" style="min-width:230px;color:#888">Search by complaint ID</span>
+  </div>
+
+  <table class="q">
+    <thead><tr>
+      <th>Complaint ID</th>
+      <th>Received</th>
+      <th>Language<small>customer's complaint</small></th>
+      <th>Claimed category<small>Intake Agent</small></th>
+      <th>Amount<small>Intake Agent</small></th>
+      <th>Case status<small>Orchestrator</small></th>
+      <th>Why flagged<small>Intake, Evidence, Rule engine</small></th>
+      <th>Rule check<small>Rule engine (code)</small></th>
+      <th></th>
+    </tr></thead>
+    <tbody>
+<tr class="review"><td><strong>C-DEV-001</strong></td><td>2026-11-27 18:18</td><td>Hinglish</td><td>failed</td><td class="num">Rs 12,000</td><td><span class="tag bold">NEEDS REVIEW</span></td><td><span class="flag">UPI switch record missing</span></td><td>human_review</td><td><span class="open">Open case</span></td></tr>
+<tr class="review"><td><strong>C-DEV-002</strong></td><td>2026-11-25 17:33</td><td>Hindi</td><td>failed</td><td class="num">Rs 25,000</td><td><span class="tag bold">NEEDS REVIEW</span></td><td><span class="flag">NPCI record missing</span></td><td>human_review</td><td><span class="open">Open case</span></td></tr>
+<tr class="review"><td><strong>C-DEV-003</strong></td><td>2026-11-15 13:35</td><td>Hindi</td><td>wrongly_debited</td><td class="num">Rs 1,850</td><td><span class="tag bold">NEEDS REVIEW</span></td><td><span class="flag">Records conflict: amount differs</span></td><td>human_review</td><td><span class="open">Open case</span></td></tr>
+<tr class="review"><td><strong>C-DEV-004</strong></td><td>2026-11-24 15:08</td><td>English</td><td>wrongly_debited</td><td class="num">Rs 25,000</td><td><span class="tag bold">NEEDS REVIEW</span></td><td><span class="flag">Customer disputes authorisation</span></td><td>human_review</td><td><span class="open">Open case</span></td></tr>
+<tr class="review"><td><strong>C-DEV-005</strong></td><td>2026-11-19 17:29</td><td>Hindi</td><td>wrongly_debited</td><td class="num">Rs 12,000</td><td><span class="tag bold">NEEDS REVIEW</span></td><td><span class="flag">Records conflict: amount differs</span></td><td>human_review</td><td><span class="open">Open case</span></td></tr>
+<tr class="review"><td><strong>C-DEV-006</strong></td><td>2026-11-22 16:48</td><td>Hinglish</td><td>pending</td><td class="num">Rs 3,000</td><td><span class="tag bold">NEEDS REVIEW</span></td><td><span class="flag">Pending beyond deadline</span></td><td>human_review</td><td><span class="open">Open case</span></td></tr>
+<tr class="ready"><td><strong>C-DEV-007</strong></td><td>2026-11-17 11:00</td><td>Hinglish</td><td>failed</td><td class="num">Rs 25,000</td><td><span class="tag">Recommendation ready</span></td><td><span class="dim">-</span></td><td>calculated: Rs 500</td><td><span class="open">Open case</span></td></tr>
+<tr class="ready"><td><strong>C-DEV-009</strong></td><td>2026-11-03 10:34</td><td>Hinglish</td><td>wrongly_debited</td><td class="num">Rs 12,000</td><td><span class="tag">Recommendation ready</span></td><td><span class="dim">-</span></td><td>none applied</td><td><span class="open">Open case</span></td></tr>
+    </tbody>
+  </table>
+
+  <div class="pager"><span>Showing 8 cases. Cases that need review are listed first, then by date received.</span><span>&lsaquo; 1 &rsaquo;</span></div>
+
+  <div class="legend">
+    <strong>Case status:</strong> <em>Needs review</em> = a person must settle a flag (missing or conflicting records, rule not calculated, or an Intake problem) before any decision.
+    <em>Recommendation ready</em> = the agents have a recommendation, but <strong>the officer still decides</strong>; nothing is approved, sent or paid out from this list.
+    The 2019 RBI circular rules are currency unverified; amounts shown under Rule check are for labelled demonstrations only.
+  </div>
+</main>
+</body>
+</html>

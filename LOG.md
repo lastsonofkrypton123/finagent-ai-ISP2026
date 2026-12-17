@@ -320,3 +320,10 @@
 - `docs/design/wireframe-login.html` and `wireframe-login.png`: static, non-interactive login page for a bank officer at the placeholder bank "XYZ Bank": Officer ID and password boxes, a language dropdown drawn open (English, Hindi, Gujarati, Hinglish), a blue "Forgot password?" text, and a drawn office tower with a placeholder shield logo as the background. No scripts, inputs or links; checked in headless Chromium.
 
 **Open:** the language list is an assumption (it follows the languages our Intake and Communication work handles); the team has not agreed it. "XYZ Bank" and the logo are placeholders, not a real bank's.
+
+## Case queue wireframe (17 December 2026)
+
+**Built:**
+- `docs/design/wireframe-case-queue.html` and `.png`: static, non-interactive case queue (screen S1 in `docs/design/wireframes.md`), grey-box style like the case view. Eight real synthetic dev cases (C-DEV-001 to 007 and 009) with complaint ID, received time and language from `data/cases/`, amount from `data/mock/`. Columns: claimed category, case status, why flagged, rule check, and a drawn "Open case" button. Needs-review cases are listed first. No scripts, inputs or links; checked in headless Chromium.
+
+**Illustrative, not agent output:** claimed category, case status, flags and rule check were taken from the answer key in `eval_truth/` and the scenario names, not from any agent (Evidence, Decision and Orchestrator are not built). The "calculated: Rs 500" for C-DEV-007 is the label's value from the 2019 circular, currency unverified.
