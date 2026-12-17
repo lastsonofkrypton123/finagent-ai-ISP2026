@@ -357,3 +357,9 @@
 
 **Done (at the user's request):**
 - Restored `docs/design/wireframe-case-view-conflict.html` and `.png` (the C-DEV-003 "no agent recommendation" page) from commit `e848dbb`, after it was deleted in the previous pull request. The earlier deletion was what the user asked for at the time; the user then said they wanted this wireframe kept. The C-DEV-001 (record missing) page stays deleted.
+
+## Wireframes renamed in order (17 December 2026)
+
+**Done (at the user's request):**
+- Renamed the wireframe files in `docs/design/` with number prefixes so they sort in the order the officer meets them: `01-wireframe-login`, `02-wireframe-case-queue`, `03-wireframe-case-view-recommendation` (C-DEV-009), `04-wireframe-case-view-conflict` (C-DEV-003, no recommendation), `05-wireframe-case-view-confirm-popup` (C-DEV-007), `06-wireframe-decision-recorded`. Each has an `.html` page and a `.png` screenshot. Done with `git mv`, so history follows; no file contents changed. `wireframes.md` was not renamed.
+- Earlier log and handover entries still use the old file names because they record what was true then.
