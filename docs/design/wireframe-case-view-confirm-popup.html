@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>ResolveUPI AI - case view with confirm-decision pop-up wireframe (draft, static)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 Arial, Helvetica, sans-serif; color: #111; background: #fff; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid #999; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  .tag { border: 1px solid #666; background: #eee; padding: 1px 7px; font-size: 12px; border-radius: 2px; white-space: nowrap; }
+  .tag.dashed { border-style: dashed; background: #fff; }
+  .tag.bold { border: 2px solid #111; font-weight: bold; background: #fff; }
+  .spacer { flex: 1; }
+  .backlink { color: #111; font-size: 13px; }
+  .scenario { padding: 8px 24px; background: #f2f2f2; border-bottom: 1px solid #ccc; font-size: 13px; }
+  .scenario select { font: inherit; }
+  .note { color: #555; font-size: 12px; }
+  .layout { display: flex; align-items: flex-start; }
+  main { flex: 1; max-width: 860px; margin: 0 auto; padding: 16px 16px 110px; }
+  section.panel { border: 1px solid #888; margin-bottom: 14px; padding: 10px 14px; background: #fff; }
+  section.panel h2 { font-size: 14px; margin: 0 0 8px; letter-spacing: .03em; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  h2 .by { font-weight: normal; font-size: 11px; color: #666; letter-spacing: 0; }
+  table.kv { border-collapse: collapse; width: 100%; }
+  table.kv td { border: 1px solid #bbb; padding: 4px 8px; vertical-align: top; }
+  table.kv td:first-child { width: 28%; background: #f7f7f7; }
+  .quote { color: #555; font-size: 12px; }
+  .banner { background: #e2e2e2; border: 1px solid #888; font-weight: bold; text-align: center; padding: 6px; margin-bottom: 10px; }
+  .cards { display: flex; gap: 10px; }
+  .card { flex: 1; border: 1px solid #888; padding: 8px; min-width: 0; font-size: 13px; }
+  .card.missing { border-style: dashed; background: #fafafa; }
+  .card h3 { font-size: 13px; margin: 0 0 6px; display: flex; justify-content: space-between; align-items: center; }
+  .card dl { margin: 0 0 6px; }
+  .card dt { color: #666; font-size: 11px; }
+  .card dd { margin: 0 0 3px; }
+  .diff { background: #ddd; font-weight: bold; padding: 0 3px; }
+  .warnbox { border: 2px solid #111; padding: 6px 10px; margin-top: 8px; font-weight: bold; }
+  .warnbox ul { margin: 4px 0 0 18px; padding: 0; font-weight: normal; }
+  .reco-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .ids { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  textarea { width: 100%; min-height: 90px; font: inherit; border: 1px solid #888; padding: 6px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #888; padding: 10px 24px; display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .bar .flags { max-width: 380px; font-size: 12px; }
+  .bar .flags label { display: block; }
+  button { font: inherit; padding: 8px 20px; border: 1px solid #555; background: #fff; cursor: pointer; }
+  button:disabled { background: #e6e6e6; color: #888; cursor: not-allowed; border-color: #bbb; }
+  .escalate-box { display: none; }
+  .escalate-box.open { display: block; }
+  .escalate-box textarea { min-height: 40px; }
+  aside { width: 38px; border-left: 1px solid #888; min-height: 100vh; background: #f4f4f4; cursor: pointer; flex: none; }
+  aside.open { width: 320px; padding: 12px; cursor: default; }
+  aside .vert { writing-mode: vertical-rl; font-weight: bold; padding: 14px 8px; }
+  aside.open .vert { display: none; }
+  aside .content { display: none; font-size: 12px; }
+  aside.open .content { display: block; }
+  aside ol { padding-left: 18px; margin: 6px 0; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35); align-items: center; justify-content: center; z-index: 5; }
+  .modal.open { display: flex; }
+  .modal .box { background: #fff; border: 2px solid #111; padding: 18px 22px; max-width: 460px; }
+  .modal .box h3 { margin-top: 0; }
+  .modal .row { display: flex; gap: 10px; margin-top: 14px; justify-content: flex-end; }
+
+.complaint-text{font-size:17px;line-height:1.6;border-left:4px solid #555;padding:8px 14px;margin:4px 0 8px;background:#fafafa;font-family:"Noto Sans Devanagari","Mangal","Nirmala UI",Arial,sans-serif;white-space:pre-wrap}
+</style>
+<style>.bar{position:static;margin-top:6px;border:1px solid #888}.btn{border:1px solid #555;padding:8px 20px;background:#fff}.btn.off{background:#e6e6e6;color:#888;border-color:#bbb}.fakebox{border:1px solid #888;padding:6px;min-height:60px;color:#111}.fakebox.ph{color:#777}aside{cursor:default}main{padding-bottom:20px}.layout{align-items:stretch}aside.open .vert{display:none}</style><style>
+body{position:relative}
+.overlay{position:absolute;inset:0;background:rgba(10,20,40,.55);z-index:10}
+.dialog{position:absolute;top:70px;left:50%;transform:translateX(-50%);width:780px;background:#fff;border:2px solid #111;z-index:11;padding:18px 22px 16px;box-shadow:0 10px 40px rgba(0,0,0,.45)}
+.dialog h2.dt{font-size:20px;margin:0 0 10px;display:flex;align-items:center;gap:12px}
+.dialog .notice{border:2px solid #111;padding:8px 12px;margin-bottom:12px;font-weight:bold;font-size:13px}.dialog .notice span{font-weight:normal}
+.dialog h3{font-size:12px;letter-spacing:.04em;text-transform:uppercase;margin:12px 0 6px;color:#333}
+.dialog table.cmp{border-collapse:collapse;width:100%}.dialog table.cmp th,.dialog table.cmp td{border:1px solid #bbb;padding:5px 9px;text-align:left;font-size:13px}
+.dialog table.cmp th{background:#e6e6e6;font-size:11px;text-transform:uppercase}.dialog table.cmp td:first-child{width:22%;background:#f7f7f7}
+.chg{background:#ddd;font-weight:bold;padding:0 3px}
+.dialog .foot{border-top:1px solid #888;margin-top:14px;padding-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.btn.primary{background:#222;color:#fff;border-color:#222;font-weight:bold}.btn.sel{border:2px solid #111;font-weight:bold}
+</style></head>
+<body>
+
+<header>
+  <span class="backlink">← Case queue</span>
+  <h1 id="title">ResolveUPI AI - Case C-DEV-007</h1>
+  <span class="tag">Synthetic data</span>
+  <span class="tag dashed">Wireframe: static, non-interactive</span>
+  <span class="spacer"></span>
+  <span class="tag" id="status-tag">Status: recommendation ready</span>
+</header>
+
+<div class="scenario">Example case: <strong>C-DEV-007: failed payment reversed late</strong> <span class="note">&nbsp; Records are real synthetic data from <code>data/mock/</code>. The Claim text, recommendation and rule result are illustrative, not real agent output. The officer's edit in the pop-up is <strong>illustrative</strong>: no Decision Agent, officer screen or decision store exists yet.</span></div>
+
+<div class="layout">
+<main>
+
+  <section class="panel" id="complaint">
+    <h2>COMPLAINT (AS RECEIVED) <span class="by">filled by: complaint channel, text unchanged</span></h2>
+    <div class="ids" style="margin:0 0 8px"><span class="tag">Complaint ID: C-DEV-007</span> <span class="tag">Received: 2026-11-17 11:00 IST</span> <span class="tag">Language hint: Hinglish (hinglish)</span></div>
+    <div class="complaint-text" lang="en">Mera 10 Nov ko Rs 25,000 ka UPI payment fail hua aur paisa kat gaya. Paisa kai din baad wapas aaya. Reference TXN2026DEV0007. Mujhe delay ka compensation chahiye.</div>
+    <div class="note">Shown exactly as the customer wrote it, in the original language and script. Not translated or edited. The English summary below is Intake's work. The language hint is only a hint.</div>
+  </section>
+
+  <section class="panel" id="claim">
+    <h2>CLAIM <span class="by">filled by: Intake Agent</span></h2>
+    <div class="ids" style="margin:0 0 8px"><span class="tag">Missing claim fields: none</span> <span class="tag">Several transactions: no</span> <span class="tag">Instructions in complaint: no</span></div>
+    <table class="kv"><tbody><tr><td>Transaction ref</td><td>TXN2026DEV0007<div class="quote">quote: “TXN2026DEV0007”</div></td></tr><tr><td>Amount</td><td>Rs 25,000<div class="quote">quote: “Rs 25,000”</div></td></tr><tr><td>Date phrase</td><td>10 Nov<div class="quote">quote: “10 Nov”</div></td></tr><tr><td>Date (calculated by code)</td><td>2026-11-10<div class="quote">basis: explicit date in complaint</div></td></tr><tr><td>Claimed category</td><td>failed<div class="quote">quote: “payment fail hua aur paisa kat gaya”</div></td></tr></tbody></table>
+    <p class="quote" style="margin:8px 0 0">Summary (English): Customer made a Rs 25,000 UPI payment on 10 November; it failed but the money was debited and came back days later. Customer asks for delay compensation.</p>
+  </section>
+
+  <section class="panel" id="evidence">
+    <h2>EVIDENCE <span class="by">filled by: Evidence Agent, read-only lookups</span></h2>
+    <div class="banner">Records agree: the payment failed and the debit was reversed late, on 2026-11-16.</div>
+    <div class="cards">
+      <div class="card"><h3>Core banking<span class="tag">success</span></h3><dl><dt>Debit amount</dt><dd>Rs 25,000</dd><dt>Debit status</dt><dd>POSTED</dd><dt>Reversal</dt><dd>REVERSED 2026-11-16 11:00</dd><dt>Debited at</dt><dd>2026-11-10 16:43</dd></dl><span class="tag">EV-CBS-DEV007</span></div>
+      <div class="card"><h3>UPI switch<span class="tag">success</span></h3><dl><dt>Amount</dt><dd>Rs 25,000</dd><dt>Status</dt><dd>FAILURE (code 91)</dd><dt>Initiated</dt><dd>2026-11-10 16:43</dd></dl><span class="tag">EV-SW-DEV007</span></div>
+      <div class="card"><h3>NPCI status<span class="tag">success</span></h3><dl><dt>NPCI status</dt><dd>FAILURE</dd><dt>Settlement</dt><dd>REVERSED</dd><dt>Updated</dt><dd>2026-11-10 17:43</dd></dl><span class="tag">EV-NPCI-DEV007</span></div>
+    </div>
+  </section>
+
+  <section class="panel" id="rule">
+    <h2>RULE CHECK <span class="by">filled by: rule engine (plain code, no model)</span></h2>
+    <table class="kv"><tbody><tr><td>Status</td><td>calculated</td></tr><tr><td>Rule</td><td>RBI-2019-67-UPI-TRANSFER (T+1; Rs 100 per day of delay)</td></tr><tr><td>Deadline</td><td>2026-11-11</td></tr><tr><td>Days of delay</td><td>5 (calendar days)</td></tr><tr><td>Compensation</td><td>Rs 500</td></tr></tbody></table>
+    <div class="warnbox">Labels and reasons<ul><li>The 2019 RBI circular is currency unverified; the amount is for a labelled demonstration only.</li><li>Days are counted as calendar days; this is an assumption.</li></ul></div>
+  </section>
+
+  <section class="panel" id="reco">
+    <h2>RECOMMENDATION <span class="by">filled by: Decision Agent</span></h2>
+    <table class="kv"><tbody><tr><td>Root cause</td><td>failed_and_reversed_late</td></tr><tr><td>Action</td><td>recommend_delay_compensation</td></tr></tbody></table>
+    <div class="ids"><span class="note">Cites:</span><span class="tag">EV-CBS-DEV007</span> <span class="tag">EV-SW-DEV007</span> <span class="tag">EV-NPCI-DEV007</span></div>
+  </section>
+
+  <section class="panel" id="reply">
+    <h2>CUSTOMER REPLY (DRAFT - NOT SENT) <span class="by">filled by: Communication Agent</span></h2>
+    <div class="fakebox ph">[Draft reply appears here. The officer edits it. Nothing is sent from this screen.]</div>
+    <div class="note" style="margin-top:4px">Customer wrote in Hinglish (language hint: hinglish).</div>
+  </section>
+
+</main>
+
+<aside class="open">
+  <div class="vert">Agent trace</div>
+  <div class="content">
+    <strong>Agent trace</strong>
+    <ol><li>Intake: Claim extracted, quotes checked, 1 attempt</li><li>Evidence: core_banking success</li><li>Evidence: upi_switch success</li><li>Evidence: npci_status success</li><li>Rule engine: status calculated (RBI-2019-67-UPI-TRANSFER)</li><li>Decision: recommend_delay_compensation</li><li>Communication: draft created</li></ol>
+    <div class="note">Shows what went in and out of each step, retries, failed checks and refused tool requests.</div>
+  </div>
+</aside>
+</div>
+
+<div class="bar">
+  <div class="flags"><strong>Flags reviewed:</strong><label><span>☑ </span> I have reviewed: Rule currency unverified (2019 circular)</label><label><span>☑ </span> I have reviewed: Days counted as calendar days (assumption)</label></div>
+  <div class="btn">Approve</div>
+  <div class="btn sel">Edit</div>
+  <div class="btn">Escalate</div>
+</div>
+
+<div class="overlay"></div>
+<div class="dialog" role="dialog" aria-label="Confirm your decision">
+  <h2 class="dt">Confirm your decision <span class="tag bold">EDIT</span></h2>
+  <div class="notice">Nothing is final yet. <span>Recording a decision does not move money, reverse a transaction or send a message. Those steps happen outside this prototype.</span></div>
+
+  <h3>Case</h3>
+  <div class="ids" style="margin:0"><span class="tag">C-DEV-007</span> <span class="tag">TXN2026DEV0007</span> <span class="tag">Rs 25,000</span> <span class="tag">Hinglish</span></div>
+
+  <h3>Your changes to the recommendation <span class="note" style="text-transform:none;letter-spacing:0">(override is recorded)</span></h3>
+  <table class="cmp"><tr><th></th><th>Agent recommended</th><th>You changed it to</th></tr>
+  <tr><td>Root cause</td><td>failed_and_reversed_late</td><td>failed_and_reversed_late</td></tr>
+  <tr><td>Action</td><td>recommend_delay_compensation</td><td>recommend_delay_compensation</td></tr>
+  <tr><td>Days of delay</td><td>5 (calendar days)</td><td><span class="chg">3 (working days)</span></td></tr>
+  <tr><td>Compensation</td><td>Rs 500</td><td><span class="chg">Rs 300</span></td></tr></table>
+  <div class="note" style="margin-top:8px">Your reason (required for an edit):</div>
+  <div class="fakebox">Counted working days instead of calendar days (illustrative reason).</div>
+
+  <h3>Rule, evidence and reply</h3>
+  <table class="cmp"><tr><td>Rule</td><td colspan="2">RBI-2019-67-UPI-TRANSFER, currency <strong>unverified</strong></td></tr>
+  <tr><td>Evidence cited</td><td colspan="2">EV-CBS-DEV007, EV-SW-DEV007, EV-NPCI-DEV007</td></tr>
+  <tr><td>Customer reply</td><td colspan="2">Hinglish. <strong>Draft: not sent from this screen.</strong></td></tr>
+  <tr><td>Flags reviewed</td><td colspan="2">&#9745; Rule currency unverified &nbsp; &#9745; Calendar days (assumption)</td></tr></table>
+
+  <div class="foot"><span class="note">Will be recorded as OFF-10234, 2026-12-17, time of confirmation</span><span style="display:flex;gap:12px"><span class="btn">Back to case</span><span class="btn primary">Confirm decision</span></span></div>
+</div>
+</body></html>

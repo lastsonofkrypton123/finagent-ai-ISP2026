@@ -327,3 +327,12 @@
 - `docs/design/wireframe-case-queue.html` and `.png`: static, non-interactive case queue (screen S1 in `docs/design/wireframes.md`), grey-box style like the case view. Eight real synthetic dev cases (C-DEV-001 to 007 and 009) with complaint ID, received time and language from `data/cases/`, amount from `data/mock/`. Columns: claimed category, case status, why flagged, rule check, and a drawn "Open case" button. Needs-review cases are listed first. No scripts, inputs or links; checked in headless Chromium.
 
 **Illustrative, not agent output:** claimed category, case status, flags and rule check were taken from the answer key in `eval_truth/` and the scenario names, not from any agent (Evidence, Decision and Orchestrator are not built). The "calculated: Rs 500" for C-DEV-007 is the label's value from the 2019 circular, currency unverified.
+
+## Decision confirmation wireframes (17 December 2026)
+
+**Built:**
+- `docs/design/wireframe-case-view-confirm-popup.html` and `.png`: the confirm-decision screen (S3, Edit variant) as a static pop-up over a dimmed case view for C-DEV-007 (late reversal, real synthetic data), in the same grey style as the other case views. Pop-up sections: "nothing is final" notice, case tags, agent recommended vs officer's change, reason, rule and evidence, reply (draft, not sent), flags reviewed, Back to case and Confirm decision.
+- `docs/design/wireframe-decision-recorded.html` and `.png`: the "Decision recorded" page, unchanged. Static, non-interactive; checked in headless Chromium.
+- First built as a separate confirm page, then replaced by the pop-up at the user's request; the separate page was deleted.
+
+**Illustrative, not real:** the officer's edit (3 working days, Rs 300) and reason, the Claim text and recommendation behind the pop-up, and the reply placeholder. They show how an override would look; they are not a ruling on how delay days are counted. The Approve and Escalate variants are not drawn. Where decisions are stored is not designed.
