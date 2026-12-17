@@ -345,3 +345,10 @@
 - Static, non-interactive; checked in headless Chromium.
 
 **Notes:** the "no recommendation" state matches the code's human-review fallback, but the answer key labels conflicting cases as "escalate"; a fallback counts as escalating but is never strictly correct (ADR 0005). `wireframe-case-view-missing-record.html` (C-DEV-001) was left as it is; whether to keep it is undecided. Claim text, recommendation and rule result are illustrative.
+
+## Two case-view wireframes deleted (17 December 2026)
+
+**Done (at the user's request):**
+- Deleted `docs/design/wireframe-case-view-conflict.html` (the C-DEV-003 "no recommendation" page, added in the previous commit of the same pull request) and `wireframe-case-view-missing-record.html` (C-DEV-001), plus their matching `.png` screenshots, so no screenshot is left without its page. Both pages stay recoverable from git history.
+- Earlier log and handover entries still mention these files; they were left as written because they record what was true then.
+- The case-view wireframes left are `wireframe-case-view-recommendation.html` (C-DEV-009) and `wireframe-case-view-confirm-popup.html` (C-DEV-007, with the confirm pop-up). The "no recommendation" state is no longer drawn anywhere.
