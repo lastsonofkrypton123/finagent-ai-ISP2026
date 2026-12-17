@@ -309,3 +309,7 @@
 **Prompt fixes after review of Hindi/Gujarati drafts (17 December 2026):** the Communication prompt now forbids mentioning any recommendation, refund, reversal or compensation amount (the officer has not decided) and forbids extra reassurance. Test added. Re-run: C-DEV-018 no longer mentions the ₹200 recommendation; C-DEV-003 lost the "all necessary steps" line, but now says the records show a discrepancy ("रिकॉर्ड में विसंगति"), which reveals an internal finding. Native-speaker review still pending. Not committed.
 
 **Third prompt rule (17 December 2026):** the Communication prompt now also forbids mentioning record mismatches, missing records, conflicts, root causes or any other internal finding. Re-run of 7 drafts (5 Hindi, 2 Gujarati) on dev cases: no flags, no recommendation, amount, or internal finding mentioned. Native-speaker review of tone still pending. Tests pass.
+## Wireframe screenshots (17 December 2026)
+
+**Built:**
+- `docs/design/wireframe-case-view-conflict.png` and `wireframe-case-view-missing-record.png`: full-page screenshots (2600 x 3636) of the two static wireframe pages, taken in headless Chromium so the wireframes can be seen on GitHub without downloading the HTML. Not linked from `wireframes.md` yet.
