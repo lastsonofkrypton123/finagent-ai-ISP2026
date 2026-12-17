@@ -44,5 +44,19 @@ class CommunicationTests(unittest.TestCase):
         self.assertTrue(draft_reply(MockLLM(default="  "), "x", "en", REC).flags)
 
 
+
+
+
+
+class PromptRuleTests(unittest.TestCase):
+    def test_prompt_forbids_mentioning_recommendations_and_extra_reassurance(self):
+        llm = MockLLM(default="ok")
+        draft_reply(llm, "x", "en", REC)
+        system = llm.calls[0][0]
+        self.assertIn("Never mention a recommendation", system)
+        self.assertIn("Add no reassurance", system)
+        self.assertIn("Do not mention record mismatches", system)
+
+
 if __name__ == "__main__":
     unittest.main()
