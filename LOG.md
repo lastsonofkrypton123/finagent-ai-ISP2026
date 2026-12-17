@@ -363,3 +363,13 @@
 **Done (at the user's request):**
 - Renamed the wireframe files in `docs/design/` with number prefixes so they sort in the order the officer meets them: `01-wireframe-login`, `02-wireframe-case-queue`, `03-wireframe-case-view-recommendation` (C-DEV-009), `04-wireframe-case-view-conflict` (C-DEV-003, no recommendation), `05-wireframe-case-view-confirm-popup` (C-DEV-007), `06-wireframe-decision-recorded`. Each has an `.html` page and a `.png` screenshot. Done with `git mv`, so history follows; no file contents changed. `wireframes.md` was not renamed.
 - Earlier log and handover entries still use the old file names because they record what was true then.
+
+## wireframes.md updated to match the numbered wireframes (17 December 2026)
+
+**Done (at the user's request):**
+- Rewrote `docs/design/wireframes.md` (was the 16 Dec early draft) so it describes the six numbered wireframes in `docs/design/` (01 login, 02 case queue, 03 case view with recommendation, 04 case view with no recommendation, 05 confirm pop-up, 06 decision recorded).
+- Added: the login screen, the Complaint (as received) region, the confirm pop-up and Decision-recorded page, the two case-view states (recommendation / no recommendation), per-flag "I have reviewed" ticks, "Enter my own decision", the escalate reason, and a table of which walkthroughs are drawn and which are not.
+- States plainly that the evaluation dashboard, a missing-record case view (C-DEV-001) and the Approve/Escalate pop-up variants are not drawn. Open questions extended to ten.
+- Did not add a "must be non-interactive" line or a "simulated complaint channel" screen (the user said not to earlier).
+
+**Notes:** the language list on the login screen, the case status values and the officer's edit are illustrative or our assumption. Team has not reviewed. Uncommitted.
