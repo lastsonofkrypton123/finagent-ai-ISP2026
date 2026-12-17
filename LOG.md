@@ -293,3 +293,15 @@
 - `SarvamLLM` in `src/resolveupi/llm.py`, selected with `LLM_PROVIDER=sarvam` (default stays `claude`; mock mode unchanged). New config fields `provider`, `sarvam_model`, `sarvam_api_key`; `.env.example` updated. 5 new tests with a fake client; all 147 tests pass. One live call drafted a Gujarati acknowledgement.
 
 **Not done / open:** not wired into any agent or the evaluation; the team has not decided (no ADR) whether Sarvam drafts replies only or is compared in evaluation. A one-line reply used 566 output tokens (likely reasoning); cost and pricing not checked. Nothing committed.
+
+## Communication Agent drafts replies with Sarvam (17 December 2026)
+
+**Built:**
+- `src/resolveupi/agents/communication.py`: `draft_reply(llm, complaint_text, language_hint, recommendation)` returns a `ReplyDraft` (text, language, flags, `sent` always False). No tools. The prompt allows only facts from the recommendation, forbids promises and asking for PIN/OTP, and treats the complaint as data. Code flags any number of 3+ digits (Devanagari and Gujarati digits converted) that is not in the complaint or recommendation; a model error or empty reply gives an empty draft with a flag for the officer.
+- `tools/draft_reply.py <complaint id>`: prints a draft for one development case. Run with `MOCK_LLM=0 LLM_PROVIDER=sarvam`. The recommendation is the **answer key** from `eval_truth/labels_dev.json` as a stand-in (Decision Agent not built); the script says so.
+- `tests/test_communication.py` (5 tests, fake model). All 152 tests pass.
+- Live check on C-DEV-003 (Hindi, twice) and C-DEV-001 (Hinglish) with `sarvam-105b`: usable drafts, no flags.
+
+**Found:** with a 2,048-token limit one Hindi draft came back empty (the model likely used the budget thinking); raised to 4,096. Hindi drafts used about 1,500 to 2,000 output tokens, so cost and speed need checking.
+
+**Not done:** there is no working case view, only the static wireframes (`docs/design/`), so nothing is shown on a screen. Draft quality in Hindi and Gujarati has not been reviewed by a native speaker. Not part of the orchestrator or evaluation. ADR for Sarvam's role still needed. Not committed.
