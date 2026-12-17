@@ -336,3 +336,19 @@
 - First built as a separate confirm page, then replaced by the pop-up at the user's request; the separate page was deleted.
 
 **Illustrative, not real:** the officer's edit (3 working days, Rs 300) and reason, the Claim text and recommendation behind the pop-up, and the reply placeholder. They show how an override would look; they are not a ruling on how delay days are counted. The Approve and Escalate variants are not drawn. Where decisions are stored is not designed.
+
+## Case view: no recommendation vs with recommendation (17 December 2026)
+
+**Built (at the user's suggestion):**
+- `docs/design/wireframe-case-view-conflict.html` and `.png` changed to the "no agent recommendation" state for C-DEV-003: Recommendation shows "NO RECOMMENDATION" with an explanation (records conflict, case went to human review), no evidence cited, no reply draft, Approve greyed, a third flag "No agent recommendation", and an "Enter my own decision" button in place of Edit. Agent trace shows Decision "no recommendation" and Communication "not run".
+- `docs/design/wireframe-case-view-recommendation.html` and `.png` (new): C-DEV-009 (payment succeeded, customer claims it did not), the state where the agents do produce a recommendation: transaction_successful / explain_to_customer_no_refund, rule status no_rule, no flags, Approve enabled.
+- Static, non-interactive; checked in headless Chromium.
+
+**Notes:** the "no recommendation" state matches the code's human-review fallback, but the answer key labels conflicting cases as "escalate"; a fallback counts as escalating but is never strictly correct (ADR 0005). `wireframe-case-view-missing-record.html` (C-DEV-001) was left as it is; whether to keep it is undecided. Claim text, recommendation and rule result are illustrative.
+
+## Two case-view wireframes deleted (17 December 2026)
+
+**Done (at the user's request):**
+- Deleted `docs/design/wireframe-case-view-conflict.html` (the C-DEV-003 "no recommendation" page, added in the previous commit of the same pull request) and `wireframe-case-view-missing-record.html` (C-DEV-001), plus their matching `.png` screenshots, so no screenshot is left without its page. Both pages stay recoverable from git history.
+- Earlier log and handover entries still mention these files; they were left as written because they record what was true then.
+- The case-view wireframes left are `wireframe-case-view-recommendation.html` (C-DEV-009) and `wireframe-case-view-confirm-popup.html` (C-DEV-007, with the confirm pop-up). The "no recommendation" state is no longer drawn anywhere.
