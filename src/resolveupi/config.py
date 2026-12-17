@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 DEFAULT_MODEL = "claude-haiku-5-5"  # ADR 0003: Haiku first, switch by changing CLAUDE_MODEL
+DEFAULT_SARVAM_MODEL = "sarvam-105b"  # Sarvam chat model, for Indian-language replies
 ROOT = Path(__file__).resolve().parents[2]
 _TRUE = {"1", "true", "yes", "on"}
 _FALSE = {"0", "false", "no", "off"}
@@ -35,6 +36,9 @@ class Config:
     model: str = DEFAULT_MODEL
     mock_llm: bool = True
     api_key: Optional[str] = field(default=None, repr=False)
+    provider: str = "claude"  # "claude" or "sarvam"
+    sarvam_model: str = DEFAULT_SARVAM_MODEL
+    sarvam_api_key: Optional[str] = field(default=None, repr=False)
 
 
 def load_config(env_path: Optional[Path] = None, environ: Optional[dict] = None) -> Config:
@@ -48,8 +52,17 @@ def load_config(env_path: Optional[Path] = None, environ: Optional[dict] = None)
     key = values.get("ANTHROPIC_API_KEY", "").strip()
     if key in ("", "your-api-key-here"):  # the placeholder from .env.example is not a key
         key = None
+    sarvam_key = values.get("SARVAM_API_KEY", "").strip()
+    if sarvam_key in ("", "your-sarvam-key-here"):
+        sarvam_key = None
+    provider = values.get("LLM_PROVIDER", "claude").strip().lower() or "claude"
+    if provider not in ("claude", "sarvam"):
+        raise ValueError(f"LLM_PROVIDER must be claude or sarvam, got {provider!r}")
     return Config(
         model=values.get("CLAUDE_MODEL", "").strip() or DEFAULT_MODEL,
         mock_llm=flag in _TRUE,
         api_key=key,
+        provider=provider,
+        sarvam_model=values.get("SARVAM_MODEL", "").strip() or DEFAULT_SARVAM_MODEL,
+        sarvam_api_key=sarvam_key,
     )

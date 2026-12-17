@@ -1,6 +1,6 @@
 # SESSION_HANDOVER.md
 
-Last updated: 15 December 2026.
+Last updated: 17 December 2026.
 Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `LOG.md` at the end of every session.
 
 ## Current status
@@ -8,6 +8,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - Design phase complete on 14 Dec 2026: ADRs 0001 to 0007 and `IMPLEMENTATION_PLAN.md`. **No code has been written.** The first task is in `IMPLEMENTATION_PLAN.md` section 11.
 
 ## Completed
+- 17 Dec 2026: Sarvam AI chat added as an optional provider (`SarvamLLM`, `LLM_PROVIDER=sarvam`, model `sarvam-105b`), plus `tools/sarvam_hello.py`; live call works, 147 tests pass. Not wired into any agent; needs a team decision (ADR) on its role. Uncommitted.
 - 16 Dec 2026: built static, non-interactive wireframes `docs/design/wireframe-case-view-conflict.html` and `-missing-record.html` (grey-box case view, one per example case). Illustrative content, not agent output. Team has not reviewed it or the wireframes.md open questions. The static pages are uncommitted (user said not to commit, push or merge); commit 4a24bfc on the branch holds the earlier interactive version, which the working tree deletes.
 - 16 Dec 2026: drafted `docs/design/wireframes.md` (officer screens, agent-to-region mapping, open questions). Team has not reviewed it. Next: answer its open questions, then build a throwaway HTML wireframe of the case view. Not committed.
 - 16 Dec 2026: reorganised the repo into `docs/` at the user's request: `IMPLEMENTATION_PLAN.md` and `TODO.md` to `docs/planning/`; `PROBLEM_BRIEF.md`, `ideas.md` and `research/` to `docs/products/`; `CONTEXT.md` to `docs/architecture/`; the retro and `rules/README.md` (now `rules-README.md`) to `docs/engineering/`. Links updated in README, PROJECT_CONTEXT, PROBLEM_BRIEF, IMPLEMENTATION_PLAN and `rules/rules.json` notes. **Not updated:** `CLAUDE.md` (its structure section and the `ideas.md` mention still use old paths; needs the user's go-ahead) and older LOG/handover/retro entries (they record old paths). `ideas.md` was moved, contents unchanged.

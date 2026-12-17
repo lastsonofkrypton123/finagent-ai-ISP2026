@@ -79,11 +79,45 @@ class ClaudeLLM:
             raise LLMError("Claude API returned an unexpected response") from None
 
 
+class SarvamLLM:
+    """Sarvam chat (sarvamai SDK), mainly for replies in Indian languages. Same interface as ClaudeLLM."""
+    is_mock = False
+
+    def __init__(self, api_key: str, model: str, client=None):
+        if client is None:
+            from sarvamai import SarvamAI  # imported here so mock mode needs no SDK
+            client = SarvamAI(api_subscription_key=api_key)
+        self._client = client
+        self.model = model
+        self.usage = {"input_tokens": 0, "output_tokens": 0}
+
+    def __repr__(self):
+        return f"SarvamLLM(model={self.model!r})"
+
+    def complete(self, system: str, user: str, max_tokens: int = 1024) -> str:
+        try:
+            resp = self._client.chat.completions(
+                model=self.model, max_tokens=max_tokens,
+                messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+            )
+            used = getattr(resp, "usage", None)
+            if used is not None:
+                self.usage["input_tokens"] += getattr(used, "prompt_tokens", 0) or 0
+                self.usage["output_tokens"] += getattr(used, "completion_tokens", 0) or 0
+            return resp.choices[0].message.content or ""
+        except Exception as exc:  # never echo SDK messages, which could include request details
+            raise LLMError(f"Sarvam API call failed: {type(exc).__name__}") from None
+
+
 def get_llm(config: Optional[Config] = None, mock_responses: Optional[dict] = None):
     """Mock client in mock mode; otherwise the real client, which needs a key."""
     config = config or load_config()
     if config.mock_llm:
         return MockLLM(mock_responses)
+    if config.provider == "sarvam":
+        if not config.sarvam_api_key:
+            raise LLMError("LLM_PROVIDER=sarvam but no SARVAM_API_KEY is set (see .env.example)")
+        return SarvamLLM(config.sarvam_api_key, config.sarvam_model)
     if not config.api_key:
         raise LLMError("MOCK_LLM=0 but no ANTHROPIC_API_KEY is set (see .env.example)")
     return ClaudeLLM(config.api_key, config.model)
