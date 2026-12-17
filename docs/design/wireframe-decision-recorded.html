@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>ResolveUPI AI - decision recorded wireframe (draft, static)</title><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 Arial,Helvetica,sans-serif;color:#111;background:#fff}
+header{display:flex;align-items:center;gap:12px;padding:12px 24px;border-bottom:1px solid #999;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}.spacer{flex:1}
+.tag{border:1px solid #666;background:#eee;padding:2px 8px;font-size:12px;border-radius:2px;white-space:nowrap}
+.tag.dashed{border-style:dashed;background:#fff}.tag.bold{border:2px solid #111;font-weight:bold;background:#fff}
+.box{border:1px solid #888;padding:6px 10px;background:#fff;display:inline-block}
+.scenario{padding:8px 24px;background:#f2f2f2;border-bottom:1px solid #ccc;font-size:13px}
+.note{color:#555;font-size:12px}.crumbs{font-size:13px;color:#555;padding:12px 24px 0}
+main{max-width:900px;margin:0 auto;padding:10px 16px 40px}
+h2.page{font-size:22px;margin:8px 0 12px;display:flex;align-items:center;gap:12px}
+.strip{border:1px solid #888;background:#f7f7f7;padding:8px 12px;margin-bottom:14px;display:flex;gap:18px;flex-wrap:wrap}
+.strip span b{color:#555;font-weight:normal;font-size:12px;display:block}
+section.panel{border:1px solid #888;margin-bottom:14px;padding:10px 14px}
+section.panel h3{font-size:14px;margin:0 0 8px;letter-spacing:.03em;text-transform:uppercase;display:flex;justify-content:space-between}
+h3 .by{font-weight:normal;font-size:11px;color:#666;text-transform:none;letter-spacing:0}
+table.kv{border-collapse:collapse;width:100%}table.kv td,table.kv th{border:1px solid #bbb;padding:5px 9px;text-align:left;vertical-align:top}
+table.kv td:first-child{width:26%;background:#f7f7f7}
+table.cmp th{background:#e6e6e6;font-size:12px;text-transform:uppercase}table.cmp td:first-child{width:22%}
+.chg{background:#ddd;font-weight:bold;padding:0 3px}
+.ids{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.fakebox{border:1px solid #888;padding:8px;min-height:56px;background:#fff}.ph{color:#777}
+.warnbox{border:2px solid #111;padding:8px 12px;margin-bottom:14px;font-weight:bold}.warnbox span{font-weight:normal}
+.flags div{margin:3px 0}
+.footer{border:1px solid #888;padding:10px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.btn{border:1px solid #555;padding:9px 22px;background:#fff}.btn.primary{background:#222;color:#fff;border-color:#222;font-weight:bold}
+.ok{border:2px solid #111;padding:16px 18px;margin-bottom:14px}.ok h2{margin:0 0 6px;font-size:20px}
+</style></head><body>
+<header><strong>XYZ Bank</strong><span class="tag">Dispute Resolution Desk</span><h1>ResolveUPI AI</h1><span class="tag">Synthetic data</span><span class="tag dashed">Wireframe: static, non-interactive</span><span class="spacer"></span><span class="box" style="min-width:110px">English &#9662;</span><span class="note">Officer ID: OFF-10234 (placeholder) &nbsp;|&nbsp; Sign out</span></header>
+<div class="scenario">Case C-DEV-007 is real synthetic data (<code>data/cases/</code>, <code>data/mock/</code>). The officer's edit, reason and reply text are <strong>illustrative</strong>: no Decision Agent, officer screen or decision store exists yet.</div>
+
+<div class="crumbs">Case queue &rsaquo; C-DEV-007 &rsaquo; <strong>Decision recorded</strong></div>
+<main>
+<h2 class="page">Decision recorded</h2>
+<div class="strip"><span><b>Complaint ID</b>C-DEV-007</span><span><b>Transaction ref</b>TXN2026DEV0007</span><span><b>Amount</b>Rs 25,000</span><span><b>Language</b>Hinglish</span><span><b>Received</b>2026-11-17 11:00 IST</span></div>
+<div class="ok"><h2>Your decision has been recorded.</h2>Nothing was sent to the customer and no money was moved. The customer reply and any payment are handled outside this prototype.</div>
+
+<section class="panel"><h3>What was recorded</h3>
+<table class="kv"><tr><td>Decision</td><td>Edit (agent recommendation changed)</td></tr>
+<tr><td>Action</td><td>recommend_delay_compensation</td></tr>
+<tr><td>Compensation</td><td>Rs 300 (agent recommended Rs 500)</td></tr>
+<tr><td>Your reason</td><td>Counted working days instead of calendar days (illustrative reason)</td></tr>
+<tr><td>Rule</td><td>RBI-2019-67-UPI-TRANSFER, currency unverified</td></tr>
+<tr><td>Recorded by</td><td>OFF-10234 (placeholder)</td></tr>
+<tr><td>Recorded at</td><td>2026-12-17, time of confirmation</td></tr>
+<tr><td>Case status</td><td><span class="tag bold">DECIDED</span></td></tr></table></section>
+
+<div class="footer"><span class="note">The case now shows as decided in the queue.</span><span style="display:flex;gap:12px"><span class="btn">View case</span><span class="btn primary">Back to case queue</span></span></div>
+</main></body></html>
