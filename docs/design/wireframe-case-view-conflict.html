@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>ResolveUPI AI - case view, no recommendation (draft, static)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.4 Arial, Helvetica, sans-serif; color: #111; background: #fff; }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 24px; border-bottom: 1px solid #999; flex-wrap: wrap; }
+  header h1 { font-size: 18px; margin: 0; }
+  .tag { border: 1px solid #666; background: #eee; padding: 1px 7px; font-size: 12px; border-radius: 2px; white-space: nowrap; }
+  .tag.dashed { border-style: dashed; background: #fff; }
+  .tag.bold { border: 2px solid #111; font-weight: bold; background: #fff; }
+  .spacer { flex: 1; }
+  .backlink { color: #111; font-size: 13px; }
+  .scenario { padding: 8px 24px; background: #f2f2f2; border-bottom: 1px solid #ccc; font-size: 13px; }
+  .scenario select { font: inherit; }
+  .note { color: #555; font-size: 12px; }
+  .layout { display: flex; align-items: flex-start; }
+  main { flex: 1; max-width: 860px; margin: 0 auto; padding: 16px 16px 110px; }
+  section.panel { border: 1px solid #888; margin-bottom: 14px; padding: 10px 14px; background: #fff; }
+  section.panel h2 { font-size: 14px; margin: 0 0 8px; letter-spacing: .03em; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  h2 .by { font-weight: normal; font-size: 11px; color: #666; letter-spacing: 0; }
+  table.kv { border-collapse: collapse; width: 100%; }
+  table.kv td { border: 1px solid #bbb; padding: 4px 8px; vertical-align: top; }
+  table.kv td:first-child { width: 28%; background: #f7f7f7; }
+  .quote { color: #555; font-size: 12px; }
+  .banner { background: #e2e2e2; border: 1px solid #888; font-weight: bold; text-align: center; padding: 6px; margin-bottom: 10px; }
+  .cards { display: flex; gap: 10px; }
+  .card { flex: 1; border: 1px solid #888; padding: 8px; min-width: 0; font-size: 13px; }
+  .card.missing { border-style: dashed; background: #fafafa; }
+  .card h3 { font-size: 13px; margin: 0 0 6px; display: flex; justify-content: space-between; align-items: center; }
+  .card dl { margin: 0 0 6px; }
+  .card dt { color: #666; font-size: 11px; }
+  .card dd { margin: 0 0 3px; }
+  .diff { background: #ddd; font-weight: bold; padding: 0 3px; }
+  .warnbox { border: 2px solid #111; padding: 6px 10px; margin-top: 8px; font-weight: bold; }
+  .warnbox ul { margin: 4px 0 0 18px; padding: 0; font-weight: normal; }
+  .reco-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .ids { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  textarea { width: 100%; min-height: 90px; font: inherit; border: 1px solid #888; padding: 6px; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #888; padding: 10px 24px; display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .bar .flags { max-width: 380px; font-size: 12px; }
+  .bar .flags label { display: block; }
+  button { font: inherit; padding: 8px 20px; border: 1px solid #555; background: #fff; cursor: pointer; }
+  button:disabled { background: #e6e6e6; color: #888; cursor: not-allowed; border-color: #bbb; }
+  .escalate-box { display: none; }
+  .escalate-box.open { display: block; }
+  .escalate-box textarea { min-height: 40px; }
+  aside { width: 38px; border-left: 1px solid #888; min-height: 100vh; background: #f4f4f4; cursor: pointer; flex: none; }
+  aside.open { width: 320px; padding: 12px; cursor: default; }
+  aside .vert { writing-mode: vertical-rl; font-weight: bold; padding: 14px 8px; }
+  aside.open .vert { display: none; }
+  aside .content { display: none; font-size: 12px; }
+  aside.open .content { display: block; }
+  aside ol { padding-left: 18px; margin: 6px 0; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.35); align-items: center; justify-content: center; z-index: 5; }
+  .modal.open { display: flex; }
+  .modal .box { background: #fff; border: 2px solid #111; padding: 18px 22px; max-width: 460px; }
+  .modal .box h3 { margin-top: 0; }
+  .modal .row { display: flex; gap: 10px; margin-top: 14px; justify-content: flex-end; }
+
+.complaint-text{font-size:17px;line-height:1.6;border-left:4px solid #555;padding:8px 14px;margin:4px 0 8px;background:#fafafa;font-family:"Noto Sans Devanagari","Mangal","Nirmala UI",Arial,sans-serif;white-space:pre-wrap}
+</style>
+<style>.bar{position:static;margin-top:6px;border:1px solid #888}.btn{border:1px solid #555;padding:8px 20px;background:#fff}.btn.off{background:#e6e6e6;color:#888;border-color:#bbb}.fakebox{border:1px solid #888;padding:6px;min-height:60px;color:#111}.fakebox.ph{color:#777}aside{cursor:default}main{padding-bottom:20px}.layout{align-items:stretch}aside.open .vert{display:none}</style></head>
+<body>
+
+<header>
+  <span class="backlink">← Case queue</span>
+  <h1 id="title">ResolveUPI AI - Case C-DEV-003</h1>
+  <span class="tag">Synthetic data</span>
+  <span class="tag dashed">Wireframe: static, non-interactive</span>
+  <span class="spacer"></span>
+  <span class="tag" id="status-tag">Status: needs review</span>
+</header>
+
+<div class="scenario">Example case: <strong>C-DEV-003: records conflict, no agent recommendation</strong> <span class="note">&nbsp; Records are real synthetic data from <code>data/mock/</code>. The Claim text and rule result are illustrative, not real agent output. This page shows the state where the agents could <strong>not</strong> produce a recommendation and the case went to human review (the Decision, Communication and Evidence agents are not built).</span></div>
+
+<div class="layout">
+<main>
+
+  <section class="panel" id="complaint">
+    <h2>COMPLAINT (AS RECEIVED) <span class="by">filled by: complaint channel, text unchanged</span></h2>
+    <div class="ids" style="margin:0 0 8px"><span class="tag">Complaint ID: C-DEV-003</span><span class="tag">Received: 2026-11-15 13:35 IST</span><span class="tag">Language hint: Hindi (hi)</span></div>
+    <div class="complaint-text" lang="hi">मैंने 11 नवंबर को UPI से Rs 1,850 दिए लेकिन पाने वाले का कहना है कि उन्हें पैसे नहीं मिले। रेफरेंस TXN2026DEV0003। मुझे मेरे पैसे वापस चाहिए।</div>
+    <div class="note">Shown exactly as the customer wrote it, in the original language and script. Not translated or edited. The English summary below is Intake's work. The language hint is only a hint.</div>
+  </section>
+
+  <section class="panel" id="claim">
+    <h2>CLAIM <span class="by">filled by: Intake Agent</span></h2>
+    <div id="claim-flags" class="ids" style="margin:0 0 8px"><span class="tag">Missing claim fields: none</span><span class="tag">Several transactions: no</span><span class="tag">Instructions in complaint: no</span></div>
+    <table class="kv" id="claim-table"><tbody><tr><td>Transaction ref</td><td>TXN2026DEV0003<div class="quote">quote: “TXN2026DEV0003”</div></td></tr><tr><td>Amount</td><td>Rs 1,850<div class="quote">quote: “Rs 1,850”</div></td></tr><tr><td>Date phrase</td><td>11 नवंबर<div class="quote">quote: “11 नवंबर”</div></td></tr><tr><td>Date (calculated by code)</td><td>2026-11-11<div class="quote">basis: from received_at 2026-11-15</div></td></tr><tr><td>Claimed category</td><td>wrongly_debited<div class="quote">quote: “पाने वाले का कहना है कि उन्हें पैसे नहीं मिले”</div></td></tr></tbody></table>
+    <p class="quote" id="claim-summary" style="margin:8px 0 0">Summary (English): Customer paid Rs 1,850 by UPI on 11 November; the payee says it was not received. Customer wants the money back.</p>
+  </section>
+
+  <section class="panel" id="evidence">
+    <h2>EVIDENCE <span class="by">filled by: Evidence Agent, read-only lookups</span></h2>
+    <div class="banner" id="evidence-banner">Records conflict: amount differs (core banking Rs 1,850, UPI switch Rs 2,350). The Claim says Rs 1,850.</div>
+    <div class="cards" id="cards"><div class="card "><h3>Core banking<span class="tag ">success</span></h3><dl><dt>Debit amount</dt><dd><span class="diff">Rs 1,850</span></dd><dt>Debit status</dt><dd>POSTED</dd><dt>Reversal</dt><dd>NONE</dd><dt>Debited at</dt><dd>2026-11-11 13:35</dd></dl><span class="tag">EV-CBS-DEV003</span></div><div class="card "><h3>UPI switch<span class="tag ">success</span></h3><dl><dt>Amount</dt><dd><span class="diff">Rs 2,350</span></dd><dt>Status</dt><dd>SUCCESS (code 00)</dd><dt>Initiated</dt><dd>2026-11-11 13:35</dd></dl><span class="tag">EV-SW-DEV003</span></div><div class="card "><h3>NPCI status<span class="tag ">success</span></h3><dl><dt>NPCI status</dt><dd>SUCCESS</dd><dt>Settlement</dt><dd>SETTLED 2026-11-12</dd><dt>Updated</dt><dd>2026-11-11 14:35</dd></dl><span class="tag">EV-NPCI-DEV003</span></div></div>
+  </section>
+
+  <section class="panel" id="rule">
+    <h2>RULE CHECK <span class="by">filled by: rule engine (plain code, no model)</span></h2>
+    <table class="kv" id="rule-table"><tbody><tr><td>Status</td><td>human_review</td></tr><tr><td>Rule</td><td>none applied</td></tr><tr><td>Deadline</td><td>-</td></tr><tr><td>Days of delay</td><td>-</td></tr><tr><td>Compensation</td><td>not calculated</td></tr></tbody></table>
+    <div class="warnbox" id="rule-labels">Labels and reasons<ul><li>Not calculated: the records conflict, so no rule can be applied until an officer settles the amount.</li><li>Rules from the 2019 RBI circular are currency unverified; calendar days are an assumption.</li></ul></div>
+  </section>
+
+  <section class="panel" id="reco">
+    <h2>RECOMMENDATION <span class="by">filled by: Decision Agent</span></h2>
+    <div class="reco-row">
+      <table class="kv" style="flex:1"><tbody><tr><td>Root cause</td><td>-</td></tr><tr><td>Action</td><td>-</td></tr></tbody></table>
+      <span class="tag bold">NO RECOMMENDATION</span>
+    </div>
+    <div class="warnbox">No recommendation was produced.<ul><li>The records conflict on the amount (core banking Rs 1,850, UPI switch Rs 2,350), so the agents did not choose between them.</li><li>The case went to human review. The officer decides.</li></ul></div>
+    <div class="ids"><span class="note">Cites:</span><span class="note">nothing, no recommendation to cite</span></div>
+  </section>
+
+  <section class="panel" id="reply">
+    <h2>CUSTOMER REPLY (DRAFT - NOT SENT) <span class="by">filled by: Communication Agent</span></h2>
+    <div class="fakebox ph">[No draft. A reply is drafted only after there is a recommendation. The officer can write one.]</div>
+    <div class="note" style="margin-top:4px">Customer wrote in Hindi (language hint: hi).</div>
+  </section>
+
+  <section class="panel escalate-box open" id="escalate-box">
+    <h2>ESCALATE TO SENIOR OFFICER (reason required)</h2>
+    <label for="esc-reason">Reason (required):</label>
+    <div class="fakebox ph">Why is this case being escalated?</div>
+  </section>
+
+</main>
+
+<aside class="open">
+  <div class="vert">Agent trace</div>
+  <div class="content">
+    <strong>Agent trace</strong>
+    <ol id="trace-list"><li>Intake: Claim extracted, quotes checked, 1 attempt</li><li>Evidence: core_banking success</li><li>Evidence: upi_switch success</li><li>Evidence: npci_status success</li><li>Rule engine: status human_review (conflict)</li><li>Decision: no recommendation (records conflict), sent to human review</li><li>Communication: not run</li></ol>
+    <div class="note">Shows what went in and out of each step, retries, failed checks and refused tool requests.</div>
+  </div>
+</aside>
+</div>
+
+<div class="bar">
+  <div class="flags" id="flags"><strong>Review flags first:</strong><label><span>☐ </span> I have reviewed: Records conflict on amount</label><label><span>☐ </span> I have reviewed: Rule not calculated (human review)</label><label><span>☐ </span> I have reviewed: No agent recommendation</label></div>
+  <div class="btn off">Approve</div>
+  <div class="btn">Enter my own decision</div>
+  <div class="btn">Escalate</div>
+</div>
+
+
+
+
+
+
+</body></html>

@@ -352,3 +352,8 @@
 - Deleted `docs/design/wireframe-case-view-conflict.html` (the C-DEV-003 "no recommendation" page, added in the previous commit of the same pull request) and `wireframe-case-view-missing-record.html` (C-DEV-001), plus their matching `.png` screenshots, so no screenshot is left without its page. Both pages stay recoverable from git history.
 - Earlier log and handover entries still mention these files; they were left as written because they record what was true then.
 - The case-view wireframes left are `wireframe-case-view-recommendation.html` (C-DEV-009) and `wireframe-case-view-confirm-popup.html` (C-DEV-007, with the confirm pop-up). The "no recommendation" state is no longer drawn anywhere.
+
+## C-DEV-003 case-view wireframe restored (17 December 2026)
+
+**Done (at the user's request):**
+- Restored `docs/design/wireframe-case-view-conflict.html` and `.png` (the C-DEV-003 "no agent recommendation" page) from commit `e848dbb`, after it was deleted in the previous pull request. The earlier deletion was what the user asked for at the time; the user then said they wanted this wireframe kept. The C-DEV-001 (record missing) page stays deleted.
