@@ -313,3 +313,10 @@
 
 **Built:**
 - `docs/design/wireframe-case-view-conflict.png` and `wireframe-case-view-missing-record.png`: full-page screenshots (2600 x 3636) of the two static wireframe pages, taken in headless Chromium so the wireframes can be seen on GitHub without downloading the HTML. Not linked from `wireframes.md` yet.
+
+## Officer login wireframe (17 December 2026)
+
+**Built:**
+- `docs/design/wireframe-login.html` and `wireframe-login.png`: static, non-interactive login page for a bank officer at the placeholder bank "XYZ Bank": Officer ID and password boxes, a language dropdown drawn open (English, Hindi, Gujarati, Hinglish), a blue "Forgot password?" text, and a drawn office tower with a placeholder shield logo as the background. No scripts, inputs or links; checked in headless Chromium.
+
+**Open:** the language list is an assumption (it follows the languages our Intake and Communication work handles); the team has not agreed it. "XYZ Bank" and the logo are placeholders, not a real bank's.
