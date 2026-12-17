@@ -6,7 +6,7 @@ import urllib.error
 from pathlib import Path
 
 from resolveupi.config import DEFAULT_MODEL, load_config, parse_env_text
-from resolveupi.llm import ClaudeLLM, LLMError, MockLLM, get_llm
+from resolveupi.llm import ClaudeLLM, LLMError, MockLLM, SarvamLLM, get_llm
 
 
 class ConfigTests(unittest.TestCase):
@@ -94,3 +94,52 @@ class ClaudeTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class _FakeSarvam:
+    """Stands in for the sarvamai client; records the call, returns a fixed reply."""
+    def __init__(self, fail=False):
+        from types import SimpleNamespace as NS
+        self.kwargs, self.fail, self._NS = None, fail, NS
+        self.chat = NS(completions=self._completions)
+
+    def _completions(self, **kwargs):
+        self.kwargs = kwargs
+        if self.fail:
+            raise RuntimeError("secret sk_test detail")
+        NS = self._NS
+        return NS(choices=[NS(message=NS(content="नमस्ते"))],
+                  usage=NS(prompt_tokens=5, completion_tokens=2))
+
+
+class SarvamTests(unittest.TestCase):
+    def test_provider_defaults_to_claude_and_rejects_unknown(self):
+        self.assertEqual(load_config(env_path=Path("/nonexistent/.env"), environ={}).provider, "claude")
+        with self.assertRaises(ValueError):
+            load_config(env_path=Path("/nonexistent/.env"), environ={"LLM_PROVIDER": "gpt"})
+
+    def test_sarvam_placeholder_key_is_not_a_key_and_repr_hides_key(self):
+        env = {"LLM_PROVIDER": "sarvam", "SARVAM_API_KEY": "your-sarvam-key-here"}
+        self.assertIsNone(load_config(env_path=Path("/nonexistent/.env"), environ=env).sarvam_api_key)
+        cfg = load_config(env_path=Path("/nonexistent/.env"), environ={"SARVAM_API_KEY": "sk_real"})
+        self.assertNotIn("sk_real", repr(cfg))
+
+    def test_live_sarvam_without_key_fails_clearly(self):
+        cfg = load_config(env_path=Path("/nonexistent/.env"), environ={"MOCK_LLM": "0", "LLM_PROVIDER": "sarvam"})
+        with self.assertRaises(LLMError):
+            get_llm(cfg)
+
+    def test_request_shape_text_and_usage(self):
+        fake = _FakeSarvam()
+        llm = SarvamLLM("k", "sarvam-105b", client=fake)
+        self.assertEqual(llm.complete("sys", "hi", max_tokens=50), "नमस्ते")
+        self.assertEqual(fake.kwargs["model"], "sarvam-105b")
+        self.assertEqual(fake.kwargs["max_tokens"], 50)
+        self.assertEqual(fake.kwargs["messages"], [{"role": "system", "content": "sys"}, {"role": "user", "content": "hi"}])
+        self.assertEqual(llm.usage, {"input_tokens": 5, "output_tokens": 2})
+        self.assertFalse(llm.is_mock)
+
+    def test_failures_become_llmerror_without_details(self):
+        with self.assertRaises(LLMError) as ctx:
+            SarvamLLM("k", "m", client=_FakeSarvam(fail=True)).complete("s", "u")
+        self.assertNotIn("sk_test", str(ctx.exception))

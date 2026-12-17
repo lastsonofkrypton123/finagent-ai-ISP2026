@@ -284,3 +284,12 @@
 - Both static case-view pages now start with a "COMPLAINT (AS RECEIVED)" panel: the customer's text exactly as written in `data/cases/complaints_dev.json` (Hindi for C-DEV-003, Hinglish for C-DEV-001), with complaint ID, received time and language hint, and a note that it is not translated. Checked in headless Chromium; Devanagari renders.
 
 **Not done:** the user asked to use the "impeccable" repository to improve the wireframe. No plugin or skill with that name was found and the session can only read this repository, so no design changes were made from it. Still uncommitted (user said not to commit, push or merge).
+
+## Sarvam AI chat provider (17 December 2026)
+
+**Built:**
+- Installed the `sarvamai` Python SDK (0.1.50) in the cloud session, at the user's request. Local `.env` now holds `SARVAM_API_KEY` (gitignored, never printed). A personal cloud environment "finagent-ai-ISP2026" allows `api.sarvam.ai` and `docs.sarvam.ai`.
+- `tools/sarvam_hello.py`: first chat call to `sarvam-105b` (model checked against the SDK and the Sarvam docs). It ran and returned a Hindi sentence.
+- `SarvamLLM` in `src/resolveupi/llm.py`, selected with `LLM_PROVIDER=sarvam` (default stays `claude`; mock mode unchanged). New config fields `provider`, `sarvam_model`, `sarvam_api_key`; `.env.example` updated. 5 new tests with a fake client; all 147 tests pass. One live call drafted a Gujarati acknowledgement.
+
+**Not done / open:** not wired into any agent or the evaluation; the team has not decided (no ADR) whether Sarvam drafts replies only or is compared in evaluation. A one-line reply used 566 output tokens (likely reasoning); cost and pricing not checked. Nothing committed.
