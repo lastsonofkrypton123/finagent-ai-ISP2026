@@ -143,6 +143,27 @@
     <p class="notice" role="note"><strong>Synthetic data only.</strong> Do not enter real account numbers, card numbers, UPI PINs, OTPs or any customer details on this site.</p>
   </div>
 
+  <div class="container intake" id="intake" aria-labelledby="h-intake">
+    <h3 id="h-intake">send a complaint to the intake agent</h3>
+    <p class="lead">Write a made-up complaint about a UPI payment, in English, Hindi, Gujarati or Hinglish. The intake agent reads it and pulls out what the customer says, with a quote for each fact.</p>
+    <form class="intake__form" id="intake-form" novalidate>
+      <label class="field"><span>Complaint</span><textarea id="complaint" rows="5" maxlength="2000" required placeholder="For example: My Rs 1,200 payment on 14 Dec failed but the money was cut. Ref UPI123456789012."></textarea></label>
+      <div class="intake__row">
+        <label class="field intake__lang"><span>Language hint</span>
+          <select id="lang"><option value="en">English</option><option value="hinglish">Hinglish</option><option value="hi">Hindi</option><option value="gu">Gujarati</option></select></label>
+        <span class="readout" id="count" aria-live="off">0 of 2000</span>
+      </div>
+      <div class="actions"><button class="btn btn--primary" type="submit" id="intake-send">send to intake agent</button><span class="readout" id="intake-status" role="status"></span></div>
+      <p class="intake__examples">Or start from an example:
+        <button class="link" type="button" data-example="0">a failed payment</button>,
+        <button class="link" type="button" data-example="1">a pending payment</button>,
+        <button class="link" type="button" data-example="2">not a UPI dispute</button>,
+        <button class="link" type="button" data-example="3">an injection attempt</button>.</p>
+    </form>
+    <div class="intake__out" id="intake-out" aria-live="polite"></div>
+    <noscript><p class="notice">The complaint box needs scripting turned on.</p></noscript>
+  </div>
+
   <div class="container sandbox" id="sandbox">
     <div class="sandbox__gate stock" id="gate">
       <h3>sign in to open the sandbox</h3>
@@ -279,5 +300,6 @@
 <script src="js/auth.js"></script>
 <script src="data/walkthrough.js"></script>
 <script src="js/app.js"></script>
+<script src="js/intake.js"></script>
 </body>
 </html>

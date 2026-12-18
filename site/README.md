@@ -13,12 +13,17 @@ A static, dependency-free site for the ISP Expo: no build step, no npm packages,
 
 ## Run it
 
+The complaint box on the **try it** page is live: it posts to the Intake Agent through a small Python server (`src/resolveupi/web.py`, standard library only). From the repository root:
+
 ```bash
-cd site
-python3 -m http.server 8000      # then open http://localhost:8000
+PYTHONPATH=src python3 -m resolveupi.web --sarvam --port 8000     # then open http://localhost:8000
 ```
 
-The pages also load when opened straight from disk, but sign-in was only tested over `http://`, so serve the folder as above.
+`--sarvam` uses the Sarvam model; the key is read from `SARVAM_API_KEY` in `.env` (never committed). Without a key the box answers "no model is configured". The server serves this folder too, so one command runs the whole site. Requests are limited (6 a minute per address, 120 an hour overall), complaint text is not stored or logged, and the box accepts up to 2,000 characters. If the site is hosted somewhere else (GitHub Pages, say), run the server separately, start it with `--allow-origin <the site's address>` and set `apiUrl` in `js/config.js`.
+
+A static copy with no server (including the claude.ai artifact) shows the same page, but the complaint box tells the visitor the intake service is not running. The recorded example and the sandbox replay still work.
+
+To look at the pages only: `cd site && python3 -m http.server 8000`.
 
 ## Fill in before the expo
 

@@ -153,6 +153,39 @@ blockquote { margin: 0; padding: var(--space-xs) 0 var(--space-xs) var(--space-m
 .field input:disabled { background: var(--color-paper-3); color: var(--color-muted); border-bottom-color: var(--color-rule); cursor: not-allowed; }
 .field input[aria-invalid="true"] { border-bottom-color: var(--color-error); }
 
+/* complaint box */
+.intake { margin-bottom: var(--space-xl); }
+.intake .lead { max-width: 62ch; margin-top: var(--space-xs); }
+.intake__form { display: grid; gap: var(--space-md); max-width: 760px; margin-top: var(--space-lg); }
+.intake textarea, .intake select { font: inherit; color: var(--color-ink); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-ink); border-radius: 2px; padding: var(--space-sm); width: 100%; min-height: 44px; transition: border-color var(--dur-short) var(--ease-out); }
+.intake textarea { resize: vertical; line-height: 1.5; }
+.intake textarea:hover, .intake select:hover { border-color: var(--color-accent); }
+.intake textarea:focus-visible, .intake select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+.intake textarea:disabled, .intake select:disabled { background: var(--color-paper-3); color: var(--color-muted); cursor: not-allowed; }
+.intake__row { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-md); }
+.intake__lang { min-width: 12rem; }
+.intake__examples { margin: 0; color: var(--color-ink-2); font-size: var(--text-sm); }
+.intake__out { display: grid; gap: var(--space-lg); margin-top: var(--space-lg); max-width: 960px; }
+.intake__out:empty { display: none; }
+.intake__head { padding: var(--space-lg); display: grid; gap: var(--space-xs); }
+.intake__verdict { margin: 0; font-family: var(--font-display); font-weight: var(--statement-weight); font-size: var(--text-2xl); line-height: 1.1; color: var(--color-ink); }
+.intake__reason { margin: 0; color: var(--color-ink); }
+.intake__note { margin: 0; color: var(--color-ink-2); font-size: var(--text-sm); }
+.intake__text { margin: var(--space-sm) 0 0; padding: var(--space-xs) 0 var(--space-xs) var(--space-md); border-left: 2px solid var(--color-card-edge); color: var(--color-ink); overflow-wrap: anywhere; }
+.intake__text mark { background: color-mix(in oklch, var(--stain-3) 38%, transparent); color: var(--color-ink); padding: 0 var(--space-3xs); }
+.intake__col { display: grid; gap: var(--space-xs); align-content: start; padding: var(--space-lg); }
+.intake__col h4 { margin-bottom: var(--space-xs); }
+.facts-list { list-style: none; margin: 0; padding: 0; border-top: var(--rule-head) solid var(--color-ink); }
+.facts-row { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-md); align-items: baseline; padding: var(--space-xs) 0; border-bottom: var(--rule-hair) solid var(--color-card-edge); font-size: var(--text-sm); }
+.facts-row__k { color: var(--color-muted); }
+.facts-row__v { color: var(--color-ink); font-weight: 500; overflow-wrap: anywhere; }
+.facts-row__q { color: var(--color-pencil); overflow-wrap: anywhere; }
+.intake__raw summary { cursor: pointer; color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-accent); text-underline-offset: 0.28em; width: fit-content; }
+.intake__raw summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; }
+.intake__raw pre { margin: var(--space-sm) 0 0; padding: var(--space-md); overflow-x: auto; background: var(--color-paper-2); font: 400 var(--text-xs)/1.5 var(--font-body); color: var(--color-ink-2); }
+.intake__error { border-left-color: var(--color-error); }
+@media (max-width: 40rem) { .facts-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-3xs); } }
+
 /* proof */
 .figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); }
 .figure-card { color: var(--color-ink); border-top: var(--rule-head) solid var(--color-ink); padding-top: var(--space-md); display: grid; gap: var(--space-xs); align-content: start; }

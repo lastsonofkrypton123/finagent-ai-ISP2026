@@ -109,6 +109,56 @@ class SarvamLLM:
             raise LLMError(f"Sarvam API call failed: {type(exc).__name__}") from None
 
 
+SARVAM_URL = "https://api.sarvam.ai/v1/chat/completions"
+
+
+class SarvamHTTP:
+    """Sarvam chat over plain HTTPS (standard library only, no SDK). Same interface as ClaudeLLM.
+
+    api_key may be None where a proxy adds the key to requests to api.sarvam.ai.
+    """
+    is_mock = False
+
+    def __init__(self, api_key: Optional[str], model: str, transport: Transport = _urlopen,
+                 reasoning_effort: Optional[str] = "low"):
+        self._api_key = api_key
+        self.model = model
+        self._transport = transport
+        self._effort = reasoning_effort  # Sarvam's own setting; "low" keeps thinking short
+        self.usage = {"input_tokens": 0, "output_tokens": 0}
+
+    def __repr__(self):
+        return f"SarvamHTTP(model={self.model!r})"
+
+    def complete(self, system: str, user: str, max_tokens: int = 1024) -> str:
+        fields = {
+            "model": self.model, "max_tokens": max_tokens,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        }
+        if self._effort:
+            fields["reasoning_effort"] = self._effort
+        body = json.dumps(fields).encode("utf-8")
+        request = urllib.request.Request(SARVAM_URL, data=body, method="POST", headers={
+            "content-type": "application/json",
+            "api-subscription-key": self._api_key or "added-by-proxy",
+        })
+        try:
+            payload = json.loads(self._transport(request))
+            text = payload["choices"][0]["message"].get("content")
+            used = payload.get("usage") or {}
+            self.usage["input_tokens"] += used.get("prompt_tokens") if isinstance(used.get("prompt_tokens"), int) else 0
+            self.usage["output_tokens"] += used.get("completion_tokens") if isinstance(used.get("completion_tokens"), int) else 0
+        except urllib.error.HTTPError as exc:
+            raise LLMError(f"Sarvam API returned HTTP {exc.code}") from None
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise LLMError(f"Sarvam API call failed: {type(exc).__name__}") from None
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+            raise LLMError("Sarvam API returned an unexpected response") from None
+        if not text:  # a reasoning model that ran out of tokens thinking returns no answer text
+            raise LLMError("Sarvam API returned no answer text (token limit reached while thinking)")
+        return text
+
+
 def get_llm(config: Optional[Config] = None, mock_responses: Optional[dict] = None):
     """Mock client in mock mode; otherwise the real client, which needs a key."""
     config = config or load_config()

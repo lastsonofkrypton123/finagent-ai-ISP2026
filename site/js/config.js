@@ -10,6 +10,7 @@ window.SITE_CONFIG = {
   repoUrl: "https://github.com/lastsonofkrypton123/finagent-ai-ISP2026",
   slidesUrl: "",             // TODO: link to the slides or poster once the team publishes them.
   siteUrl: "",               // TODO: the public address of this site (used for the QR code). Empty = this page's address.
+  apiUrl: "",                // Where the intake service runs. Empty = the same address as this page (python3 -m resolveupi.web).
   supabaseUrl: "",           // TODO: https://<project-ref>.supabase.co
   supabaseAnonKey: "",       // TODO: the project's anon / publishable key (Project Settings > API).
 };
