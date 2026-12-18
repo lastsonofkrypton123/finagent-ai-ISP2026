@@ -422,3 +422,12 @@
 - Checked in headless Chromium (1440 and 390 px wide, eight scroll positions each): no console errors.
 
 **Honesty notes:** "XYZ Bank", the address, hours, service tags and stats are placeholders (the page says so in the footer). The page links to nothing real and is separate from the officer screens in `docs/design/`. Uncommitted.
+
+## ResolveUPI AI website rebuilt (18 December 2026)
+
+**Built (at the user's request, replacing the XYZ Bank page):**
+- `website/index.html` rewritten for the ResolveUPI AI agent, with the entrance to the bank animated: doors swing open on scroll (slightly on load), light spills onto the steps, the camera passes through to three record systems (Core banking, UPI switch, NPCI status under one transaction reference), then to the officer's case file.
+- Sections: how it works (Intake, Evidence, Rules, Recommendation, Reply draft, Escalation), safeguards, prototype status, footer. One file, fonts embedded, no external scripts or images.
+- Checked in headless Chromium (desktop and 390 px wide, nine scroll positions): no console errors. Phone view shrinks the scene so the case card is not cropped.
+
+**Honesty notes:** only facts from the repo are shown (3 mock systems, 60 synthetic cases, agent moves no money, human decides, synthetic data, prototype in development). No prices, performance numbers, competitor claims or regulation-currency claims. The Evidence step is described as lookups; ADR 0009 (Evidence as code) is still only proposed, so the page does not give an agent count. The user will send further changes. Uncommitted.
