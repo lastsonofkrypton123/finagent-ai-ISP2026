@@ -4,7 +4,7 @@ Status: **draft for team review, updated 17 December 2026.** Written by the assi
 
 ## 1. The wireframes
 
-Six wireframes, numbered in the order the officer meets them. Each is an HTML page with a PNG screenshot next to it. Records on the pages are real synthetic data from `data/`; the Claim text, recommendations, rule results and the officer's edit are **illustrative**, because the Decision, Communication, Evidence and Orchestrator agents are not built.
+Six wireframes, numbered in the order the officer meets them. Each is an HTML page with a PNG screenshot next to it. Records on the pages are real synthetic data from `data/`; the Claim text, recommendations, rule results and the officer's edit are **illustrative**, because the Decision and Communication agents, the Evidence module and the Orchestrator are not built. (Evidence as a plain code module rather than an LLM agent is proposed in ADR 0009 and not yet agreed by the team.)
 
 | # | Wireframe | Case shown | Files |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Agents do not get their own screens. Each agent's output is one **region** of th
 | S3 Decision confirmation | 5 (a pop-up on the case view) | Confirm the officer's choice before it is recorded | Must have |
 | Decision recorded | 6 | Confirm that the decision was recorded and nothing was sent | Must have |
 | S4 Agent trace | side panel on 3 to 5 | Show which step produced what, for the Expo demo and audit | Should have |
-| S5 Evaluation dashboard | not drawn | Compare the baseline with the four-agent design | Later (Ahmad) |
+| S5 Evaluation dashboard | not drawn | Compare the baseline with the multi-agent design | Later (Ahmad) |
 
 ### Login (wireframe 1)
 - **Officer ID** and **password** fields, a **Sign in** button, and "Forgot password?" shown in blue.
@@ -69,7 +69,7 @@ One page with six regions, top to bottom, plus a fixed decision bar. Each region
 |---|---|---|
 | R0 Complaint (as received) | The customer's text exactly as written, in its original language and script (Hindi in Devanagari, Hinglish in Latin script), with complaint ID, received time and language hint. A note says it is not translated or edited | Complaint channel, text unchanged |
 | R1 Claim | What the customer says: transaction reference, amount, date phrase and the calculated date, claimed category, English summary. Each value sits beside its exact **quote** from the complaint; the calculated date shows its basis. Flags: missing claim fields, several transactions, instructions found inside the complaint | Intake Agent (`IntakeResult.claim`, `missing_fields`, `notes`, `reasons`, `resolved_date`) |
-| R2 Evidence | Three side-by-side cards: core banking, UPI switch, NPCI status. Each shows the lookup **status**, the record fields, timestamp and evidence ID. A banner says whether records agree, conflict (the differing amounts are highlighted) or a record is missing | Evidence Agent over `lookup.py` (`LookupResult`) |
+| R2 Evidence | Three side-by-side cards: core banking, UPI switch, NPCI status. Each shows the lookup **status**, the record fields, timestamp and evidence ID. A banner says whether records agree, conflict (the differing amounts are highlighted) or a record is missing | Evidence module (plain code, no LLM; proposed in ADR 0009) over `lookup.py` (`LookupResult`) |
 | R3 Rule check | Result status, rule ID, deadline, days of delay and compensation. A bordered box lists every `label` and `reason`, including the currency warning | Rule engine (`RuleResult`), plain code, no model |
 | R4 Recommendation | Root cause and recommended action in the fixed vocabulary (`vocab.py`), a status tag, and the evidence IDs the recommendation cites. **Two states are drawn:** a recommendation (wireframe 3) and **no recommendation** (wireframe 4), where the panel says why none was produced, cites nothing and the case goes to human review | Decision Agent (baseline: `final` answer) |
 | R5 Customer reply draft | The draft reply, marked **DRAFT: not sent**, with the language. In the no-recommendation state it says no draft is made until there is a recommendation | Communication Agent (baseline: `customer_reply_draft`) |
@@ -90,7 +90,7 @@ A pop-up over the dimmed case view, shown here for an **Edit** decision on C-DEV
 After confirming: a box saying the decision is recorded and that nothing was sent or paid, a table of what was recorded (decision, action, compensation and the agent's original value, reason, rule, officer, time, status "DECIDED"), and buttons to view the case or return to the queue.
 
 ### S4. Agent trace
-Side panel on the case views, one row per step in order, showing what went in, what came out, attempts and retries, and any refused tool request or failed check (counted as unauthorised attempts in ADR 0005). Purpose: audit, and showing at the Expo that four agents were involved while the officer works on one screen. Text only.
+Side panel on the case views, one row per step in order, showing what went in, what came out, attempts and retries, and any refused tool request or failed check (counted as unauthorised attempts in ADR 0005). Purpose: audit, and showing at the Expo which steps ran (three LLM agents plus code modules, if ADR 0009 is accepted) while the officer works on one screen. Text only.
 
 ### S5. Evaluation dashboard (not drawn)
 Fed by `results/` files from `python -m evaluation.run_eval`. Side-by-side baseline and four-agent: strict case-level accuracy (primary), component accuracy, missed and unnecessary escalations, unauthorised attempts, time, cost (only where recorded). Must show the "mock runs excluded" note and must never show held-out results before the `--final` run. Not part of the officer's daily work, so it would be a separate page. A first version was drawn and deleted at the team's request; it was never committed.
@@ -102,7 +102,7 @@ Fed by `results/` files from `python -m evaluation.run_eval`. Side-by-side basel
 | Complaint channel | R0 | No |
 | Orchestrator | Case status on the queue; steps in the agent trace | No |
 | Intake Agent | R1 | No |
-| Evidence Agent | R2 | No |
+| Evidence module (code, proposed ADR 0009) | R2 | No |
 | Rule engine (code) | R3 | No |
 | Decision Agent | R4 | No |
 | Communication Agent | R5 | No |
@@ -128,7 +128,7 @@ Note: the answer key labels conflicting cases "escalate", which is itself a reco
 | Lookup results | Built (`lookup.py`) |
 | Rule results and labels | Built (`rules.py`) |
 | Recommendation, evidence IDs, reply draft | Only in the single-agent baseline (`baseline.py`); the Decision and Communication agents do not exist yet |
-| Evidence Agent, Orchestrator | Not built |
+| Evidence module, Orchestrator | Not built |
 | Login and Officer ID checks | Not designed |
 | Case status values, officer decision record, override record | Not designed; new data the screens need |
 | Officer decision storage | Not designed; a local JSON file would be consistent with ADR 0002 |
