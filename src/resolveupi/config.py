@@ -39,6 +39,8 @@ class Config:
     provider: str = "claude"  # "claude" or "sarvam"
     sarvam_model: str = DEFAULT_SARVAM_MODEL
     sarvam_api_key: Optional[str] = field(default=None, repr=False)
+    supabase_url: Optional[str] = None
+    supabase_key: Optional[str] = field(default=None, repr=False)  # publishable key
 
 
 def load_config(env_path: Optional[Path] = None, environ: Optional[dict] = None) -> Config:
@@ -55,6 +57,10 @@ def load_config(env_path: Optional[Path] = None, environ: Optional[dict] = None)
     sarvam_key = values.get("SARVAM_API_KEY", "").strip()
     if sarvam_key in ("", "your-sarvam-key-here"):
         sarvam_key = None
+    supabase_url = values.get("NEXT_PUBLIC_SUPABASE_URL", "").strip() or None
+    supabase_key = values.get("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "").strip()
+    if supabase_key in ("", "your-supabase-publishable-key-here"):
+        supabase_key = None
     provider = values.get("LLM_PROVIDER", "claude").strip().lower() or "claude"
     if provider not in ("claude", "sarvam"):
         raise ValueError(f"LLM_PROVIDER must be claude or sarvam, got {provider!r}")
@@ -65,4 +71,6 @@ def load_config(env_path: Optional[Path] = None, environ: Optional[dict] = None)
         provider=provider,
         sarvam_model=values.get("SARVAM_MODEL", "").strip() or DEFAULT_SARVAM_MODEL,
         sarvam_api_key=sarvam_key,
+        supabase_url=supabase_url,
+        supabase_key=supabase_key,
     )
