@@ -406,3 +406,11 @@
 - Added `src/resolveupi/supabase_client.py` (read-only `select` over the PostgREST API with `urllib`), `supabase_url` and `supabase_key` in `config.py` (key hidden from `repr`), placeholders in `.env.example`, and `tests/test_supabase_client.py`. All 158 tests pass. The real URL and publishable key are only in the local, git-ignored `.env`.
 
 **Not verified:** a live call failed because this environment's network blocks the Supabase host; the code is tested only against a fake transport. Not decided: what Supabase stores (no ADR, no tables designed). Uncommitted.
+
+## Supabase live check (18 December 2026)
+
+**Done (at the user's request):**
+- Added `wiqzkmlbdxyvbkzzhxyo.supabase.co` to the allowed hosts of the personal cloud environment `finagent-ai-ISP2026` (applies to the user's future sessions on it).
+- Ran `get_supabase().select("todos")` live: the host is reachable and the request was accepted, but Supabase answered HTTP 404, code PGRST205, "Could not find the table 'public.todos' in the schema cache".
+
+**Not done / open:** no rows were read and no table was created (that would change the user's database). The `todos` table is only the quickstart's example. The team still has to decide what Supabase stores (no ADR). Uncommitted.
