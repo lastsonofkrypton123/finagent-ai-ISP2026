@@ -381,3 +381,11 @@
 - Installed Impeccable by copying `.claude/skills/impeccable` from its GitHub repo (`npx impeccable install` failed: `impeccable.style` is blocked by the environment's network policy).
 
 **Not done / open:** Impeccable's engine binary and design hook are not set up; neither skill has been run; no network host was allowed. No project code changed.
+
+## ADR 0009 drafted: Evidence as code (18 December 2026)
+
+**Done (at the user's request):**
+- Answered whether the Evidence step needs an LLM (no: it is lookups and comparisons, already code in `lookup.py`) and what that means for the agent count (three LLM agents if accepted).
+- Drafted `docs/decisions/0009-evidence-is-a-deterministic-module-not-an-llm-agent.md`, status proposed. ADR 0001 was not changed.
+
+**Open:** the team has not agreed; the instructor's remark is reported by the user, not written down. Deck, `IMPLEMENTATION_PLAN.md` and wireframe labels still say four agents / Evidence Agent. Whether Decision is also mostly code is unchecked. Uncommitted.
