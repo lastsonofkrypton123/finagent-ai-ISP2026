@@ -1,6 +1,6 @@
 # SESSION_HANDOVER.md
 
-Last updated: 17 December 2026.
+Last updated: 18 December 2026.
 Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `LOG.md` at the end of every session.
 
 ## Current status
@@ -8,6 +8,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - Design phase complete on 14 Dec 2026: ADRs 0001 to 0007 and `IMPLEMENTATION_PLAN.md`. **No code has been written.** The first task is in `IMPLEMENTATION_PLAN.md` section 11.
 
 ## Completed
+- 18 Dec 2026: built the **expo website** in `site/` (see `site/README.md`; LOG.md has the detail). Overview, how it works (3D diagram), try it (example run + sign-in-gated sandbox), proof, team with QR, and `login.html` on Supabase Auth. `tools/build_site_data.py` regenerates the recorded runs; `tests/test_site.py` guards them and checks no secret ships. 163 tests pass. Run it with `cd site && python3 -m http.server 8000`. **Uncommitted.** Auth tested only against a local stand-in; QR decoded by our own Python decoder, not a phone. **To do before the expo:** fill `site/js/config.js` (team name, booth, contact email, slides link, site address, Supabase URL and anon key), do one real sign-up and sign-in, deploy the folder (GitHub Pages or similar), scan the QR on the live page, and have the team review the copy on the proof page.
 - 18 Dec 2026: installed two design skills at project scope in `.claude/skills/`: **Hallmark** (`npx skills add nutlope/hallmark --agent claude-code`; recorded in `skills-lock.json`) and **Impeccable** (skill files copied from its GitHub repo, because `impeccable.style` is blocked by this environment's network). Impeccable's engine binary and design hook are NOT set up (engine downloads from the blocked host on first use; hook not installed to avoid changing settings). Neither skill has been run; Hallmark's install security audit was skipped. Reload the session to see `/hallmark` and `/impeccable`. Not yet used on any wireframe or screen.
 - 17 Dec 2026: Communication prompt tightened after reviewing 7 Hindi/Gujarati drafts (PR 52 and 53, merged): drafts may not mention recommendations, refunds, compensation amounts, record mismatches, missing records, root causes or other internal findings, and add no reassurance beyond "under review" and "the bank will update you". Re-run of 5 Hindi and 2 Gujarati drafts is clean. Still pending: native-speaker review of tone; the dev set has no Gujarati complaints (Gujarati drafts used Hindi complaints with language `gu`); the agent is not in the orchestrator, evaluation or any screen; ADR on Sarvam's role.
 - 17 Dec 2026: Communication Agent (`agents/communication.py`) drafts customer replies via Sarvam, with a number check and a `tools/draft_reply.py` demo; 152 tests pass. Recommendation input is the dev answer key (stand-in). No screen shows it yet (case view is wireframe only). Needs native-speaker review of Hindi/Gujarati drafts and an ADR. Uncommitted.

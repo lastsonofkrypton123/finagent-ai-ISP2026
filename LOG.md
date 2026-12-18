@@ -381,3 +381,22 @@
 - Installed Impeccable by copying `.claude/skills/impeccable` from its GitHub repo (`npx impeccable install` failed: `impeccable.style` is blocked by the environment's network policy).
 
 **Not done / open:** Impeccable's engine binary and design hook are not set up; neither skill has been run; no network host was allowed. No project code changed.
+
+## Expo website (18 December 2026)
+
+**Built (at the user's request):**
+- `site/`: a static, dependency-free website for the ISP Expo (design: Hallmark, Lumen theme, dark). Five views in one page plus a login page: overview (one-sentence pitch, team and booth, recorded demo video and screenshot, "try it"), how it works (the task in plain words, a turnable 3D diagram of the seven steps, tools and data, where a person approves), try it (a real example run open to all, and a sandbox on five sample cases behind sign-in, with an officer decision step that sends, reverses and pays nothing), proof (tests, accuracy, cost, speed, what it gets wrong, controls, "not financial advice"), and team (members, repo, slides, contact, QR code). Login uses Supabase Auth through its REST endpoints (`site/js/auth.js`), with no SDK.
+- 3D: our own small canvas engine (`site/js/scene.js`), no libraries. QR: our own encoder (`site/js/qr.js`).
+- `tools/build_site_data.py` records five development cases (real lookups and rule engine, scripted stand-in model) into `site/data/walkthrough.json` and `.js`. `tests/test_site.py` (10 tests) checks the data matches, uses only development cases, and that no secret or non-anon key ships in `site/`. Suite: 163 tests pass.
+
+**Checked:**
+- Auth flow in a real browser against a local stand-in for the Supabase endpoints: 24 checks pass (wrong password, unconfirmed sign-up, sign-in, gating, token refresh, sign-out). **Not tested against a real Supabase project: none is configured.**
+- QR encoder output decoded by an independent Python decoder (format bits, Reed-Solomon, text) for versions 1, 4, 5, 6. **Not scanned with a phone.**
+- `sloplint` 0 FAIL, 0 WARN (render tier did not run: no puppeteer). Playwright screenshots at 1280 and phone width, reduced motion, scripting off, no horizontal overflow. A bug found and fixed on the way: the 3D animation loop died on its first frame (negative packet progress).
+
+**Not done / placeholders the team must fill in `site/js/config.js`:** team name, booth number, contact email, slides or poster link, public site address (for the QR), Supabase project URL and anon key. The site shows "to be added" for each. Nothing was invented.
+
+**Honesty on the proof page:** accuracy and cost are shown as "not measured" (no live model run exists); speed (0.2 ms per case) is lookups and rule sums only on the scripted run; the 40 of 40 score of the scripted stand-in is called a plumbing check. The reply text in the demo is canned by the stand-in, not a Sarvam draft.
+
+**Not committed or pushed** (the user has not asked). `.hallmark/` (Hallmark's salt file) is untracked.
+

@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResolveUPI AI: investigate UPI disputes with evidence</title>
+<meta name="description" content="ResolveUPI AI is a student prototype that helps bank officers trace failed or wrongly debited UPI payments. A person makes every decision. Synthetic data only.">
+<meta name="theme-color" content="#16121f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+<script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+<a class="skip" href="#main">skip to content</a>
+
+<header class="nav">
+  <div class="container nav__bar">
+    <a class="brand" href="#overview" data-nav="overview" aria-label="ResolveUPI AI, overview">resolveupi ai</a>
+    <nav aria-label="sections">
+      <ul class="nav__list">
+        <li><a href="#overview" data-nav="overview">overview</a></li>
+        <li><a href="#how" data-nav="how">how it works</a></li>
+        <li><a href="#try" data-nav="try">try it</a></li>
+        <li><a href="#proof" data-nav="proof">proof</a></li>
+        <li><a href="#team" data-nav="team">team</a></li>
+      </ul>
+    </nav>
+    <div class="nav__account" id="account">
+      <a class="btn btn--ghost" href="login.html" id="signin-link">sign in</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+
+<!-- 1. OVERVIEW: advertise ------------------------------------------------------------------ -->
+<section class="view" id="overview" data-view aria-labelledby="h-overview">
+  <div class="container hero">
+    <div class="hero__text">
+      <h1 id="h-overview"><span class="verb">investigate</span> upi disputes with evidence</h1>
+      <p class="lead">An agent for bank officers tracing failed or wrongly debited UPI payments.</p>
+      <div class="actions">
+        <a class="btn btn--primary" href="#try" data-nav="try">try it</a>
+        <a class="btn btn--secondary" href="#how" data-nav="how">how it works</a>
+      </div>
+    </div>
+    <figure class="hero__scene well blueprint">
+      <canvas id="scene-hero" role="img" aria-label="A 3D diagram of one case moving through seven steps: complaint, intake, evidence, rule check, decision, reply draft and officer approval. Drag to turn it."></canvas>
+      <figcaption>one case, seven steps. drag to turn it.</figcaption>
+    </figure>
+  </div>
+
+  <div class="container">
+    <dl class="facts">
+      <div><dt>team</dt><dd data-cfg="teamName">to be added</dd></div>
+      <div><dt>booth</dt><dd data-cfg="boothNumber">to be added</dd></div>
+      <div><dt>data</dt><dd>synthetic only</dd></div>
+      <div><dt>decisions</dt><dd>made by a person</dd></div>
+    </dl>
+  </div>
+
+  <div class="container band">
+    <div class="split">
+      <div>
+        <h2>see a run</h2>
+        <p class="lead">A customer says a payment failed and the money left. The agent reads three records, checks the rule and drafts a reply. The officer decides.</p>
+        <p class="actions"><a class="btn btn--secondary" href="#try" data-nav="try">open the example</a></p>
+      </div>
+      <figure class="shot well" id="demo-media">
+        <video id="demo-video" controls muted playsinline preload="metadata" poster="assets/demo-run.png" hidden>
+          <source src="assets/demo-run.webm" type="video/webm">
+        </video>
+        <img id="demo-shot" src="assets/demo-run.png" width="1280" height="800" alt="Screenshot of the sandbox: a complaint, the agent’s lookups, and a recommendation waiting for the officer." loading="lazy">
+        <figcaption>a recorded run on synthetic data. the model is a scripted stand-in.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <div class="container rows">
+    <article><h3>it reads</h3><p>The complaint and three records: core banking, UPI switch and NPCI status.</p></article>
+    <article><h3>it checks</h3><p>A rule file, with the deadline and any compensation worked out by code.</p></article>
+    <article><h3>it drafts</h3><p>A recommendation and a customer reply. Neither goes anywhere until an officer decides.</p></article>
+  </div>
+</section>
+
+<!-- 2. HOW IT WORKS: educate ---------------------------------------------------------------- -->
+<section class="view" id="how" data-view aria-labelledby="h-how">
+  <div class="container">
+    <h2 id="h-how">how a case moves</h2>
+    <p class="lead">When a UPI payment fails but the money leaves the account, a bank officer has to find out why, check the rules and write back. The agent does the looking up and the drafting. The officer decides.</p>
+  </div>
+
+  <div class="container how">
+    <figure class="well blueprint how__scene">
+      <canvas id="scene-how" role="img" aria-label="Interactive 3D diagram of the seven steps. Select a step in the list to highlight it."></canvas>
+      <figcaption>select a step, or a node, to follow the case.</figcaption>
+    </figure>
+    <ol class="steps" id="steps">
+      <li data-step="0"><button type="button" data-step="0"><span class="steps__t">complaint</span></button><p class="steps__d">The customer’s message as received, in English, Hindi or Hinglish.</p><span class="tag">input</span></li>
+      <li data-step="1"><button type="button" data-step="1"><span class="steps__t">intake agent</span></button><p class="steps__d">Pulls out what the customer claims, with a quote for each fact. Gaps stay empty.</p><span class="tag">built, tested on scripted outputs</span></li>
+      <li data-step="2"><button type="button" data-step="2"><span class="steps__t">evidence</span></button><p class="steps__d">Looks up the core banking, UPI switch and NPCI records by transaction reference. Read only.</p><span class="tag">lookups built, agent not yet</span></li>
+      <li data-step="3"><button type="button" data-step="3"><span class="steps__t">rule check</span></button><p class="steps__d">Plain code works out the deadline and compensation from a rule file. The model never does the sums.</p><span class="tag">built, rules not confirmed current</span></li>
+      <li data-step="4"><button type="button" data-step="4"><span class="steps__t">decision</span></button><p class="steps__d">Recommends a cause and an action and cites evidence. Gaps and conflicts go to a person.</p><span class="tag">single-agent version runs today</span></li>
+      <li data-step="5"><button type="button" data-step="5"><span class="steps__t">reply draft</span></button><p class="steps__d">Drafts a message to the customer. It is never sent by the agent.</p><span class="tag">built, language review pending</span></li>
+      <li data-step="6"><button type="button" data-step="6"><span class="steps__t">officer approves</span></button><p class="steps__d">Approves, changes or escalates. Nothing happens until a person decides.</p><span class="tag">shown in the sandbox</span></li>
+    </ol>
+  </div>
+
+  <div class="container band">
+    <div class="cols">
+      <article>
+        <h3>tools and data</h3>
+        <ul class="plain">
+          <li>Three mock systems as JSON files, joined by one transaction reference.</li>
+          <li>Read-only lookups, a rule engine, and a language model for reading and drafting.</li>
+          <li>60 synthetic complaints with an answer key: 40 for building, 20 held back.</li>
+          <li>Five rules in a file. None is marked current.</li>
+        </ul>
+      </article>
+      <article class="gate">
+        <h3>where a person approves</h3>
+        <ul class="plain">
+          <li>Every recommendation, compensation figure and reply waits for an officer.</li>
+          <li>The agent cannot reverse a payment, move money or message a customer.</li>
+          <li>Missing records and conflicting records are escalated, never guessed.</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- 3. TRY IT: advertise and educate -------------------------------------------------------- -->
+<section class="view" id="try" data-view aria-labelledby="h-try">
+  <div class="container">
+    <h2 id="h-try">try it</h2>
+    <p class="notice" role="note"><strong>Synthetic data only.</strong> Do not enter real account numbers, card numbers, UPI PINs, OTPs or any customer details on this site.</p>
+  </div>
+
+  <div class="container sandbox" id="sandbox">
+    <div class="sandbox__gate well" id="gate">
+      <h3>sign in to open the sandbox</h3>
+      <p>Pick a sample case, run the agent and make the officer’s decision. The recorded example below is open to everyone.</p>
+      <p class="actions"><a class="btn btn--primary" href="login.html?next=try">sign in</a><a class="btn btn--secondary" href="login.html?mode=signup&amp;next=try">create account</a></p>
+    </div>
+
+    <div class="sandbox__live" id="live" hidden>
+      <div class="picker" role="group" aria-label="sample cases" id="picker"></div>
+      <div class="actions"><button class="btn btn--primary" type="button" id="run">run the agent</button><span class="readout" id="run-status" role="status"></span></div>
+      <div class="run run--live" id="run-live" aria-live="polite"></div>
+      <div class="decide well" id="decide" hidden>
+        <h3>officer’s decision</h3>
+        <fieldset class="flags" id="flags"><legend>Tick each flag once you have read it</legend></fieldset>
+        <label class="field"><span>Reason, needed to escalate (no real details)</span><input type="text" id="reason" maxlength="200" autocomplete="off"></label>
+        <div class="actions">
+          <button class="btn btn--primary" type="button" id="approve" disabled>approve</button>
+          <button class="btn btn--secondary" type="button" id="escalate" disabled>escalate</button>
+        </div>
+        <p class="readout" id="decision-out" role="status"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="container band">
+    <h2 class="h-s">a real example run</h2>
+    <p>Case C-DEV-007 from our synthetic set, replayed from a recorded run. The records and rule result come from the real code. The model is a scripted stand-in, so the recommendation shows the plumbing, not how a live model performs.</p>
+    <div class="run" id="run-example"><p class="readout">loading the example</p></div>
+    <noscript><p class="notice">The example run needs scripting turned on.</p></noscript>
+  </div>
+</section>
+
+<!-- 4. PROOF: build trust ------------------------------------------------------------------- -->
+<section class="view" id="proof" data-view aria-labelledby="h-proof">
+  <div class="container">
+    <h2 id="h-proof">how far to trust it</h2>
+    <p class="lead">This is a student prototype. These are its results so far, including the numbers we do not have yet.</p>
+  </div>
+
+  <div class="container figures">
+    <article class="figure-card">
+      <h3>accuracy</h3>
+      <p class="big">not measured</p>
+      <p class="readout">no live model has been run yet</p>
+      <p>The scripted stand-in matches our own answer key on 40 of 40 development cases. That only shows the pipeline works, because we wrote both.</p>
+    </article>
+    <article class="figure-card">
+      <h3>cost</h3>
+      <p class="big">not measured</p>
+      <p class="readout">no price per case worked out</p>
+      <p>One Hindi reply draft used about 1,500 to 2,000 output tokens in our trial runs. We have not turned that into rupees.</p>
+    </article>
+    <article class="figure-card">
+      <h3>speed</h3>
+      <p class="big num">0.2 ms</p>
+      <p class="readout">per case, lookups and rule sums only</p>
+      <p>Measured over 40 cases on the scripted run. Time with a live model is not measured.</p>
+    </article>
+  </div>
+
+  <div class="container band">
+    <div class="cols cols--3">
+      <article>
+        <h3>how we tested</h3>
+        <ul class="plain">
+          <li>163 automated tests pass, run on 18 December 2026.</li>
+          <li>60 synthetic cases with an answer key: 30 straightforward, 10 each incomplete, conflicting and ambiguous.</li>
+          <li>20 cases are held out and never used for tuning.</li>
+          <li>Scoring is strict: cause, action and escalation must all match.</li>
+        </ul>
+      </article>
+      <article>
+        <h3>what it gets wrong</h3>
+        <ul class="plain">
+          <li>The 2019 RBI turnaround rule is not confirmed current. Counting calendar days is our assumption.</li>
+          <li>NPCI circulars are not read; they rest on secondary summaries.</li>
+          <li>The answer key was written with an AI assistant, and the team has not reviewed it yet.</li>
+          <li>Hindi and Gujarati drafts have not had a native-speaker review.</li>
+          <li>A real quote can still support a wrong value; only scoring catches that.</li>
+        </ul>
+      </article>
+      <article>
+        <h3>controls and limits</h3>
+        <ul class="plain">
+          <li>Tools are read only. Any other tool request is refused and counted.</li>
+          <li>Cited evidence must be something a tool actually returned.</li>
+          <li>Compensation comes only from the rule engine.</li>
+          <li>Conflicts, gaps and unclear rules go to a person.</li>
+          <li>It cannot reverse payments, move money or send messages.</li>
+        </ul>
+      </article>
+    </div>
+    <p class="disclaimer" role="note"><strong>Not financial advice.</strong> ResolveUPI AI is a teaching prototype on synthetic data. It is not connected to any bank, and nothing here is financial, legal or regulatory advice.</p>
+  </div>
+</section>
+
+<!-- 5. TEAM: who, repo, contact, QR ---------------------------------------------------------- -->
+<section class="view" id="team" data-view aria-labelledby="h-team">
+  <div class="container team">
+    <div>
+      <h2 id="h-team">who built it</h2>
+      <p class="lead">Three students on the course Reimagining Finance with Agentic AI, Ahmedabad University, December 2026.</p>
+      <ul class="people">
+        <li><strong>Rudra Mehta</strong><span>architecture, agents, rule engine, integration</span><a href="https://github.com/lastsonofkrypton123">lastsonofkrypton123</a></li>
+        <li><strong>Aryan Patel</strong><span>synthetic data, answer key, mock systems, lookups</span><a href="https://github.com/aryanp8-gif">aryanp8-gif</a></li>
+        <li><strong>Ahmad</strong><span>approval screen, reply drafting, evaluation</span><a href="https://github.com/ahmadm1506">ahmadm1506</a></li>
+      </ul>
+      <p class="readout">Roles are provisional until all three confirm.</p>
+      <dl class="links">
+        <div><dt>repository</dt><dd><a id="repo-link" href="https://github.com/lastsonofkrypton123/finagent-ai-ISP2026">github.com/lastsonofkrypton123/finagent-ai-ISP2026</a></dd></div>
+        <div><dt>slides or poster</dt><dd data-cfg-link="slidesUrl">to be added</dd></div>
+        <div><dt>contact</dt><dd data-cfg-mail="contactEmail">to be added</dd></div>
+      </dl>
+    </div>
+    <figure class="qr well">
+      <div class="qr__code" id="qr" aria-live="polite"></div>
+      <figcaption>scan to open this site<br><span class="readout" id="qr-url"></span></figcaption>
+    </figure>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  <div class="container">
+    <p>ResolveUPI AI is a student prototype built on synthetic data. It is not financial advice, and a human officer makes every decision.</p>
+  </div>
+</footer>
+
+<script src="js/config.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/auth.js"></script>
+<script src="data/walkthrough.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

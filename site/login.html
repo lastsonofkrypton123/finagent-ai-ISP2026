@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in: ResolveUPI AI</title>
+<meta name="description" content="Sign in to open the ResolveUPI AI sandbox. A student prototype on synthetic data.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body class="login-page">
+<a class="skip" href="#main">skip to content</a>
+<header class="nav">
+  <div class="container nav__bar">
+    <a class="brand" href="index.html">resolveupi ai</a>
+    <nav aria-label="back"><ul class="nav__list"><li><a href="index.html">back to the site</a></li></ul></nav>
+    <div class="nav__account"></div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1" class="container login">
+  <section class="login__panel well" aria-labelledby="h-login">
+    <h1 id="h-login" class="login__h">sign in</h1>
+    <p class="notice" role="note">Use an account made for this demo and enter no real bank details.</p>
+
+    <div class="seg" role="tablist" aria-label="account action">
+      <button type="button" role="tab" id="tab-in" aria-selected="true" aria-controls="form" data-mode="signin">sign in</button>
+      <button type="button" role="tab" id="tab-up" aria-selected="false" aria-controls="form" data-mode="signup">create account</button>
+    </div>
+
+    <form id="form" novalidate>
+      <label class="field"><span>Email</span><input id="email" name="email" type="email" autocomplete="email" required inputmode="email"></label>
+      <label class="field" id="pw-field"><span>Password</span><input id="password" name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+      <div class="actions">
+        <button class="btn btn--primary" type="submit" id="submit">sign in</button>
+        <button class="btn btn--ghost" type="button" id="forgot">forgot password</button>
+      </div>
+      <p class="readout form__msg" id="msg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="readout" id="setup-note" hidden></p>
+  </section>
+
+  <aside class="login__aside">
+    <h2 class="h-s">why sign in</h2>
+    <p>The overview, the explanation, the example run and the proof page are open to everyone. Signing in opens the sandbox, where you run sample cases and make the officer’s decision.</p>
+    <p class="readout">Accounts are handled by Supabase Auth. This site never sees or stores your password.</p>
+  </aside>
+</main>
+
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/login.js"></script>
+</body>
+</html>
