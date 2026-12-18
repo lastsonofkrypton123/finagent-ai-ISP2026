@@ -414,3 +414,11 @@
 - Ran `get_supabase().select("todos")` live: the host is reachable and the request was accepted, but Supabase answered HTTP 404, code PGRST205, "Could not find the table 'public.todos' in the schema cache".
 
 **Not done / open:** no rows were read and no table was created (that would change the user's database). The `todos` table is only the quickstart's example. The team still has to decide what Supabase stores (no ADR). Uncommitted.
+
+## Bank marketing page (18 December 2026)
+
+**Built (at the user's request):**
+- `website/index.html`: one self-contained page (fonts embedded, no external scripts or images) copied in layout, type and scroll choreography from a bakery page the user uploaded, with a bank instead. The original's AI-generated video film was not reusable, so the scroll animation is drawn in SVG: dawn street, bank facade, doors, vault door, dial close-up. Sections: services, vault feature, visit, footer.
+- Checked in headless Chromium (1440 and 390 px wide, eight scroll positions each): no console errors.
+
+**Honesty notes:** "XYZ Bank", the address, hours, service tags and stats are placeholders (the page says so in the footer). The page links to nothing real and is separate from the officer screens in `docs/design/`. Uncommitted.
