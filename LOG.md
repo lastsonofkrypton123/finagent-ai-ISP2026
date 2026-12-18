@@ -381,3 +381,20 @@
 - Installed Impeccable by copying `.claude/skills/impeccable` from its GitHub repo (`npx impeccable install` failed: `impeccable.style` is blocked by the environment's network policy).
 
 **Not done / open:** Impeccable's engine binary and design hook are not set up; neither skill has been run; no network host was allowed. No project code changed.
+
+## ADR 0009 drafted: Evidence as code (18 December 2026)
+
+**Done (at the user's request):**
+- Answered whether the Evidence step needs an LLM (no: it is lookups and comparisons, already code in `lookup.py`) and what that means for the agent count (three LLM agents if accepted).
+- Drafted `docs/decisions/0009-evidence-is-a-deterministic-module-not-an-llm-agent.md`, status proposed. ADR 0001 was not changed.
+
+**Open:** the team has not agreed; the instructor's remark is reported by the user, not written down. Deck, `IMPLEMENTATION_PLAN.md` and wireframe labels still say four agents / Evidence Agent. Whether Decision is also mostly code is unchecked. Uncommitted.
+
+## Wireframe labels and plan updated for ADR 0009 (18 December 2026)
+
+**Done (at the user's request):**
+- Wireframes 03, 04 and 05: the Evidence region now says "filled by: Evidence module (code, read-only lookups; no LLM)", and the note at the top says the Evidence module is not built. The three PNG screenshots were re-taken from the edited pages (same size). Agent trace lines are unchanged.
+- `docs/design/wireframes.md`: Evidence Agent changed to Evidence module in the mapping and status tables; "four agents" wording replaced.
+- `docs/planning/IMPLEMENTATION_PLAN.md`: diagram, preferred-design line, ADR index (0009 added as proposed), folder tree (`evidence.py` moved out of `agents/`), steps, M3, roadmap and open items now say multi-agent / Evidence module.
+
+**Open:** ADR 0009 is only proposed; the plan says ADR 0001 stands until the team agrees. Deck, `PROBLEM_BRIEF.md`, README and ADR 0001 not changed. Uncommitted.

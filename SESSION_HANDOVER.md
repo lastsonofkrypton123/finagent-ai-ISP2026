@@ -1,6 +1,6 @@
 # SESSION_HANDOVER.md
 
-Last updated: 17 December 2026.
+Last updated: 18 December 2026.
 Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `LOG.md` at the end of every session.
 
 ## Current status
@@ -8,6 +8,8 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - Design phase complete on 14 Dec 2026: ADRs 0001 to 0007 and `IMPLEMENTATION_PLAN.md`. **No code has been written.** The first task is in `IMPLEMENTATION_PLAN.md` section 11.
 
 ## Completed
+- 18 Dec 2026: updated documents to match **proposed** ADR 0009 (team has not agreed): the "filled by" labels and the not-built note in wireframes 03, 04 and 05 (HTML, and the three PNGs re-taken), `docs/design/wireframes.md`, and `docs/planning/IMPLEMENTATION_PLAN.md` (diagram, ADR index with a 0009 row marked proposed, folder tree, M3, roadmap, open items). The plan still says ADR 0001 stands until the team agrees. **Not updated:** the deck (four-agent slide), `PROBLEM_BRIEF.md`, README, ADR 0001 itself. If the team rejects ADR 0009, these edits must be reverted. Uncommitted.
+- 18 Dec 2026: drafted **ADR 0009** (`docs/decisions/0009-evidence-is-a-deterministic-module-not-an-llm-agent.md`), status **proposed**: Evidence becomes a plain code module, not an LLM agent, following the instructor's point (reported to us, not in writing). Would leave three LLM agents (Intake, Decision, Communication). **Team has not agreed.** If accepted, still to update: deck (four-agent slide), `IMPLEMENTATION_PLAN.md`, "filled by: Evidence Agent" labels in wireframes 03 to 05 and `wireframes.md`. ADR 0001 not edited. Open: whether Decision is also mostly code; whether the course expects every component to be called an agent. Uncommitted.
 - 18 Dec 2026: installed two design skills at project scope in `.claude/skills/`: **Hallmark** (`npx skills add nutlope/hallmark --agent claude-code`; recorded in `skills-lock.json`) and **Impeccable** (skill files copied from its GitHub repo, because `impeccable.style` is blocked by this environment's network). Impeccable's engine binary and design hook are NOT set up (engine downloads from the blocked host on first use; hook not installed to avoid changing settings). Neither skill has been run; Hallmark's install security audit was skipped. Reload the session to see `/hallmark` and `/impeccable`. Not yet used on any wireframe or screen.
 - 17 Dec 2026: Communication prompt tightened after reviewing 7 Hindi/Gujarati drafts (PR 52 and 53, merged): drafts may not mention recommendations, refunds, compensation amounts, record mismatches, missing records, root causes or other internal findings, and add no reassurance beyond "under review" and "the bank will update you". Re-run of 5 Hindi and 2 Gujarati drafts is clean. Still pending: native-speaker review of tone; the dev set has no Gujarati complaints (Gujarati drafts used Hindi complaints with language `gu`); the agent is not in the orchestrator, evaluation or any screen; ADR on Sarvam's role.
 - 17 Dec 2026: Communication Agent (`agents/communication.py`) drafts customer replies via Sarvam, with a number check and a `tools/draft_reply.py` demo; 152 tests pass. Recommendation input is the dev answer key (stand-in). No screen shows it yet (case view is wireframe only). Needs native-speaker review of Hindi/Gujarati drafts and an ADR. Uncommitted.

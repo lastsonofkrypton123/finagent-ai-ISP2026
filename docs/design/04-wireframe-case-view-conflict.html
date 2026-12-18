@@ -74,7 +74,7 @@
   <span class="tag" id="status-tag">Status: needs review</span>
 </header>
 
-<div class="scenario">Example case: <strong>C-DEV-003: records conflict, no agent recommendation</strong> <span class="note">&nbsp; Records are real synthetic data from <code>data/mock/</code>. The Claim text and rule result are illustrative, not real agent output. This page shows the state where the agents could <strong>not</strong> produce a recommendation and the case went to human review (the Decision, Communication and Evidence agents are not built).</span></div>
+<div class="scenario">Example case: <strong>C-DEV-003: records conflict, no agent recommendation</strong> <span class="note">&nbsp; Records are real synthetic data from <code>data/mock/</code>. The Claim text and rule result are illustrative, not real agent output. This page shows the state where the agents could <strong>not</strong> produce a recommendation and the case went to human review (the Decision and Communication agents, the Evidence module and the Orchestrator are not built).</span></div>
 
 <div class="layout">
 <main>
@@ -94,7 +94,7 @@
   </section>
 
   <section class="panel" id="evidence">
-    <h2>EVIDENCE <span class="by">filled by: Evidence Agent, read-only lookups</span></h2>
+    <h2>EVIDENCE <span class="by">filled by: Evidence module (code, read-only lookups; no LLM)</span></h2>
     <div class="banner" id="evidence-banner">Records conflict: amount differs (core banking Rs 1,850, UPI switch Rs 2,350). The Claim says Rs 1,850.</div>
     <div class="cards" id="cards"><div class="card "><h3>Core banking<span class="tag ">success</span></h3><dl><dt>Debit amount</dt><dd><span class="diff">Rs 1,850</span></dd><dt>Debit status</dt><dd>POSTED</dd><dt>Reversal</dt><dd>NONE</dd><dt>Debited at</dt><dd>2026-11-11 13:35</dd></dl><span class="tag">EV-CBS-DEV003</span></div><div class="card "><h3>UPI switch<span class="tag ">success</span></h3><dl><dt>Amount</dt><dd><span class="diff">Rs 2,350</span></dd><dt>Status</dt><dd>SUCCESS (code 00)</dd><dt>Initiated</dt><dd>2026-11-11 13:35</dd></dl><span class="tag">EV-SW-DEV003</span></div><div class="card "><h3>NPCI status<span class="tag ">success</span></h3><dl><dt>NPCI status</dt><dd>SUCCESS</dd><dt>Settlement</dt><dd>SETTLED 2026-11-12</dd><dt>Updated</dt><dd>2026-11-11 14:35</dd></dl><span class="tag">EV-NPCI-DEV003</span></div></div>
   </section>
