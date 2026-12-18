@@ -373,3 +373,11 @@
 - Did not add a "must be non-interactive" line or a "simulated complaint channel" screen (the user said not to earlier).
 
 **Notes:** the language list on the login screen, the case status values and the officer's edit are illustrative or our assumption. Team has not reviewed. Uncommitted.
+
+## Design skills installed (18 December 2026)
+
+**Done (at the user's request):**
+- Installed Hallmark with `npx skills add nutlope/hallmark --agent claude-code` into `.claude/skills/hallmark` (project scope; `skills-lock.json` records it). The installer skipped its security audit because GitHub did not confirm the repo as public; contents not reviewed.
+- Installed Impeccable by copying `.claude/skills/impeccable` from its GitHub repo (`npx impeccable install` failed: `impeccable.style` is blocked by the environment's network policy).
+
+**Not done / open:** Impeccable's engine binary and design hook are not set up; neither skill has been run; no network host was allowed. No project code changed.
