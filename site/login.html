@@ -9,7 +9,8 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://api.fontshare.com/v2/css?f[]=sentient@300,400&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/site.css">
 </head>
@@ -17,14 +18,14 @@
 <a class="skip" href="#main">skip to content</a>
 <header class="nav">
   <div class="container nav__bar">
-    <a class="brand" href="index.html">resolveupi ai</a>
+    <a class="brand" href="index.html">ResolveUPI AI</a>
     <nav aria-label="back"><ul class="nav__list"><li><a href="index.html">back to the site</a></li></ul></nav>
     <div class="nav__account"></div>
   </div>
 </header>
 
 <main id="main" tabindex="-1" class="container login">
-  <section class="login__panel well" aria-labelledby="h-login">
+  <section class="login__panel stock" aria-labelledby="h-login">
     <h1 id="h-login" class="login__h">sign in</h1>
     <p class="notice" role="note">Use an account made for this demo and enter no real bank details.</p>
 
@@ -38,7 +39,7 @@
       <label class="field" id="pw-field"><span>Password</span><input id="password" name="password" type="password" autocomplete="current-password" minlength="8" required></label>
       <div class="actions">
         <button class="btn btn--primary" type="submit" id="submit">sign in</button>
-        <button class="btn btn--ghost" type="button" id="forgot">forgot password</button>
+        <button class="link" type="button" id="forgot">forgot password</button>
       </div>
       <p class="readout form__msg" id="msg" role="status" aria-live="polite"></p>
     </form>

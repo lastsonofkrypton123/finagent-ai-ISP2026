@@ -1,7 +1,7 @@
 /* A small dependency-free 3D scene on a 2D canvas: perspective projection, depth-sorted faces,
- * hairline edges, a brass case path and a packet that travels along it.
- * Colours are read from the CSS tokens at :root, so the page's palette stays the single source.
- * Nothing here loads from a network, so the scene also works on offline expo wifi. */
+ * cotton-card objects with hairline edges, soft contact shadows on a paper floor, a slate case path
+ * and a packet that travels it. Colours are read from the CSS tokens at :root, so the page's palette
+ * stays the single source. Nothing loads from a network, so the scene works on offline expo wifi. */
 (function () {
   "use strict";
 
@@ -53,9 +53,10 @@
   ];
   STEPS.forEach((s, i) => {
     const t = i / (STEPS.length - 1);
-    s.pos = [(t - 0.5) * 8.2, Math.sin(t * Math.PI * 1.6) * 0.95 - 0.2, Math.cos(t * Math.PI * 1.15) * 2.1];
+    s.pos = [(t - 0.5) * 8.2, Math.sin(t * Math.PI * 1.6) * 0.7 - 0.25, Math.cos(t * Math.PI * 1.15) * 2.1];
     s.mesh = MESH[s.kind]();
   });
+  const FLOOR = 1.55; // the paper floor sits under every object (y grows downward)
 
   /* ---- maths ------------------------------------------------------------------------------ */
   function rotate(p, yaw, pitch) {
@@ -66,17 +67,18 @@
 
   /* ---- the scene -------------------------------------------------------------------------- */
   function createScene(canvas, options) {
-    const opt = Object.assign({ labels: true, interactive: true, onSelect: null, zoom: 1, autoSway: true }, options);
+    const opt = Object.assign({ labels: true, interactive: true, onSelect: null, zoom: 1, autoSway: true, anchor: 0.47 }, options);
     const ctx = canvas.getContext("2d");
-    const state = { yaw: -0.34, pitch: 0.34, tx: 0, ty: 0, active: -1, hover: -1, drag: null, w: 0, h: 0, dpr: 1, t0: performance.now(), visible: true, raf: 0, packet: 0 };
+    const state = { yaw: -0.3, pitch: 0.36, tx: 0, ty: 0, active: -1, hover: -1, drag: null, w: 0, h: 0, dpr: 1, spread: 1, t0: performance.now(), visible: true, raf: 0 };
     let palette = readPalette();
     let hits = [];
 
     function readPalette() {
+      const pick = (a, b) => css(a) || css(b);
       return {
-        paper2: css("--color-paper-2"), paper3: css("--color-paper-3"), ink: css("--color-ink"), ink2: css("--color-ink-2"),
-        muted: css("--color-muted"), rule2: css("--color-rule-2"), accent: css("--color-accent"), accent2: css("--color-accent-2"),
-        accentInk: css("--color-accent-ink"), body: css("--font-body"), mono: css("--font-outlier"),
+        paper: css("--color-paper"), card: pick("--color-card", "--color-paper-2"), cardLit: pick("--card-lit", "--color-paper-3"),
+        edge: pick("--color-card-edge", "--color-rule"), ink: css("--color-ink"), ink2: css("--color-ink-2"), muted: css("--color-muted"),
+        rule: pick("--color-rule-2", "--color-rule"), accent: css("--color-accent"), body: css("--font-body"),
       };
     }
 
@@ -85,48 +87,62 @@
       state.dpr = Math.min(window.devicePixelRatio || 1, 2);
       state.w = Math.max(1, Math.round(r.width));
       state.h = Math.max(1, Math.round(r.height));
+      state.spread = Math.max(1, Math.min(1.7, state.w / state.h / 1.45)); // a wide canvas spreads the path out, not the objects
       canvas.width = Math.round(state.w * state.dpr);
       canvas.height = Math.round(state.h * state.dpr);
       draw(performance.now());
     }
 
+    const place = (p) => [p[0] * state.spread, p[1], p[2]];
+
     function camera(now) {
-      const sway = opt.autoSway && !reduceMotion() ? Math.sin((now - state.t0) / 5200) * 0.16 : 0;
-      return { yaw: state.yaw + state.tx * 0.35 + sway, pitch: state.pitch + state.ty * 0.18 };
+      const sway = opt.autoSway && !reduceMotion() ? Math.sin((now - state.t0) / 5200) * 0.14 : 0;
+      return { yaw: state.yaw + state.tx * 0.3 + sway, pitch: state.pitch + state.ty * 0.14 };
     }
 
     function project(p, cam) {
       const r = rotate(p, cam.yaw, cam.pitch);
       const dist = 11;
       const k = dist / (dist + r[2]);
-      const fit = Math.min(state.w / 11.8, state.h / 6.8) * opt.zoom;
-      return { x: state.w * 0.48 + r[0] * k * fit, y: state.h * 0.47 + r[1] * k * fit, z: r[2], k, fit };
+      const half = 4.3 * state.spread + 1.2;
+      const fit = Math.min(state.w / (2 * half * 1.08), state.h / 6.1) * opt.zoom;
+      return { x: state.w * 0.5 + r[0] * k * fit, y: state.h * opt.anchor + r[1] * k * fit, z: r[2], k, fit };
     }
 
     function line(a, b, color, width, alpha) {
       ctx.globalAlpha = alpha; ctx.strokeStyle = color; ctx.lineWidth = width;
       ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     }
+    const depthAlpha = (z) => Math.max(0.2, Math.min(1, 1 - (z + 4) / 12));
 
-    function depthAlpha(z) { return Math.max(0.18, Math.min(1, 1 - (z + 4) / 12)); }
-
-    function drawGrid(cam) {
-      const y = -1.9, n = 8, step = 1.2;
+    function drawFloor(cam) {
+      const n = 9, step = 1.25 * Math.max(1, state.spread * 0.9);
       for (let i = -n; i <= n; i++) {
-        const edge = 1 - Math.abs(i) / (n + 1);
-        const a = project([i * step, y, -n * step], cam), b = project([i * step, y, n * step], cam);
-        line(a, b, palette.rule2, 1, 0.5 * edge * depthAlpha((a.z + b.z) / 2));
-        const c = project([-n * step, y, i * step], cam), d = project([n * step, y, i * step], cam);
-        line(c, d, palette.rule2, 1, 0.5 * edge * depthAlpha((c.z + d.z) / 2));
+        const edge = Math.pow(1 - Math.abs(i) / (n + 1), 1.4);
+        const a = project([i * step, FLOOR, -n * 1.25], cam), b = project([i * step, FLOOR, n * 1.25], cam);
+        line(a, b, palette.rule, 1, 0.55 * edge * depthAlpha((a.z + b.z) / 2));
+        const c = project([-n * step, FLOOR, i * 1.25], cam), d = project([n * step, FLOOR, i * 1.25], cam);
+        line(c, d, palette.rule, 1, 0.55 * (1 - Math.abs(i) / (n + 1)) * depthAlpha((c.z + d.z) / 2));
       }
     }
 
-    function pathPoints() { return STEPS.map((s) => s.pos); }
+    function drawShadow(st, cam) {
+      const o = place(st.pos);
+      const c = project([o[0], FLOOR, o[2]], cam);
+      const rx = (st.kind === "gate" ? 0.95 : 0.7) * c.fit * c.k;
+      ctx.save();
+      ctx.translate(c.x, c.y); ctx.scale(1, 0.3);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, palette.ink); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = 0.2 * depthAlpha(c.z); ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, rx, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
 
     function packetPosition(progress) {
-      const pts = pathPoints();
+      const pts = STEPS.map((s) => place(s.pos));
       const total = pts.length - 1;
-      const f = Math.min(total - 1e-6, progress * total);
+      const f = Math.min(total - 1e-6, Math.max(0, progress) * total);
       const i = Math.floor(f), t = f - i;
       const e = t * t * (3 - 2 * t);
       return [0, 1, 2].map((k) => pts[i][k] + (pts[i + 1][k] - pts[i][k]) * e);
@@ -137,10 +153,11 @@
       ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
       ctx.clearRect(0, 0, state.w, state.h);
       ctx.lineJoin = "round";
-      drawGrid(cam);
+      drawFloor(cam);
+      STEPS.forEach((s) => drawShadow(s, cam));
 
-      /* case path: the slow ground path in muted, the product's path in brass */
-      const pts = pathPoints().map((p) => project(p, cam));
+      /* the case path: pencil-grey before the active step, slate up to it */
+      const pts = STEPS.map((s) => project(place(s.pos), cam));
       for (let i = 0; i < pts.length - 1; i++) {
         const lit = state.active >= 0 && i < state.active;
         line(pts[i], pts[i + 1], lit ? palette.accent : palette.muted, lit ? 2 : 1, lit ? 0.95 : 0.7);
@@ -149,7 +166,8 @@
       /* faces from every step, nearest drawn last */
       const faces = [];
       STEPS.forEach((s, si) => {
-        const world = s.mesh.v.map((q) => [q[0] + s.pos[0], q[1] + s.pos[1], q[2] + s.pos[2]]);
+        const origin = place(s.pos);
+        const world = s.mesh.v.map((q) => [q[0] + origin[0], q[1] + origin[1], q[2] + origin[2]]);
         const proj = world.map((q) => project(q, cam));
         const rot = world.map((q) => rotate(q, cam.yaw, cam.pitch));
         s.mesh.f.forEach((face) => {
@@ -159,7 +177,7 @@
           let n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
           const len = Math.hypot(n[0], n[1], n[2]) || 1;
           n = n.map((x) => x / len);
-          const light = Math.abs(n[0] * -0.35 + n[1] * -0.8 + n[2] * -0.5); // a key light from above and the front
+          const light = Math.abs(n[0] * 0.45 + n[1] * -0.75 + n[2] * -0.5); // one light from the top left, in front
           faces.push({ si, z, light, pts: face.map((i) => proj[i]) });
         });
       });
@@ -167,41 +185,42 @@
       for (const f of faces) {
         const on = f.si === state.active || f.si === state.hover;
         const gate = STEPS[f.si].kind === "gate";
-        ctx.globalAlpha = (on ? 0.92 : 0.7) * depthAlpha(f.z) + 0.1;
-        ctx.fillStyle = on || gate ? palette.paper3 : palette.paper2;
-        ctx.strokeStyle = on || gate ? palette.accent : palette.ink2;
-        ctx.lineWidth = on ? 1.6 : 1;
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = on ? palette.cardLit : palette.card;
         ctx.beginPath();
         f.pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
         ctx.closePath(); ctx.fill();
-        ctx.globalAlpha = (0.05 + 0.2 * f.light) * depthAlpha(f.z);   // lit faces catch the key light
+        ctx.globalAlpha = (0.02 + 0.2 * (1 - f.light)) * (1 - 0.35 * (1 - depthAlpha(f.z))); // faces turned from the light fall into shade
         ctx.fillStyle = palette.ink; ctx.fill();
-        ctx.globalAlpha = (on ? 1 : 0.8) * depthAlpha(f.z);
+        ctx.globalAlpha = (on || gate ? 1 : 0.75) * (0.55 + 0.45 * depthAlpha(f.z));
+        ctx.strokeStyle = on || gate ? palette.accent : palette.ink2;
+        ctx.lineWidth = on ? 1.7 : 1;
         ctx.stroke();
       }
 
       /* the case packet travelling the path */
       const progress = reduceMotion() ? (state.active >= 0 ? state.active / (STEPS.length - 1) : 0) : (Math.max(0, now - state.t0) / 9000) % 1;
-      state.packet = progress;
       const pk = project(packetPosition(progress), cam);
-      ctx.globalAlpha = 1; ctx.fillStyle = palette.accent;
       const s = Math.max(3, 5.5 * pk.k);
+      ctx.globalAlpha = 1; ctx.fillStyle = palette.accent;
       ctx.fillRect(pk.x - s, pk.y - s, s * 2, s * 2);
+      ctx.lineWidth = 1; ctx.strokeStyle = palette.paper; ctx.strokeRect(pk.x - s, pk.y - s, s * 2, s * 2);
 
-      /* labels and hit areas */
+      /* wall labels and hit areas */
       hits = [];
       STEPS.forEach((st, i) => {
-        const c = project(st.pos, cam);
+        const o = place(st.pos);
+        const c = project(o, cam);
         hits.push({ i, x: c.x, y: c.y, r: 0.9 * c.fit * c.k });
         if (!opt.labels) return;
-        const off = st.kind === "gate" ? 1.05 : st.kind === "slab" ? 0.95 : 0.85;
-        const below = project([st.pos[0], st.pos[1] + (i % 2 === 0 || st.kind === "gate" ? off : -off - 0.1), st.pos[2]], cam); // alternate sides so labels never collide
         const on = i === state.active || i === state.hover;
-        ctx.globalAlpha = on ? 1 : 0.55 + 0.45 * depthAlpha(c.z);
+        const off = st.kind === "gate" ? 1.05 : st.kind === "slab" ? 0.95 : 0.85;
+        const at = project([o[0], o[1] + (i % 2 === 0 || st.kind === "gate" ? off : -off - 0.1), o[2]], cam); // alternate sides so labels never collide
+        ctx.globalAlpha = on ? 1 : 0.6 + 0.4 * depthAlpha(c.z);
         ctx.fillStyle = on ? palette.accent : palette.ink2;
-        ctx.font = `400 ${Math.round(12 * Math.min(1.15, 0.8 + c.k * 0.3))}px ${palette.mono}`;
+        ctx.font = `400 ${Math.round(13 * Math.min(1.15, 0.85 + c.k * 0.25))}px ${palette.body}`;
         ctx.textAlign = "center";
-        ctx.fillText(state.w < 520 ? String(i + 1) : `${i + 1} ${st.label}`, below.x, below.y); // numbers only on a phone: the list beside it names each step
+        ctx.fillText(state.w < 520 ? String(i + 1) : `${i + 1}  ${st.label}`, at.x, at.y); // numbers only on a phone: the list beside it names each step
       });
       ctx.globalAlpha = 1;
     }
@@ -232,7 +251,7 @@
         }
         if (reduceMotion()) draw(performance.now());
       });
-      canvas.addEventListener("pointerdown", (e) => { state.drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; });
+      canvas.addEventListener("pointerdown", (e) => { state.drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; });
       canvas.addEventListener("pointerup", (e) => {
         const p = local(e);
         const moved = state.drag ? Math.hypot(e.clientX - state.drag.x, e.clientY - state.drag.y) : 0;

@@ -60,4 +60,4 @@ Any static host works. With GitHub Pages, publish the `site/` folder (for exampl
 - Accuracy and cost are shown as "not measured": no live model run exists yet. The speed figure is lookups and rule sums only.
 - Rule currency is unverified; the page says so wherever a compensation figure appears.
 - The QR encoder is our own (`js/qr.js`). It was checked by decoding its output with an independent decoder in Python (format bits, Reed-Solomon checks, text round trip) for versions 1, 4, 5 and 6. It has **not** been scanned with a phone camera: scan the code on the real page before printing it.
-- Design follows the Hallmark Lumen theme. `sloplint` reports 0 FAIL and 0 WARN; its render tier did not run (no puppeteer here), so pages were checked with Playwright screenshots instead.
+- Design follows the Hallmark Atelier theme (light, editorial; redesigned from an earlier dark Lumen build). Fonts load from Fontshare (Sentient) and Google Fonts (Hanken Grotesk). `sloplint` reports 0 FAIL and 0 WARN; its render tier did not run (no puppeteer here), so pages were checked with Playwright screenshots instead.

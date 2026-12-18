@@ -6,10 +6,12 @@
 <title>ResolveUPI AI: investigate UPI disputes with evidence</title>
 <meta name="claude:search" content="A dark, premium-looking website for ResolveUPI AI, a student prototype that helps bank officers investigate failed UPI payments. Visitors turn a 3D diagram of the seven steps, read a recorded example run, try a sandbox on synthetic cases, and read a proof page on tests, limits and a not-financial-advice disclaimer. Also known as an expo landing page or product site.">
 <meta name="description" content="ResolveUPI AI is a student prototype that helps bank officers trace failed or wrongly debited UPI payments. A person makes every decision. Synthetic data only.">
-<meta name="theme-color" content="#16121f">
+<meta name="theme-color" content="#f0ebe6">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link href="https://api.fontshare.com/v2/css?f[]=sentient@300,400&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500&amp;display=swap" rel="stylesheet">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/site.css">
 <script>document.documentElement.classList.add("js");</script>
@@ -19,7 +21,7 @@
 
 <header class="nav">
   <div class="container nav__bar">
-    <a class="brand" href="#overview" data-nav="overview" aria-label="ResolveUPI AI, overview">resolveupi ai</a>
+    <a class="brand" href="#overview" data-nav="overview" aria-label="ResolveUPI AI, overview">ResolveUPI AI</a>
     <nav aria-label="sections">
       <ul class="nav__list">
         <li><a href="#overview" data-nav="overview">overview</a></li>
@@ -39,16 +41,17 @@
 
 <!-- 1. OVERVIEW: advertise ------------------------------------------------------------------ -->
 <section class="view" id="overview" data-view aria-labelledby="h-overview">
-  <div class="container hero">
-    <div class="hero__text">
-      <h1 id="h-overview"><span class="verb">investigate</span> upi disputes with evidence</h1>
+  <div class="hero" id="hero">
+    <canvas class="air" id="air" aria-hidden="true"></canvas>
+    <div class="container hero__col">
+      <h1 id="h-overview">Investigate UPI disputes with evidence</h1>
       <p class="lead">An agent for bank officers tracing failed or wrongly debited UPI payments.</p>
       <div class="actions">
         <a class="btn btn--primary" href="#try" data-nav="try">try it</a>
-        <a class="btn btn--secondary" href="#how" data-nav="how">how it works</a>
+        <a class="link" href="#how" data-nav="how">how it works</a>
       </div>
     </div>
-    <figure class="hero__scene well blueprint">
+    <figure class="hero__scene">
       <canvas id="scene-hero" role="img" aria-label="A 3D diagram of one case moving through seven steps: complaint, intake, evidence, rule check, decision, reply draft and officer approval. Drag to turn it."></canvas>
       <figcaption>one case, seven steps. drag to turn it.</figcaption>
     </figure>
@@ -68,9 +71,9 @@
       <div>
         <h2>see a run</h2>
         <p class="lead">A customer says a payment failed and the money left. The agent reads three records, checks the rule and drafts a reply. The officer decides.</p>
-        <p class="actions"><a class="btn btn--secondary" href="#try" data-nav="try">open the example</a></p>
+        <p class="actions"><a class="link" href="#try" data-nav="try">open the example</a></p>
       </div>
-      <figure class="shot well" id="demo-media">
+      <figure class="shot print" id="demo-media">
         <video id="demo-video" controls muted playsinline preload="metadata" poster="assets/demo-run.png" hidden>
           <source src="assets/demo-run.webm" type="video/webm">
         </video>
@@ -95,7 +98,7 @@
   </div>
 
   <div class="container how">
-    <figure class="well blueprint how__scene">
+    <figure class="how__scene">
       <canvas id="scene-how" role="img" aria-label="Interactive 3D diagram of the seven steps. Select a step in the list to highlight it."></canvas>
       <figcaption>select a step, or a node, to follow the case.</figcaption>
     </figure>
@@ -141,23 +144,23 @@
   </div>
 
   <div class="container sandbox" id="sandbox">
-    <div class="sandbox__gate well" id="gate">
+    <div class="sandbox__gate stock" id="gate">
       <h3>sign in to open the sandbox</h3>
       <p>Pick a sample case, run the agent and make the officer’s decision. The recorded example below is open to everyone.</p>
-      <p class="actions"><a class="btn btn--primary" href="login.html?next=try">sign in</a><a class="btn btn--secondary" href="login.html?mode=signup&amp;next=try">create account</a></p>
+      <p class="actions"><a class="btn btn--primary" href="login.html?next=try">sign in</a><a class="link" href="login.html?mode=signup&amp;next=try">create account</a></p>
     </div>
 
     <div class="sandbox__live" id="live" hidden>
       <div class="picker" role="group" aria-label="sample cases" id="picker"></div>
       <div class="actions"><button class="btn btn--primary" type="button" id="run">run the agent</button><span class="readout" id="run-status" role="status"></span></div>
       <div class="run run--live" id="run-live" aria-live="polite"></div>
-      <div class="decide well" id="decide" hidden>
+      <div class="decide stock" id="decide" hidden>
         <h3>officer’s decision</h3>
         <fieldset class="flags" id="flags"><legend>Tick each flag once you have read it</legend></fieldset>
         <label class="field"><span>Reason, needed to escalate (no real details)</span><input type="text" id="reason" maxlength="200" autocomplete="off"></label>
         <div class="actions">
           <button class="btn btn--primary" type="button" id="approve" disabled>approve</button>
-          <button class="btn btn--secondary" type="button" id="escalate" disabled>escalate</button>
+          <button class="btn btn--primary" type="button" id="escalate" disabled>escalate</button>
         </div>
         <p class="readout" id="decision-out" role="status"></p>
       </div>
@@ -254,7 +257,7 @@
         <div><dt>contact</dt><dd data-cfg-mail="contactEmail">to be added</dd></div>
       </dl>
     </div>
-    <figure class="qr well">
+    <figure class="qr stock">
       <div class="qr__code" id="qr" aria-live="polite"></div>
       <figcaption>scan to open this site<br><span class="readout" id="qr-url"></span></figcaption>
     </figure>
@@ -271,6 +274,7 @@
 
 <script src="js/config.js"></script>
 <script src="js/qr.js"></script>
+<script src="js/air.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/auth.js"></script>
 <script src="data/walkthrough.js"></script>
