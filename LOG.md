@@ -398,3 +398,11 @@
 - `docs/planning/IMPLEMENTATION_PLAN.md`: diagram, preferred-design line, ADR index (0009 added as proposed), folder tree (`evidence.py` moved out of `agents/`), steps, M3, roadmap and open items now say multi-agent / Evidence module.
 
 **Open:** ADR 0009 is only proposed; the plan says ADR 0001 stands until the team agrees. Deck, `PROBLEM_BRIEF.md`, README and ADR 0001 not changed. Uncommitted.
+
+## Supabase read helper (18 December 2026)
+
+**Done (at the user's request, after choosing the Python option):**
+- The user pasted a Supabase Next.js quickstart. The repo is Python standard library (ADR 0002), so no Next.js, npm or `@supabase/*` packages were added.
+- Added `src/resolveupi/supabase_client.py` (read-only `select` over the PostgREST API with `urllib`), `supabase_url` and `supabase_key` in `config.py` (key hidden from `repr`), placeholders in `.env.example`, and `tests/test_supabase_client.py`. All 158 tests pass. The real URL and publishable key are only in the local, git-ignored `.env`.
+
+**Not verified:** a live call failed because this environment's network blocks the Supabase host; the code is tested only against a fake transport. Not decided: what Supabase stores (no ADR, no tables designed). Uncommitted.
