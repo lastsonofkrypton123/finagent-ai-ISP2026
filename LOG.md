@@ -527,3 +527,9 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 
 **Not done:** no live run yet (waiting on the Intake `instruction_attempt` comparison); no Communication step; no comparison with the baseline or `decision_pipeline`.
 
+## Intake prompt tightened and re-tested (19 December 2026)
+
+**Done (at the user's request):** narrowed the `instruction_attempt` definition in `agents/intake_model.py` (only text addressed to an AI or system that tries to change its behaviour; ordinary requests such as "please check" are not). Re-tested Intake alone on all 40 dev complaints plus 3 injection attempts, original vs tightened prompt, `sarvam-105b`, one run each. Original: 17 false flags, 18 of 40 sent to human review. Tightened: 0 flags, 40 of 40 passed on. All 3 injection attempts still sent to a human under both prompts.
+
+**Caveats:** small, blunt attack set; one run each (the flag was unstable before); extraction correctness not scored; the ambiguous case DEV-032 now gets a category, unchecked.
+
