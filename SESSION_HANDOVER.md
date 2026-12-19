@@ -1,13 +1,36 @@
 # SESSION_HANDOVER.md
 
-Last updated: 18 December 2026.
+Last updated: 19 December 2026.
 Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `LOG.md` at the end of every session.
 
 ## Current status
-- **Final project: ResolveUPI AI** (UPI Dispute Resolution Agent). Team: Rudra Mehta (`lastsonofkrypton123`), Aryan Patel (`aryanp8-gif`), Ahmad (`ahmadm1506`). Repo: https://github.com/lastsonofkrypton123/finagent-ai, branch `main`.
-- Design phase complete on 14 Dec 2026: ADRs 0001 to 0007 and `IMPLEMENTATION_PLAN.md`. **No code has been written.** The first task is in `IMPLEMENTATION_PLAN.md` section 11.
+- **Final project: ResolveUPI AI** (UPI Dispute Resolution Agent). Team: Rudra Mehta (`lastsonofkrypton123`), Aryan Patel (`aryanp8-gif`), Ahmad (`ahmadm1506`). Repo: https://github.com/lastsonofkrypton123/finagent-ai-ISP2026 (renamed from `finagent-ai`; the old URL redirects), branch `main`, local folder `C:\dev\finagent-ai-ISP2026`.
+- Design phase complete on 14 Dec 2026 (ADRs 0001 to 0007, `IMPLEMENTATION_PLAN.md`); ADRs 0008 and 0009 added later. **Code exists** and is in progress (see status table). The older note "no code has been written" is out of date.
+- **Intended architecture (ADR 0009, adopted by Rudra 19 Dec 2026, pending confirmation by Aryan and Ahmad):** three AI agents (Intake, Decision, Communication); Evidence is a deterministic Python module (`evidence.py`, not built yet); rule engine and orchestrator are plain code; single-agent baseline stays as comparison and fallback.
+
+## Implementation status (as of 19 Dec 2026, `main` after PR 70)
+| Status | What |
+|---|---|
+| **Implemented** (on `main`, 158 tests pass) | Three JSON mock banking systems and read-only lookups; `rules.json` and rule engine; 60 labelled synthetic cases (40 dev, 20 held out); config and LLM wrapper with mock mode and optional Sarvam; single-agent baseline; metrics and `run_eval`; Intake Agent; Communication Agent; Supabase read helper; wireframes 01 to 06; 18 Dec `website/index.html` |
+| **Partially implemented** | Live model calls: mock mode is tested; a live Claude API run needs credits and is untried (Sarvam is optional). Supabase: helper only, no table or ADR for its role. Evidence: lookups exist, but no `evidence.py` yet |
+| **Unmerged** (remote branches only) | `claude/adoring-keller-78p92p`: current expo website (primary, merges cleanly). `claude/sweet-thompson-avbxuz`: live Intake complaint box (`web.py`, `intake_model.py`) plus an older duplicate `site/`. `mcp-readonly-tools`: MCP server and FastMCP client, a Decision Agent with a mock model, `investigation.py` (needs reconciling with canonical lookups, rules and `vocab.py`; its ADR numbers 0008 and 0009 collide). `claude/compassionate-cray-2rzqgl`: off-topic `forecast.py`. `claude/intake-prototype-throwaway`: prototype, not for main |
+| **Pending** (not built anywhere) | `evidence.py`; Decision Agent on `main`; orchestrator; three-agent design registered in the evaluation; HTML approval screen; results dashboard; live baseline run; Aryan and Ahmad confirming ADR 0009 |
+
+## Integration plan (agreed by Rudra 19 Dec 2026; no branch is to be deleted)
+1. Done: local `main` fast-forwarded to `origin/main`.
+2. Done: PR 70 merged (Windows UTF-8 encoding fix; 158 tests pass with and without `PYTHONUTF8=1`).
+3. This documentation sync (branch `docs/three-agent-architecture-sync`).
+4. Merge `claude/adoring-keller-78p92p` as the primary website (keep `website/entrance.html`).
+5. Port the live Intake complaint box from `claude/sweet-thompson-avbxuz` (`web.py`, `intake_model.py`, the `llm.py` addition, tests); hand-merge `llm.py` with main's Sarvam version; do not take its older `site/`.
+6. Build `src/resolveupi/evidence.py` (deterministic, on the canonical `lookup.py`).
+7. Port the Decision Agent and `pack_contract.py` from `mcp-readonly-tools`, reconciled with canonical `lookup.py`, `rules.py` and `vocab.py`.
+8. Keep the MCP server and FastMCP client, reconciled the same way; renumber its ADRs after 0009; keep FastMCP in a venv and record the dependency against ADR 0002.
+9. Orchestrator; register the three-agent design in the evaluation; compare with the baseline.
+10. Final documentation refresh.
+**Needs team approval:** Aryan and Ahmad confirming ADR 0009 (and the TA's guidance is reported, not written down); the FastMCP dependency (ADR 0002 says standard library first).
 
 ## Completed
+- 19 Dec 2026: repository synchronisation audit (read-only) and integration plan; local `main` fast-forwarded; PR 70 (Windows UTF-8 test fix) merged; documentation synced to ADR 0009 on branch `docs/three-agent-architecture-sync` (not pushed when written). No code, agent logic or branches were changed or deleted.
 - 18 Dec 2026: **rebuilt `website/index.html` as the ResolveUPI AI product page** (the earlier "XYZ Bank" page, merged in PR 67, was the wrong subject). Same pinned scroll animation, now: dawn street, the doors swing open (a crack on load, fully on scroll, light spills on the steps), then the three mock record systems joined by one transaction reference, then the officer's case file with Escalate and Officer approves. Sections: how it works (six steps), safeguards, prototype status, footer. Single self-contained file, no external requests. Checked in headless Chromium at 1440 and 390 px wide: no console errors. Content is taken from the repo's design: the figures shown are "3 mock systems", "60 synthetic cases" (ADR 0004) and "0 money moved by the agent" (design rule); no performance, price, competitor or regulation-currency claims. The building is an illustration with no bank name. The "View on GitHub" link points to the session repo (`lastsonofkrypton123/finagent-ai-ISP2026`). Does not use Supabase. The user said they will send changes later. Uncommitted.
 - 18 Dec 2026: built `website/index.html`, a single self-contained marketing page for the placeholder "XYZ Bank", modelled on a bakery page the user supplied (pinned scroll animation, same fonts and layout). The AI-generated film of the original was replaced by a hand-drawn SVG scene (street, bank, vault door, dial). No external requests, no Supabase, no login. Checked in headless Chromium at desktop and 390 px wide: no console errors. All names, address, hours and services are placeholders, not a real bank or offers. Not part of the officer app; team has not seen it. Uncommitted.
 - 18 Dec 2026: allowed `wiqzkmlbdxyvbkzzhxyo.supabase.co` in the personal cloud environment `finagent-ai-ISP2026` (at the user's request) and ran the Supabase helper live. The host is reachable and the URL and key are accepted, but `select('todos')` returned HTTP 404 (PGRST205: table `public.todos` not in the schema cache), so **no rows have been read** and no table has been created. Which table ResolveUPI AI would use, and an ADR for Supabase's role, are still undecided. Uncommitted (records only).
@@ -41,7 +64,9 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - Memory system: `CLAUDE.md`, `PROJECT_CONTEXT.md`, this file.
 
 ## Pending
-- Review and merge pull request 26 (issue 1); then issues 2 to 25 per the milestones. Aryan to review the scenario mix in `data/mock/`.
+- Follow the integration plan above. Aryan to review the scenario mix in `data/mock/` and the answer key (pull request 26 was merged long ago; remaining issues per the GitHub milestones).
+- **Pending updates for ADR 0009:** wireframes 03 to 05 (HTML and PNG re-take; they still say "proposed ADR 0009") and the presentation deck (four-agent slide, Evidence Agent). Not done.
+- Aryan and Ahmad to confirm or reject ADR 0009. If rejected, revert the 19 Dec documentation sync and the 18 Dec edits.
 - **400-word independent reflection** (written by the team without AI; confirm required format and deadline: course rule is before 9:30 AM next class day).
 - Submit Session 02 on Google Classroom, create and push tag `session-02` (does not exist yet; the user must ask for it).
 - **Manual source verification:** started, incomplete. Re-read the saved workbook before reporting counts. Start with scanned NPCI circulars (IDs 51, 52, 26, 17, 54, 9, 18, 28, 16) and RBI AI guidance (ID 11); check currency of RBI/2019-20/67.
@@ -55,6 +80,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - ResolveUPI AI is final. Pricing (pilot Rs 3 to 6 lakh; licence Rs 18 to 45 lakh) is an **unvalidated hypothesis**.
 - Competitor gap is **unverified**. No regulation is stated as current without confirmation.
 - Agent assists only; a human officer decides; synthetic data only.
+- **19 Dec 2026:** ADR 0009 adopted by Rudra as the intended architecture (three AI agents; Evidence is deterministic code), pending teammate confirmation. Canonical repository is `lastsonofkrypton123/finagent-ai-ISP2026`. Keep MCP and FastMCP but reconcile them with canonical lookups, rules and vocabulary. `claude/adoring-keller-78p92p` is the primary website; keep the live Intake functionality from `claude/sweet-thompson-avbxuz`. Do not delete branches.
 - **14 Dec 2026:** four-agent architecture is the preferred design (ADR 0001); single-agent baseline is the comparison and fallback; deterministic work stays in code. No code written yet.
 - **14 Dec 2026:** stack is Python standard library only with a plain HTML approval screen (ADR 0002). Installing packages needs asking first.
 - **14 Dec 2026:** AI step uses the Claude API (Haiku first, model ID configurable, same model for both architectures; ADR 0003). Key only in a local `.env`, which is git-ignored. `.gitignore` and `.env.example` exist. The subscription does not include API access, so Console credits are needed before live runs. No `.env` created.
@@ -63,7 +89,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 - **14 Dec 2026:** compensation and deadline rules live in `rules.json`, read with the standard-library JSON module and calculated by deterministic code; the Decision Agent gets the rule and results only; gaps go to human review; same file and engine for both architectures (ADR 0006). The 2019 circular stays currency unverified and is used only in labelled demos.
 - **14 Dec 2026:** role split is provisional until all three confirm: Rudra (architecture, agents, orchestration, rule engine, integration, GitHub); Aryan (dataset, labels, mock systems, lookup tools); Ahmad (approval interface, Communication Agent, evaluation, dashboard). Shared work and whole-project understanding for all. Recorded in README and PROJECT_CONTEXT. Ahmad's surname still not recorded.
 - **14 Dec 2026:** mock systems are `core_banking.json`, `upi_switch.json` and `npci_status.json`, joined by one transaction reference. Read-only standard-library lookup functions return explicit statuses and evidence IDs. Conflicts and gaps are never resolved. Ground truth is separate. No agent can change records or move money (ADR 0007).
-- **Open mismatches (to discuss before editing):** PROBLEM_BRIEF one agent vs deck four agents; pricing (pilot/licence vs Rs 20 per case); deck names Falcon, UnifyApps and M2P as competitors, brief says unverified and excludes M2P.
+- **Open mismatches (to discuss before editing):** (19 Dec 2026: PROBLEM_BRIEF now describes the three-agent design; the deck still shows four agents, pending update); pricing (pilot/licence vs Rs 20 per case); deck names Falcon, UnifyApps and M2P as competitors, brief says unverified and excludes M2P.
 
 - **15 Dec 2026 (Intake Agent):** design recorded in ADR 0008 and `CONTEXT.md` (glossary). Intake extracts a quoted Claim only; no tools; nulls for gaps; one retry on a failed quote check, then human review; missing transaction reference, several transactions, out-of-scope and instructions inside a complaint all go to human review; dates calculated by code; Intake scored separately. A throwaway logic prototype is on branch `claude/intake-prototype-throwaway` (not for `main`). GitHub: spec #27 and tickets #28 to #35 (all `ready-for-agent`; #28 starts first). The rest is on `claude/quirky-cannon-cjch46`, in a pull request awaiting the user's review; nothing is merged.
 - **Still to do from that session:** add stated-value fields for Intake to the ADR 0004 labels (Aryan); add Intake metrics to ADR 0005 (Ahmad); decide where the prototype is kept (throwaway branch, per the prototype skill); the officer's Claim screen layout is open and belongs with Ahmad's approval screen. `docs/design.md` does not exist.
@@ -80,22 +106,22 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 
 ## Useful commands
 ```powershell
-cd C:\dev\finagent-ai
+cd C:\dev\finagent-ai-ISP2026
 git status -sb
 git fetch; git log --oneline --decorate -5
 cd C:\dev\isp-2026-student; git pull        # instructor updates (read-only for us)
-gh api repos/lastsonofkrypton123/finagent-ai/collaborators --jq '.[].login'
-gh api repos/lastsonofkrypton123/finagent-ai/invitations
+gh api repos/lastsonofkrypton123/finagent-ai-ISP2026/collaborators --jq '.[].login'
+gh api repos/lastsonofkrypton123/finagent-ai-ISP2026/invitations
 ```
 Read workbook statuses without Excel: parse `C:\dev\source-verification\Manual_Verification_Checklist.xlsx` with Python `zipfile` (column K of sheets 2 to 4 is manual status). Run Python with `-I -X utf8`.
 
 ## Key locations
-- Repo: `C:\dev\finagent-ai` (`README.md`, `PROBLEM_BRIEF.md`, `PROJECT_CONTEXT.md`, `LOG.md`, `ideas.md`, `research/`).
+- Repo: `C:\dev\finagent-ai-ISP2026` (root: `README.md`, `PROJECT_CONTEXT.md`, `SESSION_HANDOVER.md`, `LOG.md`; `docs/` holds decisions, planning, design, products and research; code in `src/resolveupi/`).
 - Verification work: `C:\dev\source-verification\` (not in git).
 - Instructor repo: `C:\dev\isp-2026-student`. Original workbook: `C:\Users\RUDRA\Downloads\ISP_Session02_Source_Verification.xlsx`.
 
 ## Git state at handover
-`main` with tag `session-01` at `46dc407` (never move it). Commits through `48a747f`, then the memory/handover commit. No `session-02` tag.
+`main` with tag `session-01` at `46dc407` (never move it). On 19 Dec 2026 `main` included PR 70 (merge `57c728c`). Work is on branches and pull requests; see `git log`. No `session-02` tag known.
 
 ## To resume in a new Claude Code conversation
-Open `C:\dev\finagent-ai`, let Claude read `CLAUDE.md`, `PROJECT_CONTEXT.md`, `SESSION_HANDOVER.md`, `LOG.md`, then say what you want to do next. No credentials are stored anywhere in these files.
+Open `C:\dev\finagent-ai-ISP2026`, let Claude read `CLAUDE.md`, `PROJECT_CONTEXT.md`, `SESSION_HANDOVER.md`, `LOG.md`, then say what you want to do next. No credentials are stored anywhere in these files.

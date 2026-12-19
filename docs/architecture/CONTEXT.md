@@ -13,7 +13,7 @@ What the customer says happened, as extracted from the Complaint. Unverified; it
 _Avoid_: Finding, fact, allegation
 
 **Evidence**:
-What the bank's records show about the transaction, found by looking them up. Separate from, and may disagree with, the Claim.
+What the bank's records show about the transaction, found by looking them up. Separate from, and may disagree with, the Claim. Gathered by a deterministic Python module, not an AI agent (ADR 0009, adopted by Rudra, pending teammate confirmation).
 _Avoid_: Proof, data
 
 **Case**:

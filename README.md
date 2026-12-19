@@ -59,8 +59,17 @@ The prototype will use synthetic transaction records, simulated banking logs and
 - Problem brief: [docs/products/PROBLEM_BRIEF.md](docs/products/PROBLEM_BRIEF.md) (the four faculty questions, customers, solution, feasibility, human oversight)
 - Research: [docs/products/research/FINAL_VERIFIED_RESEARCH.md](docs/products/research/FINAL_VERIFIED_RESEARCH.md) and [docs/products/research/RESOLVEUPI_EVIDENCE_SUMMARY.md](docs/products/research/RESOLVEUPI_EVIDENCE_SUMMARY.md)
 - Progress log: [LOG.md](LOG.md)
-- Design decisions: [docs/decisions/](docs/decisions/) (ADRs 0001 to 0007) and the development plan: [docs/planning/IMPLEMENTATION_PLAN.md](docs/planning/IMPLEMENTATION_PLAN.md)
-- Development status (14 December 2026): design complete, no code yet. Open blockers are listed in docs/planning/IMPLEMENTATION_PLAN.md section 8.
+- Design decisions: [docs/decisions/](docs/decisions/) (ADRs 0001 to 0009) and the development plan: [docs/planning/IMPLEMENTATION_PLAN.md](docs/planning/IMPLEMENTATION_PLAN.md)
+- Intended architecture (ADR 0009, adopted by Rudra on 19 December 2026, **pending confirmation by Aryan and Ahmad**): three AI agents (Intake, Decision, Communication) plus a deterministic Python Evidence module, with a single-agent baseline for comparison. Open blockers are listed in docs/planning/IMPLEMENTATION_PLAN.md section 8.
+- Development status (19 December 2026): prototype in progress, not complete. Details:
+
+| Status | What |
+|---|---|
+| **Implemented** (on `main`, 158 tests pass) | Three JSON mock banking systems and read-only lookups; `rules.json` and rule engine; 60 labelled synthetic cases (40 dev, 20 held out); config and LLM wrapper with mock mode and optional Sarvam; single-agent baseline; metrics and `run_eval`; Intake Agent; Communication Agent; Supabase read helper; wireframes 01 to 06; 18 Dec `website/index.html` |
+| **Partially implemented** | Live model calls: mock mode is tested; a live Claude API run needs credits and is untried (Sarvam is optional). Supabase: helper only, no table or ADR for its role. Evidence: lookups exist, but no `evidence.py` yet |
+| **Unmerged** (remote branches only) | `claude/adoring-keller-78p92p`: current expo website (primary, merges cleanly). `claude/sweet-thompson-avbxuz`: live Intake complaint box (`web.py`, `intake_model.py`) plus an older duplicate `site/`. `mcp-readonly-tools`: MCP server and FastMCP client, a Decision Agent with a mock model, `investigation.py` (needs reconciling with canonical lookups, rules and `vocab.py`; its ADR numbers 0008 and 0009 collide). `claude/compassionate-cray-2rzqgl`: off-topic `forecast.py`. `claude/intake-prototype-throwaway`: prototype, not for main |
+| **Pending** (not built anywhere) | `evidence.py`; Decision Agent on `main`; orchestrator; three-agent design registered in the evaluation; HTML approval screen; results dashboard; live baseline run; Aryan and Ahmad confirming ADR 0009 |
+
 
 **Verification status:** sources were checked by an automated process. Manual verification has started but is **not complete**; no individual source is recorded as manually confirmed yet.
 
@@ -72,7 +81,7 @@ The prototype will use synthetic transaction records, simulated banking logs and
 
 ---
 
-# finagent-ai
+# finagent-ai-ISP2026
 
 Team project for the ISP course **Reimagining Finance with Agentic AI** (December 2026).
 
@@ -89,6 +98,6 @@ This repository holds our team's work on applying agentic AI to finance.
 ## Getting started
 
 ```bash
-git clone https://github.com/lastsonofkrypton123/finagent-ai.git
-cd finagent-ai
+git clone https://github.com/lastsonofkrypton123/finagent-ai-ISP2026.git
+cd finagent-ai-ISP2026
 ```
