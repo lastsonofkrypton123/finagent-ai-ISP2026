@@ -431,3 +431,13 @@
 - Checked in headless Chromium (desktop and 390 px wide, nine scroll positions): no console errors. Phone view shrinks the scene so the case card is not cropped.
 
 **Honesty notes:** only facts from the repo are shown (3 mock systems, 60 synthetic cases, agent moves no money, human decides, synthetic data, prototype in development). No prices, performance numbers, competitor claims or regulation-currency claims. The Evidence step is described as lookups; ADR 0009 (Evidence as code) is still only proposed, so the page does not give an agent count. The user will send further changes. Uncommitted.
+
+## Decision Agent (19 December 2026)
+
+**Built (at the user's request):**
+- `src/resolveupi/agents/decision.py`: `decide(llm, txn_ref, received_at, claimed_category, lookups)` returns a `DecisionResult` (recommendation or human review, the exact facts shown to the model, attempts, tokens, `is_mock`). No tools. It never sees the complaint text. `build_facts` works out in code which records are missing or conflict and runs the rule engine; the model only picks a root cause and action from the fixed vocabulary and explains in two or three sentences. `problems_with` rejects an answer that is outside the vocabulary, cites evidence not in the facts, differs from the rule result on rule or amount, has `escalate` inconsistent with the action, or does not escalate when a record is missing or conflicting. One retry with the reason, then human review. A model error also goes to human review.
+- `ScriptedDecisionModel` in `mock_models.py` (reads only the facts) and `tests/test_decision.py` (13 tests). Suite: 171 tests pass.
+
+**Checked:** in mock mode the scripted model matches all 40 development labels on root cause, action and escalation. This is a plumbing check only (we wrote both). Held-out cases untouched.
+
+**Not done / open:** no live model call and no tuned prompt; not connected to Intake, an orchestrator, `run_eval.py` or any screen; the Evidence module of ADR 0009 (only proposed) does not exist, so the record checks sit in `build_facts` for now; unauthorised-transaction cases get no rule result (the Claim lacks days-to-report). On the dev set the scripted Decision logic is plain code that reproduces every label, which bears on ADR 0009's open question whether Decision needs a model; a real model has not been compared. Team has not reviewed. Uncommitted.

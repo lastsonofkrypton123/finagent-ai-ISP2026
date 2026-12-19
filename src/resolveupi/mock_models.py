@@ -90,3 +90,60 @@ class ScriptedBaselineModel:
         else:
             cause, action = "failed_and_reversed_late", "recommend_delay_compensation"
         return _final(cause, action, False, evidence, rule["rule_id"], rule["amount_inr"])
+
+
+class ScriptedDecisionModel:
+    """Stand-in for the Decision Agent's model. Reads only the facts the agent shows it.
+    Plumbing check only: results are marked is_mock and must stay out of evaluation."""
+    is_mock = True
+
+    def __init__(self):
+        self.calls = 0
+
+    def complete(self, system: str, user: str, max_tokens: int = 1024) -> str:
+        self.calls += 1
+        facts = json.loads(user.split("\n", 1)[1].split("\n\nYour previous answer")[0])
+        ids, checks, rule = facts["allowed_evidence_ids"], facts["checks"], facts["rule_result"]
+        look = {s: v["record"] for s, v in facts["lookups"].items()}
+
+        def out(cause, action, escalate, why, rule_id=None, comp=None):
+            return json.dumps({"root_cause": cause, "expected_action": action, "escalate": escalate,
+                               "rule_id": rule_id, "compensation_inr": comp, "evidence_ids": ids,
+                               "reasoning": why})
+
+        for system, tag in (("core_banking", "core"), ("upi_switch", "switch"), ("npci_status", "npci")):
+            if look[system] is None:
+                return out(f"undetermined_missing_{tag}_record", "escalate_missing_evidence", True,
+                           f"The {system} record is missing, so the cause cannot be established.")
+        if checks["amount_conflict"]:
+            return out("conflicting_records_amount", "escalate_conflicting_records", True,
+                       "Core banking and the UPI switch show different amounts.")
+        if checks["status_conflict"]:
+            return out("conflicting_records_status", "escalate_conflicting_records", True,
+                       "The UPI switch and NPCI show different statuses.")
+        cbs, sw = look["core_banking"], look["upi_switch"]
+        if sw["status"] == "SUCCESS":
+            if facts["claimed_category"] == "wrongly_debited":
+                return out("customer_disputes_authorisation", "escalate_unauthorised_claim", True,
+                           "The payment succeeded but the customer says they did not make it.")
+            return out("transaction_successful", "explain_to_customer_no_refund", False,
+                       "All three records show the payment succeeded.", comp=0)
+        if sw["status"] == "PENDING":
+            days = (date.fromisoformat(facts["received_at"][:10]) - date.fromisoformat(cbs["debit_timestamp"][:10])).days
+            if days > 1:
+                return out("pending_beyond_deadline", "escalate_status_unresolved", True,
+                           "The transaction is still pending past the allowed time.")
+            return out("transaction_pending", "wait_and_inform_customer", False,
+                       "The transaction is pending within the allowed time.",
+                       rule and rule["rule_id"], rule and rule["amount_inr"])
+        if rule is None:
+            return out("failed_and_not_reversed_category_ambiguous", "escalate_ambiguous_category", True,
+                       "The payment failed but the payment type is unclear, so no rule was applied.")
+        if cbs["reversal_status"] != "REVERSED":
+            cause, action = "failed_and_not_reversed", "recommend_reversal_and_delay_compensation"
+        elif rule["delay_days"] == 0:
+            cause, action = "failed_and_auto_reversed_on_time", "inform_customer_already_reversed"
+        else:
+            cause, action = "failed_and_reversed_late", "recommend_delay_compensation"
+        return out(cause, action, False, "The payment failed; the reversal status and rule result follow.",
+                   rule["rule_id"], rule["amount_inr"])
