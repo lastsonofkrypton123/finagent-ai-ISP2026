@@ -118,6 +118,41 @@ def _parse(text: str) -> Optional[dict]:
     return None
 
 
+def _root_cause_problems(cause, facts: dict) -> list:
+    """Does the stated root cause match what the records and the rule result actually show?
+    A model can write a fluent explanation of something the records do not say (for example
+    "reversed late" when the core record shows no reversal); this is the check against that."""
+    checks, rule = facts["checks"], facts["rule_result"]
+    look = {s: facts["lookups"][s]["record"] for s in SYSTEMS}
+    if cause.startswith("undetermined_missing_"):
+        system = {"core": "core_banking", "switch": "upi_switch", "npci": "npci_status"}[cause.split("_")[2]]
+        return [] if system in checks["missing_systems"] else [f"root_cause {cause} but the {system} record is present"]
+    if cause == "conflicting_records_amount":
+        return [] if checks["amount_conflict"] else ["root_cause says the amounts conflict but they do not"]
+    if cause == "conflicting_records_status":
+        return [] if checks["status_conflict"] else ["root_cause says the statuses conflict but they do not"]
+    if not checks["all_records_present_and_consistent"]:
+        return [f"root_cause {cause} needs complete, consistent records, but a record is missing or they conflict"]
+    cbs, sw = look["core_banking"], look["upi_switch"]
+    status, reversed_ = sw.get("status"), cbs.get("reversal_status") == "REVERSED"
+    wanted = {"transaction_successful": "SUCCESS", "customer_disputes_authorisation": "SUCCESS",
+              "transaction_pending": "PENDING", "pending_beyond_deadline": "PENDING",
+              "failed_and_auto_reversed_on_time": "FAILURE", "failed_and_reversed_late": "FAILURE",
+              "failed_and_not_reversed": "FAILURE", "failed_and_not_reversed_category_ambiguous": "FAILURE"}
+    out = []
+    if status != wanted.get(cause):
+        out.append(f"root_cause {cause} needs switch status {wanted.get(cause)}, but the record says {status}")
+    if cause in ("failed_and_auto_reversed_on_time", "failed_and_reversed_late") and not reversed_:
+        out.append(f"root_cause {cause} says the money was reversed, but the core banking record shows reversal_status {cbs.get('reversal_status')}")
+    if cause in ("failed_and_not_reversed", "failed_and_not_reversed_category_ambiguous") and reversed_:
+        out.append(f"root_cause {cause} says no reversal, but the core banking record shows it was reversed")
+    if cause in ("failed_and_auto_reversed_on_time", "failed_and_reversed_late") and rule and rule.get("status") == CALCULATED:
+        late = rule["delay_days"] > 0
+        if late != (cause == "failed_and_reversed_late"):
+            out.append(f"root_cause {cause} disagrees with the rule result ({rule['delay_days']} days of delay)")
+    return out
+
+
 def problems_with(answer, facts: dict) -> list:
     """Every way the model's answer breaks the rules. Empty means it may be shown to the officer."""
     if not isinstance(answer, dict):
@@ -130,7 +165,9 @@ def problems_with(answer, facts: dict) -> list:
         out.append(f"expected_action {action!r} is not in the vocabulary")
     if not isinstance(escalate, bool):
         out.append("escalate must be true or false")
-    elif action in ACTIONS and escalate != action.startswith("escalate"):
+    if cause in ROOT_CAUSES:
+        out += _root_cause_problems(cause, facts)
+    if isinstance(escalate, bool) and action in ACTIONS and escalate != action.startswith("escalate"):
         out.append("escalate must be true exactly when expected_action starts with 'escalate'")
     reasoning = answer.get("reasoning")
     if not isinstance(reasoning, str) or not reasoning.strip():

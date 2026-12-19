@@ -117,6 +117,61 @@ class ValidationTests(unittest.TestCase):
         self.assertTrue(any("must escalate" in p for p in problems_with(bold, facts)))
 
 
+class RootCauseCheckTests(unittest.TestCase):
+    def _answer(self, facts, cause, action, escalate=False):
+        rule = facts["rule_result"]
+        return {"root_cause": cause, "expected_action": action, "escalate": escalate,
+                "rule_id": rule and rule["rule_id"], "compensation_inr": rule and rule["amount_inr"],
+                "evidence_ids": facts["allowed_evidence_ids"], "reasoning": "x"}
+
+    def _label(self, cause):
+        return next(l for l in LABELS if l["root_cause"] == cause)
+
+    def test_claiming_a_reversal_the_core_record_does_not_show_is_rejected(self):
+        # The live-run failure: "reversed late" when reversal_status is NONE (DEV-016 style)
+        facts = _facts(self._label("failed_and_not_reversed")["case_id"])
+        bad = self._answer(facts, "failed_and_reversed_late", "recommend_delay_compensation")
+        self.assertTrue(any("shows reversal_status NONE" in p for p in problems_with(bad, facts)))
+        good = self._answer(facts, "failed_and_not_reversed", "recommend_reversal_and_delay_compensation")
+        self.assertEqual(problems_with(good, facts), [])
+
+    def test_denying_a_reversal_that_happened_is_rejected(self):
+        facts = _facts(self._label("failed_and_reversed_late")["case_id"])
+        bad = self._answer(facts, "failed_and_not_reversed", "recommend_reversal_and_delay_compensation")
+        self.assertTrue(any("was reversed" in p for p in problems_with(bad, facts)))
+
+    def test_on_time_versus_late_must_match_the_rule_delay(self):
+        facts = _facts(self._label("failed_and_reversed_late")["case_id"])
+        bad = self._answer(facts, "failed_and_auto_reversed_on_time", "inform_customer_already_reversed")
+        self.assertTrue(any("days of delay" in p for p in problems_with(bad, facts)))
+
+    def test_status_must_match_the_switch_record(self):
+        pending = self._label("transaction_pending")["case_id"]
+        facts = _facts(pending)
+        bad = self._answer(facts, "failed_and_not_reversed", "recommend_reversal_and_delay_compensation")
+        self.assertTrue(any("needs switch status FAILURE" in p for p in problems_with(bad, facts)))
+        ok = self._answer(facts, "transaction_pending", "wait_and_inform_customer")
+        self.assertEqual(problems_with(ok, facts), [])
+
+    def test_missing_and_conflict_causes_must_be_real(self):
+        ok_facts = _facts(self._label("transaction_successful")["case_id"])
+        for cause, action in (("undetermined_missing_npci_record", "escalate_missing_evidence"),
+                              ("conflicting_records_amount", "escalate_conflicting_records"),
+                              ("conflicting_records_status", "escalate_conflicting_records")):
+            bad = self._answer(ok_facts, cause, action, True)
+            bad["compensation_inr"] = None
+            self.assertTrue(problems_with(bad, ok_facts), cause)
+        missing = _facts("DEV-001")  # switch record missing, so claiming the NPCI one is missing is wrong
+        wrong = self._answer(missing, "undetermined_missing_npci_record", "escalate_missing_evidence", True)
+        self.assertTrue(any("npci_status record is present" in p for p in problems_with(wrong, missing)))
+
+    def test_correct_answers_pass_on_every_dev_case(self):
+        for label in LABELS:
+            facts = _facts(label["case_id"])
+            rec = json.loads(ScriptedDecisionModel().complete("", "x\n" + json.dumps(facts)))
+            self.assertEqual(problems_with(rec, facts), [], label["case_id"])
+
+
 class DecideTests(unittest.TestCase):
     def test_mock_model_matches_the_answer_key_on_all_dev_cases(self):
         # Plumbing check only: we wrote both the scripted model and the labels, and the held-out set is untouched.

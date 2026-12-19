@@ -460,3 +460,11 @@
 **Findings:** the model sometimes states a reversal the core record does not show (answers pass because code does not check root cause against the records); pending cases are often called failed-not-reversed; two unauthorised-claim cases were called successful.
 
 **Caveats:** single run, so noise unknown; stand-in Claim instead of Intake; a different model from the Claude Haiku planned in ADR 0003; the baseline has not been run live, so there is no comparison. Uncommitted.
+
+## Decision root-cause check (19 December 2026)
+
+**Built (at the user's request):**
+- `_root_cause_problems` in `src/resolveupi/agents/decision.py`: an answer's root cause must agree with the records and rule result in the facts (see the handover for the rules). Failures use the existing retry, then human review. 6 new tests in `tests/test_decision.py`; suite: 180 tests pass; correct scripted answers still pass on all 40 dev cases.
+- Replayed the 40 recorded live answers (from the earlier sarvam-105b run) through it offline: 9 of the 13 wrong answers would be rejected, 0 of the 27 correct ones.
+
+**Not done:** no new live run, so the effect on accuracy after the retry is unknown. Unauthorised-claim and wrong-action misses are not covered by this check. Uncommitted.
