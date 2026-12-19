@@ -515,3 +515,9 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 
 **Not done / open:** the real Intake prompt is on an unmerged branch, so the model call is a parameter and there has been no live run of the chain; Decision has not been run live with Intake's categories; no Communication step; not in `run_eval.py`; team has not reviewed.
 
+## Intake prompt ported (19 December 2026)
+
+**Done (at the user's request):** copied `agents/intake_model.py` from `origin/claude/sweet-thompson-avbxuz` unchanged, applied that branch's `SarvamHTTP` addition to `llm.py` (clean apply), and ported its adapter and client tests as `tests/test_intake_model.py`. Suite: 207 tests pass. The web endpoint, `site/` and web tests were not ported.
+
+**Live check:** Intake only, first 8 dev complaints, `sarvam-105b`: all parsed and passed the quote checks first time, fields looked right, but 3 of 8 were sent to human review because the model flagged ordinary complaints as instruction attempts (unstable between runs). Prompt unchanged; fix and a wider re-test pending. One small run, not an evaluation.
+
