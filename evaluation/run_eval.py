@@ -22,7 +22,8 @@ from evaluation.metrics import evaluate, load_labels, prediction_from_result  # 
 from resolveupi.baseline import Baseline  # noqa: E402
 from resolveupi.config import load_config  # noqa: E402
 from resolveupi.llm import ClaudeLLM  # noqa: E402
-from resolveupi.mock_models import ScriptedBaselineModel  # noqa: E402
+from resolveupi.mock_models import ScriptedBaselineModel, ScriptedDecisionModel  # noqa: E402
+from resolveupi.pipeline import STAND_IN_NOTE, DecisionPipeline  # noqa: E402
 
 CASE_SETS = {"dev": "complaints_dev.json", "eval": "complaints_eval.json"}
 RESULTS_DIR = ROOT / "results"
@@ -35,9 +36,17 @@ def make_baseline(config):
     return Baseline(llm)
 
 
-# The four-agent design registers here when it exists. Each factory returns an object with
+def make_decision_pipeline(config):
+    if not config.mock_llm and not config.api_key:
+        raise SystemExit("MOCK_LLM=0 but no ANTHROPIC_API_KEY is set (see .env.example)")
+    llm = ScriptedDecisionModel() if config.mock_llm else ClaudeLLM(config.api_key, config.model)
+    return DecisionPipeline(llm)
+
+
+# The full multi-agent design registers here when it exists. Each factory returns an object with
 # run(complaint_text, metadata) -> result that has the BaselineResult attributes used below.
-ARCHITECTURES = {"baseline": make_baseline}
+ARCHITECTURES = {"baseline": make_baseline, "decision_pipeline": make_decision_pipeline}
+NOTES = {"decision_pipeline": STAND_IN_NOTE + " Not the full multi-agent design."}
 
 
 def cost_usd(tokens, price_in, price_out):
@@ -91,7 +100,7 @@ def run(case_set, architecture, config, out_dir=RESULTS_DIR, final=False, allow_
                  "allow_mock": allow_mock, "limited_to": limit, "started_at": started.isoformat(timespec="seconds"),
                  "prices_usd_per_million_tokens": {"input": price_in, "output": price_out},
                  "note": ("Mock run: predictions are excluded from the metrics unless allow_mock is set, and are never a result."
-                          if config.mock_llm else "Live run.")},
+                          if config.mock_llm else "Live run.") + (" " + NOTES[architecture] if architecture in NOTES else "")},
         "metrics": metrics, "cases": records,
     }
     out_dir = Path(out_dir)

@@ -46,6 +46,30 @@ class Runs(unittest.TestCase):
         self.assertGreaterEqual(len(case["steps"]), 3)
 
 
+class DecisionPipelineRuns(unittest.TestCase):
+    def test_dev_run_plumbing_score_and_note(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, report = RE.run("dev", "decision_pipeline", MOCK, Path(tmp), allow_mock=True)
+        self.assertEqual(report["metrics"]["strict_accuracy"], {"count": 40, "of": 40, "rate": 1.0})  # plumbing only
+        self.assertIn("stand-in", report["meta"]["note"])
+        self.assertEqual(report["meta"]["architecture"], "decision_pipeline")
+
+    def test_mock_is_excluded_by_default_and_held_out_guard_applies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, report = RE.run("dev", "decision_pipeline", MOCK, Path(tmp), limit=3)
+            self.assertEqual(report["metrics"]["cases_scored"], 0)
+            with self.assertRaises(SystemExit):
+                RE.run("eval", "decision_pipeline", MOCK, Path(tmp))
+
+    def test_no_reference_goes_to_human_review_and_live_needs_key(self):
+        from resolveupi.pipeline import DecisionPipeline
+        r = DecisionPipeline(RE.ScriptedDecisionModel()).run(
+            "my money is gone", {"complaint_id": "C-X", "received_at": "2026-11-20T10:00:00+05:30", "language_hint": "en"})
+        self.assertEqual(r.status, "human_review")
+        with self.assertRaises(SystemExit):
+            RE.make_decision_pipeline(Config(mock_llm=False, api_key=None))
+
+
 class HeldOutGuard(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

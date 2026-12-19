@@ -432,6 +432,51 @@
 
 **Honesty notes:** only facts from the repo are shown (3 mock systems, 60 synthetic cases, agent moves no money, human decides, synthetic data, prototype in development). No prices, performance numbers, competitor claims or regulation-currency claims. The Evidence step is described as lookups; ADR 0009 (Evidence as code) is still only proposed, so the page does not give an agent count. The user will send further changes. Uncommitted.
 
+## Decision Agent (19 December 2026)
+
+**Built (at the user's request):**
+- `src/resolveupi/agents/decision.py`: `decide(llm, txn_ref, received_at, claimed_category, lookups)` returns a `DecisionResult` (recommendation or human review, the exact facts shown to the model, attempts, tokens, `is_mock`). No tools. It never sees the complaint text. `build_facts` works out in code which records are missing or conflict and runs the rule engine; the model only picks a root cause and action from the fixed vocabulary and explains in two or three sentences. `problems_with` rejects an answer that is outside the vocabulary, cites evidence not in the facts, differs from the rule result on rule or amount, has `escalate` inconsistent with the action, or does not escalate when a record is missing or conflicting. One retry with the reason, then human review. A model error also goes to human review.
+- `ScriptedDecisionModel` in `mock_models.py` (reads only the facts) and `tests/test_decision.py` (13 tests). Suite: 171 tests pass.
+
+**Checked:** in mock mode the scripted model matches all 40 development labels on root cause, action and escalation. This is a plumbing check only (we wrote both). Held-out cases untouched.
+
+**Not done / open:** no live model call and no tuned prompt; not connected to Intake, an orchestrator, `run_eval.py` or any screen; the Evidence module of ADR 0009 (only proposed) does not exist, so the record checks sit in `build_facts` for now; unauthorised-transaction cases get no rule result (the Claim lacks days-to-report). On the dev set the scripted Decision logic is plain code that reproduces every label, which bears on ADR 0009's open question whether Decision needs a model; a real model has not been compared. Team has not reviewed. Uncommitted.
+
+## Decision wired into run_eval.py (19 December 2026)
+
+**Built (at the user's request):**
+- `src/resolveupi/pipeline.py`: `DecisionPipeline.run(text, metadata)` for the evaluation runner: code stand-in Claim (not Intake), the three lookups, then the Decision Agent. No labels read; no Communication step. `evaluation/run_eval.py` registers it as `decision_pipeline` with a note in the results file; live mode needs an API key like the baseline. 3 new tests in `tests/test_run_eval.py`; suite: 174 tests pass.
+- Mock run with `--allow-mock`: 40/40 strict on dev, a plumbing check only. Held-out set not run.
+
+**Open:** a live run is untried. The stand-in Claim makes the comparison with the baseline uneven (the baseline reads the complaint itself), so any live score is not yet a fair architecture comparison. Uncommitted.
+
+## Decision live run (19 December 2026)
+
+**Done (at the user's request):**
+- Ran the `decision_pipeline` on the 40 dev cases with the live model `sarvam-105b` (the session has no Anthropic key; Sarvam was called over HTTP from a scratch client, no package installed, no secret read or stored). Held-out set not run.
+- Run 1 (`max_tokens` 2048): 9/40 strict; 31 cases went to human review because replies were cut off before the JSON. That was our setting, not the model's decision. Changed to `MAX_OUTPUT_TOKENS = 6000` in `agents/decision.py`; 174 tests pass.
+- Run 2: 27/40 strict (67.5%); no fallbacks; conflicting and incomplete cases 14/14, ambiguous 2/6, straightforward 11/20; 4 missed and 2 unnecessary escalations; 56.8k input and 165k output tokens, about 10.8 s a case. No prices known, so no cost figure.
+
+**Findings:** the model sometimes states a reversal the core record does not show (answers pass because code does not check root cause against the records); pending cases are often called failed-not-reversed; two unauthorised-claim cases were called successful.
+
+**Caveats:** single run, so noise unknown; stand-in Claim instead of Intake; a different model from the Claude Haiku planned in ADR 0003; the baseline has not been run live, so there is no comparison. Uncommitted.
+
+## Decision root-cause check (19 December 2026)
+
+**Built (at the user's request):**
+- `_root_cause_problems` in `src/resolveupi/agents/decision.py`: an answer's root cause must agree with the records and rule result in the facts (see the handover for the rules). Failures use the existing retry, then human review. 6 new tests in `tests/test_decision.py`; suite: 180 tests pass; correct scripted answers still pass on all 40 dev cases.
+- Replayed the 40 recorded live answers (from the earlier sarvam-105b run) through it offline: 9 of the 13 wrong answers would be rejected, 0 of the 27 correct ones.
+
+**Not done:** no new live run, so the effect on accuracy after the retry is unknown. Unauthorised-claim and wrong-action misses are not covered by this check. Uncommitted.
+
+## Decision live re-run with the root-cause check (19 December 2026)
+
+**Done (at the user's request):** re-ran the `decision_pipeline` live on the 40 dev cases (`sarvam-105b`, stand-in Claim; held-out untouched). Result: 31/40 strict (77.5%), previously 27/40; root cause 36/40, action 31/40, escalate 31/40; 1 case fell back to human review after two rejections; 7 needed a retry; 4 missed and 5 unnecessary escalations; 13.4 s and about 4,100 tokens a case; no prices, so no cost.
+
+**Findings:** the check fixed the invented reversals and pending-called-failed errors. New or remaining misses: unauthorised claims called successful (DEV-004, 037); `pending_beyond_deadline` answered with compensation instead of escalation (DEV-006, 031; no check ties the action to the root cause); successful payments escalated as ambiguous (DEV-011, 021, 035).
+
+**Caveat:** a single run; DEV-009 changed between runs with the same code, so some of the improvement may be noise. Not compared with the baseline. Uncommitted.
+
 ## Architecture and documentation sync for ADR 0009 (19 December 2026)
 
 Earlier entries are unchanged; they describe what was true on their dates, including "four agents", "proposed" and `docs/adr/` paths.
