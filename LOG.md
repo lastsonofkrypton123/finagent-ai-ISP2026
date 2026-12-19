@@ -488,3 +488,12 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 - **Not done:** no code or agent logic changed; no branch merged or deleted; nothing deployed.
 
 **Open (pending updates):** wireframes 03 to 05 (HTML and PNG) still say "proposed ADR 0009"; the deck still shows four agents; the FastMCP dependency needs a decision against ADR 0002.
+
+## Evidence module (19 December 2026)
+
+**Built (at the user's request):**
+- `src/resolveupi/evidence.py`: deterministic Evidence module per ADR 0009. `gather_evidence` runs the three read-only lookups; `build_evidence` turns them into an `Evidence` with present and unavailable systems (lookup status kept, so missing and simulated failure stay distinct), `amount_conflict`, `status_conflict`, evidence IDs of found records only, and fixed-template summary lines. No model, no interpretation, nothing resolved or filled in.
+- `tests/test_evidence.py` (11 tests). Suite: 191 tests pass. Checked on the 40 dev mock records against the answer key: missing and conflict scenarios are flagged correctly and clean cases have no flags. The key is read by the test only.
+
+**Not done / open:** `decision.build_facts` still duplicates the missing/conflict checks (not switched to Evidence); no orchestrator, screen or evaluation uses the module; the team has not reviewed it and ADR 0009 is still pending Aryan's and Ahmad's confirmation. Uncommitted.
+
