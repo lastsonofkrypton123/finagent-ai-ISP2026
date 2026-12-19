@@ -106,7 +106,7 @@ class OtherRules(unittest.TestCase):
 
 class Isolation(unittest.TestCase):
     def test_engine_does_not_read_truth_or_mock_data(self):
-        src = open(R.__file__).read()
+        src = open(R.__file__, encoding="utf-8").read()
         for word in ("eval_truth", "data/mock", "lookup"):
             self.assertNotIn(word, src.replace("lookups", ""))
 

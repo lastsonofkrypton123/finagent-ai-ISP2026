@@ -23,7 +23,7 @@ class Runs(unittest.TestCase):
     def test_dev_mock_run_writes_a_file_and_excludes_mock_from_metrics(self):
         path, report = RE.run("dev", "baseline", MOCK, self.out)
         self.assertTrue(path.exists())
-        self.assertEqual(json.loads(path.read_text())["meta"]["case_set"], "dev")
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["meta"]["case_set"], "dev")
         m = report["metrics"]
         self.assertEqual((m["cases_scored"], len(m["cases_excluded_as_mock"])), (0, 40))
         self.assertIsNone(m["strict_accuracy"]["rate"])
@@ -84,7 +84,7 @@ class Isolation(unittest.TestCase):
                 seen.append((text, meta))
                 return Baseline(RE.ScriptedBaselineModel()).run(text, meta)
 
-        RE.run_cases(Spy(), json.loads((RE.ROOT / "data/cases/complaints_dev.json").read_text())["complaints"][:3])
+        RE.run_cases(Spy(), json.loads((RE.ROOT / "data/cases/complaints_dev.json").read_text(encoding="utf-8"))["complaints"][:3])
         for text, meta in seen:
             self.assertEqual(set(meta), {"complaint_id", "received_at", "language_hint"})
             self.assertNotIn("root_cause", text)

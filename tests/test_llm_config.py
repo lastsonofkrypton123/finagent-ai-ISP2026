@@ -23,7 +23,7 @@ class ConfigTests(unittest.TestCase):
     def test_environment_overrides_env_file(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / ".env"
-            p.write_text("CLAUDE_MODEL=file-model\nMOCK_LLM=1\n")
+            p.write_text("CLAUDE_MODEL=file-model\nMOCK_LLM=1\n", encoding="utf-8")
             cfg = load_config(env_path=p, environ={"CLAUDE_MODEL": "env-model", "MOCK_LLM": "0"})
         self.assertEqual(cfg.model, "env-model")
         self.assertFalse(cfg.mock_llm)

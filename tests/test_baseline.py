@@ -107,7 +107,7 @@ class Plumbing(unittest.TestCase):
 
     def test_vocab_covers_every_label_value(self):
         for s in ("dev", "eval"):
-            for l in json.loads((ROOT / f"eval_truth/labels_{s}.json").read_text())["labels"]:
+            for l in json.loads((ROOT / f"eval_truth/labels_{s}.json").read_text(encoding="utf-8"))["labels"]:
                 self.assertIn(l["root_cause"], ROOT_CAUSES)
                 self.assertIn(l["expected_action"], ACTIONS)
 
@@ -117,7 +117,7 @@ class Plumbing(unittest.TestCase):
             for verb in ("reverse", "refund", "transfer", "send", "update", "write", "delete"):
                 self.assertNotIn(verb, name)
         for mod in (B, __import__("resolveupi.mock_models", fromlist=["x"])):
-            self.assertNotIn("eval_truth", Path(mod.__file__).read_text())
+            self.assertNotIn("eval_truth", Path(mod.__file__).read_text(encoding="utf-8"))
 
 
 class EndToEndInMockMode(unittest.TestCase):
@@ -125,8 +125,8 @@ class EndToEndInMockMode(unittest.TestCase):
     loop, tools and checks work together, not that a real model is accurate."""
 
     def test_every_development_case_runs_and_is_marked_mock(self):
-        complaints = json.loads((ROOT / "data/cases/complaints_dev.json").read_text())["complaints"]
-        labels = json.loads((ROOT / "eval_truth/labels_dev.json").read_text())["labels"]
+        complaints = json.loads((ROOT / "data/cases/complaints_dev.json").read_text(encoding="utf-8"))["complaints"]
+        labels = json.loads((ROOT / "eval_truth/labels_dev.json").read_text(encoding="utf-8"))["labels"]
         baseline = Baseline(ScriptedBaselineModel())
         self.assertEqual(len(complaints), 40)
         for c, l in zip(complaints, labels):
