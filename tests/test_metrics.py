@@ -123,7 +123,7 @@ class Aggregate(unittest.TestCase):
 class WithRealData(unittest.TestCase):
     def test_labels_load_and_mock_baseline_plumbing_scores_perfectly_when_mock_allowed(self):
         labels = load_labels(ROOT / "eval_truth/labels_dev.json")
-        complaints = json.loads((ROOT / "data/cases/complaints_dev.json").read_text())["complaints"]
+        complaints = json.loads((ROOT / "data/cases/complaints_dev.json").read_text(encoding="utf-8"))["complaints"]
         b = Baseline(ScriptedBaselineModel())
         preds = {}
         for c, l in zip(complaints, labels.values()):

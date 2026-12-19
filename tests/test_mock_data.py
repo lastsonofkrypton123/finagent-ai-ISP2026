@@ -6,7 +6,7 @@ REFS = ({f"TXN2026DEV{n:04d}" for n in range(1, 41)}
         | {f"TXN2026EVL{n:04d}" for n in range(1, 21)})
 
 def load(name):
-    return json.loads((D / f"{name}.json").read_text())["records"]
+    return json.loads((D / f"{name}.json").read_text(encoding="utf-8"))["records"]
 
 class MockData(unittest.TestCase):
     def test_every_dev_ref_in_at_least_one_system(self):

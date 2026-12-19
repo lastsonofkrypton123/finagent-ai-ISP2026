@@ -11,7 +11,7 @@ FIXED = lambda: "2026-12-16T10:00:00+05:30"
 
 def find_ref(system, wanted_missing_from=None):
     """A dev ref present in `system` (or absent from it when wanted_missing_from is set)."""
-    data = {s: {r["txn_ref"] for r in json.loads((L.DATA_DIR / f"{s}.json").read_text())["records"]}
+    data = {s: {r["txn_ref"] for r in json.loads((L.DATA_DIR / f"{s}.json").read_text(encoding="utf-8"))["records"]}
             for s in L.SYSTEMS}
     for n in range(1, 41):
         ref = f"TXN2026DEV{n:04d}"
@@ -85,14 +85,14 @@ class ReadOnlyAndUnreconciled(unittest.TestCase):
         self.assertGreater(conflicts, 0)
 
     def test_module_does_not_read_ground_truth(self):
-        src = (Path(L.__file__)).read_text()
+        src = (Path(L.__file__)).read_text(encoding="utf-8")
         self.assertNotIn("eval_truth", src)
 
     def test_works_on_another_data_dir(self):
         with tempfile.TemporaryDirectory() as d:
             for s in L.SYSTEMS:
                 recs = [{"txn_ref": "TXN2026DEV0001", "evidence_id": "EV-X", "source_id": "S"}]
-                (Path(d) / f"{s}.json").write_text(json.dumps({"records": recs}))
+                (Path(d) / f"{s}.json").write_text(json.dumps({"records": recs}), encoding="utf-8")
             r = MockBanking(Path(d)).lookup("core_banking", "TXN2026DEV0001")
         self.assertEqual(r.evidence_id, "EV-X")
 
