@@ -509,3 +509,9 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 
 **Caveat:** the facts given to the model are identical to before (checked on all 60 cases), so the drop is not attributed to the Evidence change. It is probably run-to-run noise plus a network error and malformed replies, but one run each cannot show that. Not compared with the baseline. Raw results not in the repo.
 
+## Orchestrator (19 December 2026)
+
+**Built (at the user's request):** `src/resolveupi/orchestrator.py`: Intake, then Evidence (`gather_evidence` on the reference Intake extracted), then Decision. Human review, with the stage named, when Intake fails or routes to a human, when the reference is badly formed (no lookups), or when Decision fails its checks; missing or conflicting records pass through to Decision, which must escalate. `tests/test_orchestrator.py` (9 tests); suite: 200 tests pass. All 40 dev complaints run through scripted stand-ins for both models match the key (plumbing only).
+
+**Not done / open:** the real Intake prompt is on an unmerged branch, so the model call is a parameter and there has been no live run of the chain; Decision has not been run live with Intake's categories; no Communication step; not in `run_eval.py`; team has not reviewed.
+
