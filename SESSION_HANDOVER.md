@@ -66,7 +66,7 @@ Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `L
 ## Pending
 - Follow the integration plan above. Aryan to review the scenario mix in `data/mock/` and the answer key (pull request 26 was merged long ago; remaining issues per the GitHub milestones).
 - **Pending updates for ADR 0009:** wireframes 03 to 05 (HTML and PNG re-take; they still say "proposed ADR 0009") and the presentation deck (four-agent slide, Evidence Agent). Not done.
-- Aryan and Ahmad to confirm or reject ADR 0009. If rejected, revert the 19 Dec documentation sync and the 18 Dec edits.
+- Aryan and Ahmad to confirm or reject ADR 0009. If rejected, reconsider only the architecture-specific decisions and wording (three agents, Evidence as code, the ADR 0009 labels and notes); keep the unrelated documentation corrections (repository URL, folder paths, status tables, implementation status, Windows fix).
 - **400-word independent reflection** (written by the team without AI; confirm required format and deadline: course rule is before 9:30 AM next class day).
 - Submit Session 02 on Google Classroom, create and push tag `session-02` (does not exist yet; the user must ask for it).
 - **Manual source verification:** started, incomplete. Re-read the saved workbook before reporting counts. Start with scanned NPCI circulars (IDs 51, 52, 26, 17, 54, 9, 18, 28, 16) and RBI AI guidance (ID 11); check currency of RBI/2019-20/67.
