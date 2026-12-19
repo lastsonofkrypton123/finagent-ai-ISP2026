@@ -503,3 +503,9 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 
 **Not done:** no live re-run (not needed for a no-op refactor, but not done); no orchestrator yet. Uncommitted.
 
+## Decision live re-run after the Evidence switch (19 December 2026)
+
+**Done (at the user's request):** ran `decision_pipeline` live on the 40 dev cases (`sarvam-105b`, stand-in Claim; held-out untouched) through a scratch runner outside the repo that swapped in an HTTP Sarvam client (no key stored; the environment proxy supplies it). Result: 26/40 strict (65.0%), previously 31/40; root cause 30/40, action 26/40, escalate 28/40; 6 human-review fallbacks (1 network error, 2 non-JSON replies, 3 rejected twice by the root-cause check); 3 missed and 9 unnecessary escalations; 15.2 s a case; about 59.7k input and 175.8k output tokens; no cost (no prices).
+
+**Caveat:** the facts given to the model are identical to before (checked on all 60 cases), so the drop is not attributed to the Evidence change. It is probably run-to-run noise plus a network error and malformed replies, but one run each cannot show that. Not compared with the baseline. Raw results not in the repo.
+
