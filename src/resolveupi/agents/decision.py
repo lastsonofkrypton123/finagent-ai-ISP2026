@@ -13,6 +13,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Optional
 
+from ..evidence import build_evidence
 from ..llm import LLMError
 from ..lookup import SUCCESS, SYSTEMS
 from ..rules import CALCULATED, RuleEngine
@@ -60,27 +61,23 @@ def build_facts(txn_ref: str, received_at: str, claimed_category: Optional[str],
     """Everything the model is allowed to know, worked out in code. `lookups` maps each system
     name to a LookupResult (for example MockBanking.all_systems)."""
     engine = engine or RuleEngine()
+    evidence = build_evidence(txn_ref, lookups)  # deterministic record checks live in evidence.py (ADR 0009)
     records = {s: _record(lookups[s]) for s in SYSTEMS}
-    missing = [s for s in SYSTEMS if records[s] is None]
-    checks = {"missing_systems": missing, "amount_conflict": False, "status_conflict": False}
+    checks = {"missing_systems": [s for s in SYSTEMS if s in evidence.unavailable],
+              "amount_conflict": evidence.amount_conflict, "status_conflict": evidence.status_conflict,
+              "all_records_present_and_consistent": evidence.complete_and_consistent}
     cbs, sw, npci = (records[s] for s in SYSTEMS)
-    if cbs and sw and cbs.get("debit_amount") != sw.get("amount"):
-        checks["amount_conflict"] = True
-    if sw and npci and sw.get("status") != npci.get("npci_status"):
-        checks["status_conflict"] = True
-    checks["all_records_present_and_consistent"] = not (missing or checks["amount_conflict"] or checks["status_conflict"])
 
     rule, rule_note = None, "not evaluated: records are missing or conflict"
     if checks["all_records_present_and_consistent"]:
         rule, rule_note = _rule_for(engine, cbs, sw, received_at)
-    evidence_ids = [records[s]["evidence_id"] for s in SYSTEMS if records[s] and records[s].get("evidence_id")]
     return {
         "txn_ref": txn_ref, "received_at": received_at, "claimed_category": claimed_category,
         "lookups": {s: {"status": lookups[s].status, "record": records[s], "message": lookups[s].message}
                     for s in SYSTEMS},
         "checks": checks,
         "rule_result": rule, "rule_note": rule_note,
-        "allowed_evidence_ids": evidence_ids,
+        "allowed_evidence_ids": list(evidence.evidence_ids),
     }
 
 

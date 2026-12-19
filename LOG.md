@@ -495,5 +495,11 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 - `src/resolveupi/evidence.py`: deterministic Evidence module per ADR 0009. `gather_evidence` runs the three read-only lookups; `build_evidence` turns them into an `Evidence` with present and unavailable systems (lookup status kept, so missing and simulated failure stay distinct), `amount_conflict`, `status_conflict`, evidence IDs of found records only, and fixed-template summary lines. No model, no interpretation, nothing resolved or filled in.
 - `tests/test_evidence.py` (11 tests). Suite: 191 tests pass. Checked on the 40 dev mock records against the answer key: missing and conflict scenarios are flagged correctly and clean cases have no flags. The key is read by the test only.
 
-**Not done / open:** `decision.build_facts` still duplicates the missing/conflict checks (not switched to Evidence); no orchestrator, screen or evaluation uses the module; the team has not reviewed it and ADR 0009 is still pending Aryan's and Ahmad's confirmation. Uncommitted.
+**Not done / open:** no orchestrator, screen or evaluation uses the module; the team has not reviewed it and ADR 0009 is still pending Aryan's and Ahmad's confirmation. Uncommitted.
+
+## Decision uses the Evidence module (19 December 2026)
+
+**Done (at the user's request):** `build_facts` in `src/resolveupi/agents/decision.py` now takes the missing-system list, amount and status conflict flags, consistency flag and allowed evidence IDs from `build_evidence`; the duplicate checks were removed. Output checked identical on all 60 mock references (hash before and after); 191 tests pass. Rule selection and the root-cause check are unchanged and stay in Decision.
+
+**Not done:** no live re-run (not needed for a no-op refactor, but not done); no orchestrator yet. Uncommitted.
 
