@@ -1,6 +1,6 @@
 # PROJECT_CONTEXT.md: ResolveUPI AI full project history
 
-Last updated: 12 December 2026. Labels used: **Completed**, **Pending**, **Provisional**, **Unverified**, **Assumption**. If something is not written here, it is not known; do not guess.
+Last updated: 19 December 2026 (sections 9, 11 and 14 refreshed; other sections are as of 12 December). Labels used: **Completed**, **Pending**, **Provisional**, **Unverified**, **Assumption**. If something is not written here, it is not known; do not guess.
 
 ## 1. Course and objective
 - Course: *Reimagining Finance with Agentic AI*, Ahmedabad University, ISP December 2026, taught by Prof. Arun Gupta. Pass / Not Pass; 100% attendance.
@@ -60,6 +60,7 @@ Rule-driven and auditable workflow, feasible prototype on synthetic data, human 
 - Finance area: Payments and Disputes. Synthetic data only. Human approval for every financial decision.
 - Development decisions (14 Dec 2026): architecture, stack, AI model, dataset, metrics, rules and mock systems are in `docs/decisions/0001` to `0007`; the plan is `docs/planning/IMPLEMENTATION_PLAN.md`.
 - Agent assists only; it does not reverse transactions, move money or message customers.
+- Architecture (19 Dec 2026): ADR 0009, adopted by Rudra following the TA's guidance (reported, not written down) and **pending confirmation by Aryan and Ahmad**: three AI agents (Intake, Decision, Communication); Evidence is a deterministic Python module. It partly supersedes ADR 0001's four agents. Build status: `SESSION_HANDOVER.md`.
 - Business hypotheses (**unvalidated, our assumptions**): pilot Rs 3 to 6 lakh; annual licence Rs 18 to 45 lakh for mid-sized institutions (co-operative banks, small finance banks, regional/smaller private banks; none interviewed).
 - Regulatory currency rules: see `docs/products/PROBLEM_BRIEF.md` section 2. In short: RBI/2019-20/67 (T+1/T+5, Rs 100 per day) is a 2019 circular, amendment **not checked**; 2017 liability framework being replaced from 1 Jan 2027; mule-account KYC directions final 27 Nov 2026 effective 1 Jul 2027 (earlier 1 Apr 2027 draft is superseded); NPCI circular details are secondary summaries only; RBI AI guidance (Dec 2026) is guidance, contents unread; RuPay 2012 regulations excluded.
 
@@ -71,15 +72,15 @@ Rule-driven and auditable workflow, feasible prototype on synthetic data, human 
 ## 11. Files and locations
 | Path | What |
 |---|---|
-| `C:\dev\finagent-ai` | Team repo (this folder) |
+| `C:\dev\finagent-ai-ISP2026` | Team repo (this folder). GitHub: `lastsonofkrypton123/finagent-ai-ISP2026`; the old `finagent-ai` URL redirects to it |
 | `C:\dev\source-verification\` | Verification work: `FINAL_VERIFIED_RESEARCH.md`, `RESOLVEUPI_EVIDENCE_SUMMARY.md`, `VERIFICATION_REPORT.md`, `SHORTLIST.md`, `verification_results.csv`, `claims_detail.csv`, `contradictions.csv`, `duplicates.csv`, `Manual_Verification_Checklist.xlsx`, `sources.json`, `cache/`, `cache_text/`, `live_text/`, `original_copy.xlsx` |
 | `docs/products/research/` (in repo) | Copies of the final research report and evidence summary (with corrected disclosure). The "two-member" wording in the report's recommendation section is left as originally written. |
 | `C:\dev\isp-2026-student` | Instructor course repo (read-only for us) |
-| `C:\dev\finagent-ai-ISP2026` | An earlier personal repo of Rudra (README and TODO commits); not the team repo |
+| `C:\dev\finagent-ai` | Older local folder name used in notes before 19 Dec 2026; the repository was renamed to `finagent-ai-ISP2026` |
 | `C:\dev\ResolveUPI AI.docx` | Original project overview Word document |
 | `C:\Users\RUDRA\Downloads\ISP_Session02_Source_Verification.xlsx` | Original research workbook |
 
-## 12. Git history (`finagent-ai`, branch `main`)
+## 12. Git history (`finagent-ai-ISP2026`, formerly `finagent-ai`; branch `main`; list as of 12 Dec 2026)
 `3b5c8c7` initial README; `3fb168c` Session 1 idea cards; `505abd6` Step 6 competitor research and provisional selection; `692b220` ResolveUPI README overview; `46dc407` Session 1 log (**tag `session-01`**); `0253ba4` to-do list; `74182f5` bold README labels; `eee2fe3` Session 02 problem brief, research and log; `48a747f` finalize three-member team. The memory/handover commit follows. No `session-02` tag exists yet.
 
 ## 13. Status of course deliverables (as stated by the user, 12 Dec 2026)
@@ -93,5 +94,5 @@ Group Formation Google Sheet: completed. PowerPoint presentation: completed. Git
 - Automated verification checks that a quote exists in the saved page, not that the quote is complete or current. TA has not confirmed it as acceptable.
 - Manual verification incomplete; workbook state must be re-read.
 - Role split is provisional; Ahmad's surname not recorded.
-- No code exists yet; no `.gitignore` or `.env` in the repo.
+- Code now exists (Intake and Communication agents, lookups, rule engine, baseline, evaluation; see `SESSION_HANDOVER.md`); `.gitignore` exists and `.env` stays local. Written 12 Dec 2026: "no code, no `.gitignore`".
 - Excel workbook was generated as raw XML and never opened in real Excel by the assistant.

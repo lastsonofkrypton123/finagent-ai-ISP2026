@@ -93,7 +93,7 @@ After confirming: a box saying the decision is recorded and that nothing was sen
 Side panel on the case views, one row per step in order, showing what went in, what came out, attempts and retries, and any refused tool request or failed check (counted as unauthorised attempts in ADR 0005). Purpose: audit, and showing at the Expo which steps ran (three LLM agents plus code modules, if ADR 0009 is accepted) while the officer works on one screen. Text only.
 
 ### S5. Evaluation dashboard (not drawn)
-Fed by `results/` files from `python -m evaluation.run_eval`. Side-by-side baseline and four-agent: strict case-level accuracy (primary), component accuracy, missed and unnecessary escalations, unauthorised attempts, time, cost (only where recorded). Must show the "mock runs excluded" note and must never show held-out results before the `--final` run. Not part of the officer's daily work, so it would be a separate page. A first version was drawn and deleted at the team's request; it was never committed.
+Fed by `results/` files from `python -m evaluation.run_eval`. Side-by-side baseline and multi-agent (three AI agents plus the Evidence module): strict case-level accuracy (primary), component accuracy, missed and unnecessary escalations, unauthorised attempts, time, cost (only where recorded). Must show the "mock runs excluded" note and must never show held-out results before the `--final` run. Not part of the officer's daily work, so it would be a separate page. A first version was drawn and deleted at the team's request; it was never committed.
 
 ## 4. Agent-to-region mapping
 
@@ -102,7 +102,7 @@ Fed by `results/` files from `python -m evaluation.run_eval`. Side-by-side basel
 | Complaint channel | R0 | No |
 | Orchestrator | Case status on the queue; steps in the agent trace | No |
 | Intake Agent | R1 | No |
-| Evidence module (code, proposed ADR 0009) | R2 | No |
+| Evidence module (code, ADR 0009 adopted by Rudra, pending teammates) | R2 | No |
 | Rule engine (code) | R3 | No |
 | Decision Agent | R4 | No |
 | Communication Agent | R5 | No |

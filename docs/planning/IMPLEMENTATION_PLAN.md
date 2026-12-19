@@ -22,7 +22,7 @@ Agent       module            Agent               Agent
             runs the three    + timeline +        reply and note
             lookups)          rule results)       only)
 
-Evidence as a code module is proposed in ADR 0009 and not yet agreed by the team.
+Evidence as a code module is ADR 0009, adopted by Rudra on 19 December 2026 and pending confirmation by Aryan and Ahmad.
    |            |                 |                    |
    |            v                 v                    |
    |     Lookup functions   Rule engine (code)        |
@@ -39,7 +39,7 @@ Evidence as a code module is proposed in ADR 0009 and not yet agreed by the team
                      The bank's own system acts (not us)
 ```
 
-- **Preferred design:** a multi-agent system (ADR 0001 said four agents; ADR 0009, proposed and not yet agreed, makes Evidence a code module, which leaves three LLM agents: Intake, Decision and Communication). Until the team agrees, ADR 0001 stands.
+- **Preferred design:** a multi-agent system (ADR 0001 said four agents; ADR 0009, adopted by Rudra and pending teammate confirmation, makes Evidence a code module, which leaves three LLM agents: Intake, Decision and Communication). ADR 0001 is partly superseded; its baseline and deterministic-code parts stand.
 - **Baseline and fallback:** one AI agent on the same data, lookups, rules and evaluation (ADR 0001, ADR 0005).
 - **Deterministic work is code, not AI:** retrieving records, joining on the transaction reference, applying rules, calculating deadlines and compensation, handoff checks, the audit log (ADR 0001, ADR 0006).
 - **AI model:** Claude API, Haiku first, model ID set in configuration, same model for both architectures (ADR 0003).
@@ -49,14 +49,14 @@ Evidence as a code module is proposed in ADR 0009 and not yet agreed by the team
 
 | ADR | Decision | Status |
 |---|---|---|
-| 0001 | Four agents as preferred design; single-agent baseline as comparison and fallback; deterministic work in code | Agreed |
+| 0001 | Four agents as preferred design; single-agent baseline as comparison and fallback; deterministic work in code | Agreed; the four-agent part is partly superseded by 0009 (pending teammate confirmation) |
 | 0002 | Python standard library only; plain HTML approval screen; no UI framework | Agreed |
 | 0003 | Claude API; Haiku first, configurable model ID; same model for both architectures; key only in a git-ignored `.env`; mock mode | Agreed (Console credits still needed, see blockers) |
 | 0004 | 60 labelled synthetic cases: 30 straightforward, 10 incomplete, 10 conflicting, 10 ambiguous; 40 for development, 20 held out; English, Hindi and Hinglish | Agreed |
 | 0005 | Strict case-level accuracy as the primary metric; per-component, evidence, rule, escalation, time, cost and unauthorised-action tracking; same criteria for both architectures | Agreed |
 | 0006 | Rules in `rules/rules.json`, calculated by deterministic code; Decision Agent gets rule and results only; missing or unclear rule goes to human review | Agreed |
 | 0007 | Three JSON mock systems joined by one transaction reference; read-only lookup functions with explicit statuses and evidence IDs; no agent can change records | Agreed |
-| 0009 | Evidence gathering is a deterministic code module, not an LLM agent; supersedes only the "four agents" part of ADR 0001 | **Proposed, not agreed** |
+| 0009 | Evidence gathering is a deterministic code module, not an LLM agent; supersedes only the "four agents" part of ADR 0001 | **Adopted by Rudra 19 Dec 2026; pending Aryan and Ahmad** |
 
 Ground rules that apply throughout:
 - Synthetic data only. No real customer or bank data.
@@ -67,7 +67,7 @@ Ground rules that apply throughout:
 ## 3. Folder structure (proposed)
 
 ```
-finagent-ai/
+finagent-ai-ISP2026/
 ├── README.md, PROJECT_CONTEXT.md, LOG.md, SESSION_HANDOVER.md   (existing)
 ├── docs/products/PROBLEM_BRIEF.md, ideas.md, research/          (moved 16 Dec 2026)
 ├── docs/planning/IMPLEMENTATION_PLAN.md, TODO.md                (moved 16 Dec 2026; this file)
@@ -94,7 +94,7 @@ finagent-ai/
 │   ├── lookup.py          (three read-only lookup functions; shared by both architectures)
 │   ├── rules.py           (rule engine: loads rules.json, calculates deadlines and amounts)
 │   ├── llm.py             (Claude API call via urllib; mock responses when MOCK_LLM=1)
-│   ├── evidence.py        (code module, no LLM, if ADR 0009 is accepted: runs the three lookups, flags agree / conflict / missing)
+│   ├── evidence.py        (code module, no LLM, ADR 0009, not yet built: runs the three lookups, flags agree / conflict / missing)
 │   ├── agents/
 │   │   ├── intake.py
 │   │   ├── decision.py
@@ -207,7 +207,7 @@ The roadmap fits the slide 9 plan (test bench first, then agents, then evaluatio
 
 These are not settled. Each needs a team decision before any document changes.
 
-1. **Agent design.** `docs/products/PROBLEM_BRIEF.md` section 6 describes one LLM agent. The deck and ADR 0001 describe four agents, with the single agent as the baseline; ADR 0009 (proposed) would make Evidence a code module, leaving three LLM agents, and the deck would need the same change. ADR 0001 is followed here until the team agrees. The brief needs updating once the team agrees.
+1. **Agent design.** `docs/products/PROBLEM_BRIEF.md` section 6 was updated on 19 December 2026 to the three-agent design and the baseline. The deck and ADR 0001 describe four agents, with the single agent as the baseline; ADR 0009 (adopted by Rudra, pending teammates) makes Evidence a code module, leaving three LLM agents, and the deck needs the same change. If the team rejects ADR 0009, only the architecture-specific wording (brief section 6, ADR 0001 note, ADR index, Evidence module labels) is reconsidered, not the unrelated documentation corrections.
 2. **Pricing.** `docs/products/PROBLEM_BRIEF.md` gives a pilot of Rs 3 to 6 lakh and a licence of Rs 18 to 45 lakh per year. Slide 7 gives Rs 20 per resolved case. Both are unvalidated hypotheses. No bank has been interviewed.
 3. **Competitors.** Slide 6 names Falcon (MerlinFX/DisputeFX), UnifyApps and M2P as the closest competitors. `docs/products/PROBLEM_BRIEF.md` says no verified source identifies a vendor selling this product, and it excludes M2P. The competitor gap is unverified. The deck's claims about vendors are the vendors' own.
 4. **Ombudsman awards.** Slide 2 gives awards up to Rs 3 lakh for time and harassment and Rs 30 lakh for consequential loss. `docs/products/PROBLEM_BRIEF.md` cites only the Rs 3 lakh figure (E20). The Rs 30 lakh figure needs a source check.
@@ -216,7 +216,7 @@ These are not settled. Each needs a team decision before any document changes.
 
 ## 10. Open items (not yet agreed)
 
-- Whether only the Evidence step (the module, if ADR 0009 is accepted) may call the three banking lookups, and which tools each other agent gets. Proposed in the discussion, not yet confirmed. Until confirmed, the rule is that no agent can change records (ADR 0007).
+- Whether only the Evidence step (the module, ADR 0009) may call the three banking lookups, and which tools each other agent gets. Proposed in the discussion, not yet confirmed. Until confirmed, the rule is that no agent can change records (ADR 0007).
 - Exact fields and formats of the mock JSON files. Decided in step 1.
 - Exact dashboard layout. Decided by Ahmad in M4.
 - Whether the presentation files are published in the repo (B6).

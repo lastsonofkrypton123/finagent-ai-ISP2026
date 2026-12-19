@@ -14,10 +14,13 @@ Before ending any session, update **`SESSION_HANDOVER.md`** (status, completed, 
 - **Final project:** **ResolveUPI AI**, a UPI Dispute Resolution Agent. It helps bank operations staff investigate failed, pending or wrongly debited UPI transactions: gather evidence, find the root cause, check cited rules, recommend an action, draft a customer reply, escalate uncertain cases. A human bank officer makes every final decision. The agent never reverses transactions, moves money or sends customer messages on its own.
 - **Data:** synthetic data only. No real customer or bank data.
 - **Team (three members):** Rudra Mehta (`lastsonofkrypton123`), Aryan Patel (`aryanp8-gif`), Ahmad (`ahmadm1506`). Aryan and Ahmad have write access to the repository.
-- **Repository:** https://github.com/lastsonofkrypton123/finagent-ai (public), branch `main`, local folder `C:\dev\finagent-ai`.
+- **Repository:** https://github.com/lastsonofkrypton123/finagent-ai-ISP2026 (public; the old `finagent-ai` URL redirects here), branch `main`, local folder `C:\dev\finagent-ai-ISP2026`.
 
 ## Repository structure
-`README.md` (overview, team, status), `PROBLEM_BRIEF.md` (four faculty questions, customers, solution, feasibility, oversight), `PROJECT_CONTEXT.md`, `SESSION_HANDOVER.md`, `LOG.md`, `ideas.md` (Session 01 idea cards and competitor research, historical), `TODO.md`, `research/` (copies of the verified research reports). Tag `session-01` marks the Session 01 submission.
+Root: `README.md`, `PROJECT_CONTEXT.md`, `SESSION_HANDOVER.md`, `LOG.md`. `src/resolveupi/` (code; `agents/` for Intake and Communication), `tests/`, `evaluation/`, `rules/`, `data/` (mock systems and cases), `eval_truth/` (labels), `tools/`, `website/`. `docs/`: `decisions/` (ADRs 0001 to 0009), `architecture/CONTEXT.md` (glossary), `planning/` (IMPLEMENTATION_PLAN, TODO), `design/` (wireframes), `engineering/`, `products/` (PROBLEM_BRIEF, ideas, research). Tag `session-01` marks the Session 01 submission.
+
+## Architecture (ADR 0009, adopted by Rudra 19 Dec 2026; pending Aryan and Ahmad)
+Three AI agents: **Intake, Decision, Communication**. **Evidence is a deterministic Python module** (`evidence.py`, not built yet), not an AI agent. The rule engine and orchestrator are plain code. A single-agent baseline is the comparison and fallback. Current build status is in `SESSION_HANDOVER.md`.
 
 ## Honesty rules (most important)
 - **Never present unverified claims as fact.** Distinguish: verified (automated), manually verified, reported/secondary, vendor claim, our assumption, unverified.
@@ -32,7 +35,7 @@ Before ending any session, update **`SESSION_HANDOVER.md`** (status, completed, 
 - Plan before building; read each change before accepting it. Never weaken a test to make it pass.
 - Small, clear commits. **Do not commit or push unless the user asks.** Show `git diff` first when asked to.
 - Never rewrite history, move or delete the `session-01` tag, or edit Session 01 records (`ideas.md`, the Session 1 part of `LOG.md`).
-- The repo is **public**: never store passwords, API keys, tokens or real customer data. Keys belong only in `.env`; there is no `.gitignore` yet, so create one before ever adding `.env`.
+- The repo is **public**: never store passwords, API keys, tokens or real customer data. Keys belong only in `.env`; `.gitignore` exists and ignores `.env`.
 - Prefer Python standard library; install nothing without asking. Windows: use forward slashes in Git Bash; commit trailer `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`.
 - Keep this file short. Put detail in `PROJECT_CONTEXT.md`.
 

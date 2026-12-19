@@ -431,3 +431,15 @@
 - Checked in headless Chromium (desktop and 390 px wide, nine scroll positions): no console errors. Phone view shrinks the scene so the case card is not cropped.
 
 **Honesty notes:** only facts from the repo are shown (3 mock systems, 60 synthetic cases, agent moves no money, human decides, synthetic data, prototype in development). No prices, performance numbers, competitor claims or regulation-currency claims. The Evidence step is described as lookups; ADR 0009 (Evidence as code) is still only proposed, so the page does not give an agent count. The user will send further changes. Uncommitted.
+
+## Architecture and documentation sync for ADR 0009 (19 December 2026)
+
+Earlier entries are unchanged; they describe what was true on their dates, including "four agents", "proposed" and `docs/adr/` paths.
+
+- Read-only audit of the repository against GitHub: local `main` was 86 commits behind `origin/main`; 27 remote branches fully merged; others unmerged (see `SESSION_HANDOVER.md`). Local `main` fast-forwarded. PR 70 merged: explicit UTF-8 in 14 file reads and writes (tests and `tools/sarvam_hello.py`); 158 tests pass with and without `PYTHONUTF8=1`.
+- **Decision by Rudra:** ADR 0009 adopted as the intended architecture, following the TA's guidance (reported, not written down): three AI agents (Intake, Decision, Communication); Evidence is a deterministic Python module. **Pending confirmation by Aryan and Ahmad.** ADR 0001 now carries a note that it is partly superseded (original text unchanged).
+- Documentation updated: ADR 0009 status, ADR 0001 note, `README.md` (status table, ADR range, repository URL), `CLAUDE.md` (URL, folder, structure, architecture), `PROJECT_CONTEXT.md` (decisions, file locations, stale "no code" line), `SESSION_HANDOVER.md` (status, implementation table, integration plan), `IMPLEMENTATION_PLAN.md` (ADR index and "if accepted" wording), `wireframes.md`, `docs/architecture/CONTEXT.md`, and `docs/products/PROBLEM_BRIEF.md` (section 6 now describes the three-agent design and the single-agent baseline separately; section 8 lists the pending items).
+- Canonical repository: `lastsonofkrypton123/finagent-ai-ISP2026` (the old `finagent-ai` URL redirects).
+- **Not done:** no code or agent logic changed; no branch merged or deleted; nothing deployed.
+
+**Open (pending updates):** wireframes 03 to 05 (HTML and PNG) still say "proposed ADR 0009"; the deck still shows four agents; the FastMCP dependency needs a decision against ADR 0002.

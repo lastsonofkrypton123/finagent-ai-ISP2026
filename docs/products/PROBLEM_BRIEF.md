@@ -86,7 +86,9 @@ Our intended difference is a single workflow combining multi-source investigatio
 ## 6. Technical feasibility
 
 - **Data:** synthetic transactions, simulated banking and switch logs, and fictional complaints only. No real customer or bank data.
-- **Architecture:** a deterministic rule engine for timelines and eligibility; an LLM-based agent to read logs, explain root cause and draft replies; a case review screen for the officer; an audit trail of every step.
+- **Intended architecture (ADR 0009, adopted by Rudra on 19 December 2026; pending confirmation by Aryan and Ahmad):** three AI agents, **Intake** (reads the complaint and extracts the Claim), **Decision** (weighs the evidence against rule results and proposes a root cause and action) and **Communication** (drafts the customer reply). Everything deterministic is ordinary Python code, not AI: an **Evidence module** that always runs the three read-only lookups and flags records that agree, conflict or are missing, the **rule engine** for timelines and eligibility, and an **orchestrator**. Plus a case review screen for the officer and an audit trail of every step.
+- **Single-agent baseline (comparison and fallback, ADR 0001):** one AI agent that chooses its own tool calls over the same lookups, rules and evaluation. The evaluation compares it with the three-agent design; if the three-agent design does not add value, the single agent is the fallback. An earlier version of this brief described only one LLM agent, and the deck still describes four agents (see Open items).
+- **Build status (19 December 2026):** implemented on `main`: lookups, rule engine, baseline, evaluation, Intake and Communication agents. Not built: the Evidence module, the Decision Agent on `main` (a draft exists on the unmerged branch `mcp-readonly-tools`), the orchestrator and the approval screen. Details in `SESSION_HANDOVER.md`.
 - **Why feasible for our three-member team:** the rules are explicit and testable, synthetic scenarios can cover the main failure types, and no live NPCI or bank integration is required for the prototype.
 - **Evaluation plan:** a labelled set of synthetic cases with known root cause; measure root-cause accuracy, correct rule application, escalation of ambiguous cases, and reviewer time. No performance figures exist yet.
 - **Risks:** realism of synthetic data; rules changing; NPCI circulars not yet read (several are scanned PDFs needing manual reading); LLM errors, handled by rules and human review.
@@ -102,6 +104,8 @@ Our intended difference is a single workflow combining multi-source investigatio
 
 ## 8. Open items
 
+- **Pending teammate confirmation:** Aryan Patel and Ahmad have not yet confirmed ADR 0009 (three AI agents, Evidence as code).
+- **Pending updates caused by ADR 0009:** wireframes 03 to 05 (HTML and PNG) still say "proposed ADR 0009"; the presentation deck still shows four agents including an Evidence Agent. Neither is updated yet.
 - Finish manual verification of the checklist workbook, starting with the scanned NPCI circulars (IDs 51, 52, 26, 17, 54, 9, 18) and the RBI AI guidance (ID 11).
 - Confirm on the RBI and NPCI sites whether the 2019 turnaround rules are current.
 - Interview target institutions to test the pain, the buyer, the budget and the pricing hypotheses.
