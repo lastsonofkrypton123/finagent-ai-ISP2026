@@ -1,3 +1,5 @@
 # Four-agent architecture as the main design, with a single-agent baseline and plain code for all deterministic work
 
+> **Partly superseded by [ADR 0009](0009-evidence-is-a-deterministic-module-not-an-llm-agent.md)** (adopted by Rudra Mehta on 19 December 2026, pending confirmation by Aryan Patel and Ahmad). Evidence gathering is now a deterministic Python module, so the intended design has **three AI agents: Intake, Decision and Communication**. The rest of this ADR (single-agent baseline as comparison and fallback, deterministic work in ordinary code) stands. The original text below is kept unchanged.
+
 We chose four agents (Intake, Evidence, Decision, Communication) as the preferred design, each with one job, structured inputs and outputs, and limited permissions. Retrieving records, joining transaction references, applying validated rules and calculating compensation stay in ordinary code, not AI. We build the synthetic data, mock systems, lookup tools and rule engine first, then a single-agent baseline on the same cases, and treat the four-agent design as the thing that must prove it adds value; if it does not, the single agent is the fallback.
