@@ -21,8 +21,10 @@ sys.path.insert(0, str(ROOT / "src"))
 from evaluation.metrics import evaluate, load_labels, prediction_from_result  # noqa: E402
 from resolveupi.baseline import Baseline  # noqa: E402
 from resolveupi.config import load_config  # noqa: E402
-from resolveupi.llm import ClaudeLLM  # noqa: E402
-from resolveupi.mock_models import ScriptedBaselineModel, ScriptedDecisionModel  # noqa: E402
+from resolveupi.agents.intake_model import make_intake_model  # noqa: E402
+from resolveupi.llm import ClaudeLLM, get_llm  # noqa: E402
+from resolveupi.mock_models import ScriptedBaselineModel, ScriptedDecisionModel, ScriptedIntakeModel  # noqa: E402
+from resolveupi.orchestrator import Orchestrator  # noqa: E402
 from resolveupi.pipeline import STAND_IN_NOTE, DecisionPipeline  # noqa: E402
 
 CASE_SETS = {"dev": "complaints_dev.json", "eval": "complaints_eval.json"}
@@ -43,10 +45,25 @@ def make_decision_pipeline(config):
     return DecisionPipeline(llm)
 
 
-# The full multi-agent design registers here when it exists. Each factory returns an object with
-# run(complaint_text, metadata) -> result that has the BaselineResult attributes used below.
-ARCHITECTURES = {"baseline": make_baseline, "decision_pipeline": make_decision_pipeline}
-NOTES = {"decision_pipeline": STAND_IN_NOTE + " Not the full multi-agent design."}
+def make_multi_agent(config):
+    """Intake (model) -> Evidence (code) -> Decision (model), run by the orchestrator. Live mode uses
+    one client for both models, chosen by LLM_PROVIDER (claude, sarvam or sarvam_http)."""
+    if config.mock_llm:
+        intake_llm, decision_llm = ScriptedIntakeModel(), ScriptedDecisionModel()
+    else:
+        if config.provider == "claude" and not config.api_key:
+            raise SystemExit("MOCK_LLM=0 but no ANTHROPIC_API_KEY is set (see .env.example)")
+        intake_llm = decision_llm = get_llm(config)
+    return Orchestrator(make_intake_model(intake_llm), decision_llm, intake_llm=intake_llm)
+
+
+# Each factory returns an object with run(complaint_text, metadata) -> result that has the
+# BaselineResult attributes used below.
+ARCHITECTURES = {"baseline": make_baseline, "decision_pipeline": make_decision_pipeline,
+                 "multi_agent": make_multi_agent}
+NOTES = {"decision_pipeline": STAND_IN_NOTE + " Not the full multi-agent design.",
+         "multi_agent": "Intake (model) -> Evidence (code) -> Decision (model) through the orchestrator. "
+                        "No Communication step, so no reply draft. Intake human-review routes count as escalations."}
 
 
 def cost_usd(tokens, price_in, price_out):
@@ -96,7 +113,7 @@ def run(case_set, architecture, config, out_dir=RESULTS_DIR, final=False, allow_
     metrics = evaluate(labels, predictions, allow_mock=allow_mock)
     report = {
         "meta": {"architecture": architecture, "case_set": case_set, "final_run": bool(final),
-                 "model": "scripted mock" if config.mock_llm else config.model, "mock_mode": config.mock_llm,
+                 "model": "scripted mock" if config.mock_llm else (config.sarvam_model if config.provider.startswith("sarvam") else config.model), "mock_mode": config.mock_llm,
                  "allow_mock": allow_mock, "limited_to": limit, "started_at": started.isoformat(timespec="seconds"),
                  "prices_usd_per_million_tokens": {"input": price_in, "output": price_out},
                  "note": ("Mock run: predictions are excluded from the metrics unless allow_mock is set, and are never a result."

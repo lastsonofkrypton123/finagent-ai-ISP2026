@@ -164,6 +164,8 @@ def get_llm(config: Optional[Config] = None, mock_responses: Optional[dict] = No
     config = config or load_config()
     if config.mock_llm:
         return MockLLM(mock_responses)
+    if config.provider == "sarvam_http":  # key optional: a proxy may add it
+        return SarvamHTTP(config.sarvam_api_key, config.sarvam_model)
     if config.provider == "sarvam":
         if not config.sarvam_api_key:
             raise LLMError("LLM_PROVIDER=sarvam but no SARVAM_API_KEY is set (see .env.example)")

@@ -105,6 +105,24 @@ class Routing(unittest.TestCase):
         self.assertIsNotNone(r.evidence)
 
 
+class Tokens(unittest.TestCase):
+    def test_tokens_are_summed_over_both_clients_once(self):
+        class Counting(ScriptedDecisionModel):
+            def __init__(self):
+                super().__init__()
+                self.usage = {"input_tokens": 0, "output_tokens": 0}
+            def complete(self, *a, **k):
+                self.usage["input_tokens"] += 10
+                self.usage["output_tokens"] += 5
+                return super().complete(*a, **k)
+        llm = Counting()
+        o = Orchestrator(intake_model(), llm, MockBanking(), intake_llm=llm)  # same client for both: counted once
+        r = o.run("Payment TXN2026DEV0009 failed", META)
+        self.assertEqual(r.tokens, {"input_tokens": 10, "output_tokens": 5})
+        self.assertEqual(r.unauthorised_attempts, 0)
+        self.assertIsNone(Orchestrator(intake_model(), ScriptedDecisionModel(), MockBanking()).run("Payment TXN2026DEV0009 failed", META).tokens)
+
+
 class DevSetPlumbing(unittest.TestCase):
     """All 40 dev complaints through the orchestrator with scripted stand-ins for both models.
     We wrote both stand-ins and the labels, so this proves plumbing only, not accuracy."""

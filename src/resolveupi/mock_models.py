@@ -147,3 +147,28 @@ class ScriptedDecisionModel:
             cause, action = "failed_and_reversed_late", "recommend_delay_compensation"
         return out(cause, action, False, "The payment failed; the reversal status and rule result follow.",
                    rule["rule_id"], rule["amount_inr"])
+
+
+class ScriptedIntakeModel:
+    """Stand-in for the Intake model (an `llm.complete` client for `make_intake_model`). Takes the
+    transaction reference by pattern and a category from the same markers as the other scripted
+    models; quotes are copied from the complaint. Plumbing check only: marked is_mock and must stay
+    out of evaluation."""
+    is_mock = True
+
+    def complete(self, system: str, user: str, max_tokens: int = 1024) -> str:
+        meta, text = user.split("\n\nComplaint", 1)
+        complaint = text.split("<<<\n", 1)[1].rsplit("\n>>>", 1)[0]
+        cid = meta.split("complaint_id=")[1].split()[0]
+        at = meta.split("received_at=")[1].split()[0]
+        ref = REF.search(complaint)
+        marker = next((m for m in UNAUTH if m in complaint), None)
+        category = {"value": "wrongly_debited", "quote": marker} if marker else (
+            {"value": "failed", "quote": ref.group()} if ref else {"value": "ambiguous", "quote": None})
+        return json.dumps({
+            "complaint_id": cid, "received_at": at,
+            "transaction_ref": {"value": ref.group(), "quote": ref.group()} if ref else None,
+            "amount": None, "date_phrase": None, "claimed_category": category,
+            "summary_en": "Customer reports a UPI payment problem.", "language": "unknown",
+            "missing_fields": ["amount", "date_phrase"] + ([] if ref else ["transaction_ref"]),
+            "multiple_transactions": False, "instruction_attempt": False})

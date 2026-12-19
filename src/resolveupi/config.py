@@ -36,7 +36,7 @@ class Config:
     model: str = DEFAULT_MODEL
     mock_llm: bool = True
     api_key: Optional[str] = field(default=None, repr=False)
-    provider: str = "claude"  # "claude" or "sarvam"
+    provider: str = "claude"  # "claude", "sarvam" (SDK) or "sarvam_http" (stdlib, no SDK)
     sarvam_model: str = DEFAULT_SARVAM_MODEL
     sarvam_api_key: Optional[str] = field(default=None, repr=False)
     supabase_url: Optional[str] = None
@@ -62,8 +62,8 @@ def load_config(env_path: Optional[Path] = None, environ: Optional[dict] = None)
     if supabase_key in ("", "your-supabase-publishable-key-here"):
         supabase_key = None
     provider = values.get("LLM_PROVIDER", "claude").strip().lower() or "claude"
-    if provider not in ("claude", "sarvam"):
-        raise ValueError(f"LLM_PROVIDER must be claude or sarvam, got {provider!r}")
+    if provider not in ("claude", "sarvam", "sarvam_http"):
+        raise ValueError(f"LLM_PROVIDER must be claude, sarvam or sarvam_http, got {provider!r}")
     return Config(
         model=values.get("CLAUDE_MODEL", "").strip() or DEFAULT_MODEL,
         mock_llm=flag in _TRUE,

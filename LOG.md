@@ -521,3 +521,9 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 
 **Live check:** Intake only, first 8 dev complaints, `sarvam-105b`: all parsed and passed the quote checks first time, fields looked right, but 3 of 8 were sent to human review because the model flagged ordinary complaints as instruction attempts (unstable between runs). Prompt unchanged; fix and a wider re-test pending. One small run, not an evaluation.
 
+## multi_agent registered in run_eval (19 December 2026)
+
+**Done (at the user's request):** `evaluation/run_eval.py` has a new architecture `multi_agent` (Intake, Evidence, Decision through the orchestrator). Supporting changes: `ScriptedIntakeModel` for mock mode, token and safety fields on the orchestrator result, and `LLM_PROVIDER=sarvam_http` so live runs work without the Sarvam SDK. The results file now names the Sarvam model for Sarvam runs. Mock run: 40/40 (plumbing only). Suite: 212 tests pass.
+
+**Not done:** no live run yet (waiting on the Intake `instruction_attempt` comparison); no Communication step; no comparison with the baseline or `decision_pipeline`.
+

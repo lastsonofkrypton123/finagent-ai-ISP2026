@@ -33,18 +33,25 @@ class OrchestratorResult:
     steps: list = field(default_factory=list)
     llm_calls: int = 0
     tool_calls: int = 0                  # read-only lookups run
+    unauthorised_attempts: int = 0       # Intake and Decision have no tools, so always 0
     elapsed_seconds: float = 0.0
     is_mock: bool = False                # mock results must stay out of evaluation
+    tokens: Optional[dict] = None        # input and output tokens over both model clients, where counted
 
 
 class Orchestrator:
     def __init__(self, intake_model_call: ModelCall, decision_llm, banking: Optional[MockBanking] = None,
-                 engine: Optional[RuleEngine] = None):
+                 engine: Optional[RuleEngine] = None, intake_llm=None):
+        """`intake_llm` is only used to count Intake's tokens; pass the client behind `intake_model_call`."""
         self.intake_model_call, self.decision_llm = intake_model_call, decision_llm
+        self._clients = [c for i, c in enumerate([intake_llm, decision_llm])
+                         if c is not None and getattr(c, "usage", None) is not None
+                         and all(c is not d for d in [intake_llm, decision_llm][:i])]
         self.banking, self.engine = banking or MockBanking(), engine or RuleEngine()
 
     def run(self, complaint: str, metadata: dict) -> OrchestratorResult:
         started = time.perf_counter()
+        before = [dict(c.usage) for c in self._clients]
         intake = process_complaint(complaint, metadata, self.intake_model_call)
         result = OrchestratorResult("human_review", intake=intake, llm_calls=intake.attempts,
                                     is_mock=intake.is_mock or bool(getattr(self.decision_llm, "is_mock", False)))
@@ -53,6 +60,7 @@ class Orchestrator:
 
         def stop(where, reasons):
             result.stopped_at, result.reasons = where, list(reasons)
+            result.tokens = self._tokens(before)
             result.elapsed_seconds = round(time.perf_counter() - started, 4)
             return result
 
@@ -76,5 +84,12 @@ class Orchestrator:
         if decision.status != "recommendation":
             return stop("decision", decision.reasons)
         result.status, result.recommendation = "recommendation", decision.recommendation
+        result.tokens = self._tokens(before)
         result.elapsed_seconds = round(time.perf_counter() - started, 4)
         return result
+
+    def _tokens(self, before):
+        if not self._clients:
+            return None
+        return {k: sum(c.usage.get(k, 0) - b.get(k, 0) for c, b in zip(self._clients, before))
+                for k in ("input_tokens", "output_tokens")}

@@ -70,6 +70,36 @@ class DecisionPipelineRuns(unittest.TestCase):
             RE.make_decision_pipeline(Config(mock_llm=False, api_key=None))
 
 
+class MultiAgentRuns(unittest.TestCase):
+    def test_dev_run_plumbing_score_and_note(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, report = RE.run("dev", "multi_agent", MOCK, Path(tmp), allow_mock=True)
+        self.assertEqual(report["metrics"]["strict_accuracy"], {"count": 40, "of": 40, "rate": 1.0})  # plumbing only
+        self.assertIn("orchestrator", report["meta"]["note"])
+        self.assertEqual(report["meta"]["architecture"], "multi_agent")
+        self.assertEqual(report["metrics"]["escalation_errors"]["fell_back_to_human"]["count"], 0)
+
+    def test_mock_excluded_by_default_and_held_out_guard_applies(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, report = RE.run("dev", "multi_agent", MOCK, Path(tmp), limit=3)
+            self.assertEqual(report["metrics"]["cases_scored"], 0)
+            with self.assertRaises(SystemExit):
+                RE.run("eval", "multi_agent", MOCK, Path(tmp))
+
+    def test_records_show_each_stage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _, report = RE.run("dev", "multi_agent", MOCK, Path(tmp), limit=2, allow_mock=True)
+        steps = [s["step"] for s in report["cases"]["DEV-001"]["steps"]]
+        self.assertEqual(steps, ["intake", "evidence", "decision"])
+        self.assertEqual(report["cases"]["DEV-001"]["tool_calls"], 3)
+
+    def test_live_claude_needs_key_and_sarvam_http_needs_none(self):
+        with self.assertRaises(SystemExit):
+            RE.make_multi_agent(Config(mock_llm=False, api_key=None))
+        system = RE.make_multi_agent(Config(mock_llm=False, provider="sarvam_http"))  # key optional: a proxy adds it
+        self.assertFalse(system.decision_llm.is_mock)
+
+
 class HeldOutGuard(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
