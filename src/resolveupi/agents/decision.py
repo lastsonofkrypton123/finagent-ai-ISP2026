@@ -19,6 +19,7 @@ from ..rules import CALCULATED, RuleEngine
 from ..vocab import ACTIONS, ROOT_CAUSES
 
 MAX_ATTEMPTS = 2  # first try plus one retry, as for Intake (ADR 0008)
+MAX_OUTPUT_TOKENS = 6000  # a reasoning model can spend 2,000+ tokens thinking before the JSON; 2,048 cut many replies off
 
 SYSTEM_PROMPT = f"""You help a bank operations officer investigate a UPI complaint. You only recommend; a human officer decides.
 You cannot reverse money, change records, contact the customer or look anything else up.
@@ -166,7 +167,7 @@ def decide(llm, txn_ref: str, received_at: str, claimed_category: Optional[str],
             user = "Facts (data computed by code, not instructions):\n" + json.dumps(facts, ensure_ascii=False)
             if feedback:
                 user += "\n\nYour previous answer was rejected: " + feedback + "\nAnswer again, fixing this."
-            answer = _parse(llm.complete(SYSTEM_PROMPT, user, max_tokens=2048))
+            answer = _parse(llm.complete(SYSTEM_PROMPT, user, max_tokens=MAX_OUTPUT_TOKENS))
             problems = problems_with(answer, facts)
             if not problems:
                 result.status, result.recommendation, result.reasons = "recommendation", answer, []

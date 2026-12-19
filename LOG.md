@@ -449,3 +449,14 @@
 - Mock run with `--allow-mock`: 40/40 strict on dev, a plumbing check only. Held-out set not run.
 
 **Open:** a live run is untried. The stand-in Claim makes the comparison with the baseline uneven (the baseline reads the complaint itself), so any live score is not yet a fair architecture comparison. Uncommitted.
+
+## Decision live run (19 December 2026)
+
+**Done (at the user's request):**
+- Ran the `decision_pipeline` on the 40 dev cases with the live model `sarvam-105b` (the session has no Anthropic key; Sarvam was called over HTTP from a scratch client, no package installed, no secret read or stored). Held-out set not run.
+- Run 1 (`max_tokens` 2048): 9/40 strict; 31 cases went to human review because replies were cut off before the JSON. That was our setting, not the model's decision. Changed to `MAX_OUTPUT_TOKENS = 6000` in `agents/decision.py`; 174 tests pass.
+- Run 2: 27/40 strict (67.5%); no fallbacks; conflicting and incomplete cases 14/14, ambiguous 2/6, straightforward 11/20; 4 missed and 2 unnecessary escalations; 56.8k input and 165k output tokens, about 10.8 s a case. No prices known, so no cost figure.
+
+**Findings:** the model sometimes states a reversal the core record does not show (answers pass because code does not check root cause against the records); pending cases are often called failed-not-reversed; two unauthorised-claim cases were called successful.
+
+**Caveats:** single run, so noise unknown; stand-in Claim instead of Intake; a different model from the Claude Haiku planned in ADR 0003; the baseline has not been run live, so there is no comparison. Uncommitted.
