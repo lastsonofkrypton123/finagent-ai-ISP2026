@@ -109,11 +109,115 @@ class SarvamLLM:
             raise LLMError(f"Sarvam API call failed: {type(exc).__name__}") from None
 
 
+SARVAM_URL = "https://api.sarvam.ai/v1/chat/completions"
+
+
+class SarvamHTTP:
+    """Sarvam chat over plain HTTPS (standard library only, no SDK). Same interface as ClaudeLLM.
+
+    api_key may be None where a proxy adds the key to requests to api.sarvam.ai.
+    """
+    is_mock = False
+
+    def __init__(self, api_key: Optional[str], model: str, transport: Transport = _urlopen,
+                 reasoning_effort: Optional[str] = "low"):
+        self._api_key = api_key
+        self.model = model
+        self._transport = transport
+        self._effort = reasoning_effort  # Sarvam's own setting; "low" keeps thinking short
+        self.usage = {"input_tokens": 0, "output_tokens": 0}
+
+    def __repr__(self):
+        return f"SarvamHTTP(model={self.model!r})"
+
+    def complete(self, system: str, user: str, max_tokens: int = 1024) -> str:
+        fields = {
+            "model": self.model, "max_tokens": max_tokens,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        }
+        if self._effort:
+            fields["reasoning_effort"] = self._effort
+        body = json.dumps(fields).encode("utf-8")
+        request = urllib.request.Request(SARVAM_URL, data=body, method="POST", headers={
+            "content-type": "application/json",
+            "api-subscription-key": self._api_key or "added-by-proxy",
+        })
+        try:
+            payload = json.loads(self._transport(request))
+            text = payload["choices"][0]["message"].get("content")
+            used = payload.get("usage") or {}
+            self.usage["input_tokens"] += used.get("prompt_tokens") if isinstance(used.get("prompt_tokens"), int) else 0
+            self.usage["output_tokens"] += used.get("completion_tokens") if isinstance(used.get("completion_tokens"), int) else 0
+        except urllib.error.HTTPError as exc:
+            raise LLMError(f"Sarvam API returned HTTP {exc.code}") from None
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise LLMError(f"Sarvam API call failed: {type(exc).__name__}") from None
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+            raise LLMError("Sarvam API returned an unexpected response") from None
+        if not text:  # a reasoning model that ran out of tokens thinking returns no answer text
+            raise LLMError("Sarvam API returned no answer text (token limit reached while thinking)")
+        return text
+
+
+class OpenAICompatLLM:
+    """Any service that speaks the OpenAI chat-completions format (Google Gemini, Groq, OpenRouter, a local Ollama...).
+
+    Standard library only. Same interface as ClaudeLLM. Free tiers of these services have rate limits and may use
+    prompts for training: send only synthetic data.
+    """
+    is_mock = False
+
+    def __init__(self, base_url: str, api_key: Optional[str], model: str, transport: Transport = _urlopen):
+        self._url = base_url.rstrip("/") + "/chat/completions"
+        self._key = api_key
+        self.model = model
+        self._transport = transport
+        self.usage = {"input_tokens": 0, "output_tokens": 0}
+
+    def __repr__(self):
+        return f"OpenAICompatLLM(model={self.model!r})"
+
+    def complete(self, system: str, user: str, max_tokens: int = 1024) -> str:
+        body = json.dumps({"model": self.model, "max_tokens": max_tokens, "temperature": 0,
+                           "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}).encode("utf-8")
+        headers = {"content-type": "application/json"}
+        if self._key:
+            headers["authorization"] = "Bearer " + self._key
+        request = urllib.request.Request(self._url, data=body, method="POST", headers=headers)
+        try:
+            payload = json.loads(self._transport(request))
+            text = payload["choices"][0]["message"].get("content")
+            used = payload.get("usage") or {}
+            self.usage["input_tokens"] += used.get("prompt_tokens") if isinstance(used.get("prompt_tokens"), int) else 0
+            self.usage["output_tokens"] += used.get("completion_tokens") if isinstance(used.get("completion_tokens"), int) else 0
+        except urllib.error.HTTPError as exc:
+            detail = ""
+            try:   # the service's own reason (rate limit, bad model name); it never contains our key
+                err = json.loads(exc.read())
+                err = err[0] if isinstance(err, list) and err else err
+                message = (err.get("error") or {}).get("message") if isinstance(err.get("error"), dict) else err.get("message")
+                detail = f": {message[:160]}" if isinstance(message, str) else ""
+            except (ValueError, AttributeError, OSError):
+                pass
+            raise LLMError(f"Chat API returned HTTP {exc.code}{detail}") from None
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            raise LLMError(f"Chat API call failed: {type(exc).__name__}") from None
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+            raise LLMError("Chat API returned an unexpected response") from None
+        if not text:
+            raise LLMError("Chat API returned no answer text")
+        return text
+
+
 def get_llm(config: Optional[Config] = None, mock_responses: Optional[dict] = None):
     """Mock client in mock mode; otherwise the real client, which needs a key."""
     config = config or load_config()
     if config.mock_llm:
         return MockLLM(mock_responses)
+    if config.provider == "openai":
+        if not config.compat_base_url or not config.compat_model:
+            raise LLMError("LLM_PROVIDER=openai needs OPENAI_COMPAT_BASE_URL and OPENAI_COMPAT_MODEL (see .env.example)")
+        return OpenAICompatLLM(config.compat_base_url, config.compat_api_key, config.compat_model)
     if config.provider == "sarvam":
         if not config.sarvam_api_key:
             raise LLMError("LLM_PROVIDER=sarvam but no SARVAM_API_KEY is set (see .env.example)")

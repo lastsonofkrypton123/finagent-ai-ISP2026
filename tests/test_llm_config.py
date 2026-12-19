@@ -92,6 +92,16 @@ class ClaudeTests(unittest.TestCase):
         self.assertNotIn("sk-secret-xyz", repr(llm))
 
 
+class SupabaseUrlShape(unittest.TestCase):
+    def test_path_is_stripped_so_callers_add_their_own(self):
+        for given in ("https://abc.supabase.co", "https://abc.supabase.co/", "https://abc.supabase.co/rest/v1/"):
+            cfg = load_config(environ={"NEXT_PUBLIC_SUPABASE_URL": given}, env_path=Path("no-such.env"))
+            self.assertEqual(cfg.supabase_url, "https://abc.supabase.co")
+
+    def test_empty_stays_unset(self):
+        self.assertIsNone(load_config(environ={}, env_path=Path("no-such.env")).supabase_url)
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -143,3 +153,26 @@ class SarvamTests(unittest.TestCase):
         with self.assertRaises(LLMError) as ctx:
             SarvamLLM("k", "m", client=_FakeSarvam(fail=True)).complete("s", "u")
         self.assertNotIn("sk_test", str(ctx.exception))
+
+
+class OpenAICompat(unittest.TestCase):
+    def test_get_llm_and_complete(self):
+        import json as _j
+        from resolveupi.config import load_config
+        from resolveupi.llm import LLMError, OpenAICompatLLM, get_llm
+        cfg = load_config(environ={"MOCK_LLM": "0", "LLM_PROVIDER": "openai", "OPENAI_COMPAT_BASE_URL": "https://x.test/v1/",
+                                   "OPENAI_COMPAT_MODEL": "m1", "OPENAI_COMPAT_API_KEY": "k"}, env_path=Path("nonexistent.env"))
+        llm = get_llm(cfg)
+        self.assertIsInstance(llm, OpenAICompatLLM)
+        seen = {}
+
+        def transport(request):
+            seen["url"], seen["auth"], seen["body"] = request.full_url, request.get_header("Authorization"), _j.loads(request.data)
+            return _j.dumps({"choices": [{"message": {"content": "hello"}}], "usage": {"prompt_tokens": 3, "completion_tokens": 1}})
+        llm._transport = transport
+        self.assertEqual(llm.complete("s", "u"), "hello")
+        self.assertEqual((seen["url"], seen["auth"], seen["body"]["model"]), ("https://x.test/v1/chat/completions", "Bearer k", "m1"))
+        self.assertEqual(llm.usage, {"input_tokens": 3, "output_tokens": 1})
+        bad = load_config(environ={"MOCK_LLM": "0", "LLM_PROVIDER": "openai"}, env_path=Path("nonexistent.env"))
+        with self.assertRaises(LLMError):
+            get_llm(bad)
