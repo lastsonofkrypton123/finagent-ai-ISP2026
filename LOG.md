@@ -468,3 +468,11 @@
 - Replayed the 40 recorded live answers (from the earlier sarvam-105b run) through it offline: 9 of the 13 wrong answers would be rejected, 0 of the 27 correct ones.
 
 **Not done:** no new live run, so the effect on accuracy after the retry is unknown. Unauthorised-claim and wrong-action misses are not covered by this check. Uncommitted.
+
+## Decision live re-run with the root-cause check (19 December 2026)
+
+**Done (at the user's request):** re-ran the `decision_pipeline` live on the 40 dev cases (`sarvam-105b`, stand-in Claim; held-out untouched). Result: 31/40 strict (77.5%), previously 27/40; root cause 36/40, action 31/40, escalate 31/40; 1 case fell back to human review after two rejections; 7 needed a retry; 4 missed and 5 unnecessary escalations; 13.4 s and about 4,100 tokens a case; no prices, so no cost.
+
+**Findings:** the check fixed the invented reversals and pending-called-failed errors. New or remaining misses: unauthorised claims called successful (DEV-004, 037); `pending_beyond_deadline` answered with compensation instead of escalation (DEV-006, 031; no check ties the action to the root cause); successful payments escalated as ambiguous (DEV-011, 021, 035).
+
+**Caveat:** a single run; DEV-009 changed between runs with the same code, so some of the improvement may be noise. Not compared with the baseline. Uncommitted.
