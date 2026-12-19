@@ -441,3 +441,11 @@
 **Checked:** in mock mode the scripted model matches all 40 development labels on root cause, action and escalation. This is a plumbing check only (we wrote both). Held-out cases untouched.
 
 **Not done / open:** no live model call and no tuned prompt; not connected to Intake, an orchestrator, `run_eval.py` or any screen; the Evidence module of ADR 0009 (only proposed) does not exist, so the record checks sit in `build_facts` for now; unauthorised-transaction cases get no rule result (the Claim lacks days-to-report). On the dev set the scripted Decision logic is plain code that reproduces every label, which bears on ADR 0009's open question whether Decision needs a model; a real model has not been compared. Team has not reviewed. Uncommitted.
+
+## Decision wired into run_eval.py (19 December 2026)
+
+**Built (at the user's request):**
+- `src/resolveupi/pipeline.py`: `DecisionPipeline.run(text, metadata)` for the evaluation runner: code stand-in Claim (not Intake), the three lookups, then the Decision Agent. No labels read; no Communication step. `evaluation/run_eval.py` registers it as `decision_pipeline` with a note in the results file; live mode needs an API key like the baseline. 3 new tests in `tests/test_run_eval.py`; suite: 174 tests pass.
+- Mock run with `--allow-mock`: 40/40 strict on dev, a plumbing check only. Held-out set not run.
+
+**Open:** a live run is untried. The stand-in Claim makes the comparison with the baseline uneven (the baseline reads the complaint itself), so any live score is not yet a fair architecture comparison. Uncommitted.
