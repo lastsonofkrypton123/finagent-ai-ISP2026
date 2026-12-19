@@ -57,6 +57,7 @@ Evidence as a code module is ADR 0009, adopted by Rudra on 19 December 2026 and 
 | 0006 | Rules in `rules/rules.json`, calculated by deterministic code; Decision Agent gets rule and results only; missing or unclear rule goes to human review | Agreed |
 | 0007 | Three JSON mock systems joined by one transaction reference; read-only lookup functions with explicit statuses and evidence IDs; no agent can change records | Agreed |
 | 0009 | Evidence gathering is a deterministic code module, not an LLM agent; supersedes only the "four agents" part of ADR 0001 | **Adopted by Rudra 19 Dec 2026; pending Aryan and Ahmad** |
+| 0010 | Communication Agent drafts a reply only; no tools; never sends; code flags invented numbers; Sarvam optional for Hindi/Gujarati | **Proposed 19 Dec 2026; not agreed** |
 
 Ground rules that apply throughout:
 - Synthetic data only. No real customer or bank data.

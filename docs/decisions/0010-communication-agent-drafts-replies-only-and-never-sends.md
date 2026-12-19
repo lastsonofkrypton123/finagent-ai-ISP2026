@@ -1,0 +1,15 @@
+# Communication Agent drafts a customer reply only, has no tools and never sends
+
+**Status: proposed (written 19 December 2026). Not yet agreed by Rudra, Aryan or Ahmad. Describes code that already exists on `main` (`src/resolveupi/agents/communication.py`); the ADR records the design so the team can confirm or change it.**
+
+The Communication Agent drafts a short customer reply (3 to 5 sentences) in the customer's language (English, Hindi, Gujarati or Hinglish) for the bank officer to read and edit. It is a language-model agent because the task is writing natural text in Indian languages. It has no tools and no lookups. Its input is the complaint text (treated as data, never as instructions) and the recommendation's facts only: root cause, expected action, escalate flag and compensation. It cannot send, refund, reverse or promise, and the returned `ReplyDraft` always has `sent = False`; sending is outside this system, consistent with ADR 0007 and the rule that the agent never messages customers on its own.
+
+Rules enforced in the prompt: use only the facts given; never mention a recommendation, refund, reversal or compensation amount (the officer has not decided); never mention record mismatches, missing records, conflicts, root causes or other internal findings (say only that the case is under review and the bank will update the customer); add no other reassurance; for escalations, say a senior officer is reviewing; never ask for a PIN, OTP, password or card details. These rules came from reviewing real draft outputs on 17 December 2026 and are a prompt, not a guarantee. Code checks the draft: any number of 3 or more digits (Devanagari and Gujarati digits converted) that is not in the complaint or the recommendation is flagged for the officer; a model error or empty reply returns an empty draft with a flag to write the reply by hand. Flags are never silently fixed.
+
+**Model.** The agent works with any model behind the common `llm.complete` interface. Sarvam (`sarvam-105b`, selected with `LLM_PROVIDER=sarvam`) was tried for Hindi and Gujarati and gave usable drafts; Claude remains the default provider (ADR 0003). Sarvam is optional and is used only for drafting replies, not for Intake, Decision or evaluation of the baseline. Whether to keep Sarvam, and its cost and speed (Hindi drafts used about 1,500 to 2,000 output tokens), have not been decided or priced.
+
+**Not yet true / open:**
+- The agent is not in the orchestrator, the evaluation or any screen. Its recommendation input is currently the answer key from `eval_truth/` as a stand-in, because the Decision Agent is not on `main`.
+- No native-speaker review of Hindi or Gujarati tone has happened. The dev set has no Gujarati complaints; Gujarati drafts used Hindi complaints with language `gu`.
+- Draft quality is not scored. If the team wants it scored, metrics (for example the share of drafts with flags, or officer edit rate) would need to be added to ADR 0005 and need a reviewer.
+- The prompt-level bans on internal findings are not checked by code except for the number check; a draft could still leak one.

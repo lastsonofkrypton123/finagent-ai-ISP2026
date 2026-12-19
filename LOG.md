@@ -443,3 +443,9 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 - **Not done:** no code or agent logic changed; no branch merged or deleted; nothing deployed.
 
 **Open (pending updates):** wireframes 03 to 05 (HTML and PNG) still say "proposed ADR 0009"; the deck still shows four agents; the FastMCP dependency needs a decision against ADR 0002.
+
+## Communication Agent ADR (19 December 2026)
+
+- Asked to "create the Communication Agent": it already exists on `main` (`agents/communication.py`, `tools/draft_reply.py`, 6 tests pass with `PYTHONPATH=src:.`), so no second agent was built.
+- Drafted `docs/decisions/0010-communication-agent-drafts-replies-only-and-never-sends.md` (proposed) and added it to the ADR index in `IMPLEMENTATION_PLAN.md`. It records existing behaviour and lists what is open: not in the orchestrator or evaluation, recommendation input is the answer-key stand-in, no native-speaker review, no Gujarati dev complaints, Sarvam cost unchecked.
+- No code changed; nothing committed.
