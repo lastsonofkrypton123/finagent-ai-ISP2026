@@ -431,3 +431,12 @@
 - Checked in headless Chromium (desktop and 390 px wide, nine scroll positions): no console errors. Phone view shrinks the scene so the case card is not cropped.
 
 **Honesty notes:** only facts from the repo are shown (3 mock systems, 60 synthetic cases, agent moves no money, human decides, synthetic data, prototype in development). No prices, performance numbers, competitor claims or regulation-currency claims. The Evidence step is described as lookups; ADR 0009 (Evidence as code) is still only proposed, so the page does not give an agent count. The user will send further changes. Uncommitted.
+
+## Expo website (19 December 2026)
+
+**Built (at the user's request):**
+- `website/` rebuilt as a multi-tab static site: 3D home with pitch, demo video, team and booth; How it works; Try it sandbox on synthetic data; Trust and limits; Team and contact with QR code; Supabase Auth login. The 18 Dec page moved to `website/entrance.html`. Libraries vendored (three.js, supabase-js, qrcode-generator). `tools/serve_website.py` serves it for Chrome and injects the Supabase URL and publishable key from `.env`; `tools/build_website_data.py` records the sandbox runs; `website/README.md` explains both. `.gitignore` now ignores `website/supabase-config.js`.
+- Checked in headless Chromium (desktop and 390 px): no console errors, sandbox run and decision flow work, sloplint 0 FAIL. 158 tests still pass.
+
+**Honesty notes:** the sandbox replays mock-mode runs with a scripted stand-in model and says so; accuracy, cost and speed are shown as not measured because no live run exists; test count and limits come from this log. Real sign-in was not tested (no key in this container). Booth, slides link, contact email and QR address are empty placeholders. Uncommitted.
+
