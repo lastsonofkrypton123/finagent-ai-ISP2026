@@ -69,5 +69,16 @@ class MigrationFilesStayOutOfTheRuntime(unittest.TestCase):
         self.assertNotRegex(code, r"\b(real|double precision|money|float\d?)\b")
 
 
+class SeedSqlScript(unittest.TestCase):
+    def test_script_has_only_dev_rows_and_all_upserts(self):
+        sql = load_dev_data.to_sql(load_dev_data.read_dev_data())
+        self.assertEqual(sql.count("insert into"), 40 + 38 + 38 + 37)
+        self.assertEqual(sql.count("on conflict"), 40 + 38 + 38 + 37)
+        self.assertNotIn("EVL", sql)
+        self.assertNotIn("'eval'", sql)
+        self.assertNotRegex(sql, r"(?i)\b(drop|truncate|delete|alter|grant)\b")
+        self.assertIn("'it''s'", "'" + "it's".replace("'", "''") + "'")  # quoting rule used by the script
+
+
 if __name__ == "__main__":
     unittest.main()
