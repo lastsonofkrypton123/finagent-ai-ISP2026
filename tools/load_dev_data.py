@@ -80,13 +80,45 @@ def load(conn, data: dict) -> dict:
     return counts
 
 
+def _lit(v) -> str:
+    if v is None:
+        return "null"
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+def to_sql(data: dict) -> str:
+    """The same upserts as load(), as one reviewable SQL script in a single transaction (for the Supabase SQL Editor
+    or the management API, so no owner-level password has to be stored). Contains only the dev rows."""
+    out = ["begin;"]
+    for c in data["complaints"]:
+        out.append("insert into public.complaints (complaint_ref, dataset, received_at, language_hint, text, source_channel) values (%s, 'dev', %s, %s, %s, 'inbox') "
+                   "on conflict (complaint_ref) do update set received_at = excluded.received_at, language_hint = excluded.language_hint, text = excluded.text;"
+                   % (_lit(c["complaint_id"]), _lit(c["received_at"]), _lit(c.get("language_hint")), _lit(c["text"])))
+    for name, cols in COLUMNS.items():
+        update = ", ".join(f"{c} = excluded.{c}" for c in cols if c != "txn_ref")
+        for r in data[name]:
+            out.append(f"insert into mock_bank.{name} ({', '.join(cols)}) values ({', '.join(_lit(r.get(c)) for c in cols)}) "
+                       f"on conflict (txn_ref) do update set {update};")
+    out.append("commit;")
+    return "\n".join(out) + "\n"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dry-run", action="store_true", help="read the JSON and print counts; touch no database")
+    ap.add_argument("--emit-sql", metavar="FILE", help="write the dev rows as a reviewable SQL script and exit; touch no database")
     args = ap.parse_args(argv)
     data = read_dev_data()
     summary = {"complaints": len(data["complaints"]), **{n: len(data[n]) for n in COLUMNS}}
     print("to load:", summary, "| held-out mock records skipped:", data["skipped_heldout"])
+    if args.emit_sql:
+        Path(args.emit_sql).write_text(to_sql(data), encoding="utf-8")
+        print("wrote", args.emit_sql)
+        return 0
     if args.dry_run:
         return 0
     dsn = os.environ.get("RESOLVEUPI_LOADER_DSN")
