@@ -241,7 +241,7 @@ Evidence is not an agent, so there is no `agent` column on `evidence_*`; `actor_
 2. Synthetic pipeline runs, recommendations, officer decisions and audit records are stored in the officer workspace only; the public demonstration sandbox stays non-persistent.
 3. Officer profiles are approved manually by an administrator; no user can give themselves a privileged role (tested).
 4. `numeric(12,2)` for money.
-5. Approved migrations move to `supabase/migrations/` after review. **Done 20 Dec 2026** (timestamped files, branch `db/initial-schema`); application to the project is recorded in `LOG.md`.
+5. Approved migrations move to `supabase/migrations/` after review. **Done 20 Dec 2026** (branch `db/initial-schema`) and **applied to the Supabase project the same day**; the file names carry the versions Supabase recorded, so the local files and the remote migration history match.
 
 ## 9. Review of `pending_beyond_deadline` and the evaluation-leakage concern
 
