@@ -97,6 +97,10 @@ This repository holds our team's work on applying agentic AI to finance.
 
 ## Getting started
 
+### Database (Supabase PostgreSQL)
+
+The officer-workspace database is **built and loaded, but no application code reads it yet**. Six validated migrations in `supabase/migrations/` (design: `docs/design/database/`) are applied to the project, with row-level security, a `private` schema for helper functions, a mock-bank schema that the API does not expose, and a restricted backend login whose credentials live only in `.env` (`RESOLVEUPI_BACKEND_DSN`, see `.env.example`). The 40 synthetic development complaints and their 38 / 38 / 37 mock records are loaded (`tools/load_dev_data.py`); the held-out set and ground truth are not in the database. Check the setup with `python tools/validate_migrations.py` (throwaway PostgreSQL) and `python tools/verify_backend_role.py` (real project, rolled back); both need `psycopg` (ADR 0010).
+
 ```bash
 git clone https://github.com/lastsonofkrypton123/finagent-ai-ISP2026.git
 cd finagent-ai-ISP2026
