@@ -21,8 +21,11 @@ sys.path.insert(0, str(ROOT / "src"))
 from evaluation.metrics import evaluate, load_labels, prediction_from_result  # noqa: E402
 from resolveupi.baseline import Baseline  # noqa: E402
 from resolveupi.config import load_config  # noqa: E402
-from resolveupi.llm import ClaudeLLM  # noqa: E402
-from resolveupi.mock_models import ScriptedBaselineModel, ScriptedDecisionModel  # noqa: E402
+from resolveupi.agents.intake_model import make_intake_model  # noqa: E402
+from resolveupi.llm import ClaudeLLM, LLMError, SarvamHTTP, get_llm  # noqa: E402
+from resolveupi.mock_models import (ScriptedBaselineModel, ScriptedDecisionModel, ScriptedIntakeModel,  # noqa: E402
+                                    ScriptedReplyModel)
+from resolveupi.orchestrator import Pipeline  # noqa: E402
 from resolveupi.pipeline import STAND_IN_NOTE, DecisionPipeline  # noqa: E402
 
 CASE_SETS = {"dev": "complaints_dev.json", "eval": "complaints_eval.json"}
@@ -36,16 +39,36 @@ def make_baseline(config):
     return Baseline(llm)
 
 
+def _decision_llm(config):
+    """The model for the Decision Agent alone (same choice as make_multi_agent, so the two compare fairly)."""
+    if config.provider == "sarvam":   # over plain HTTPS: needs no SDK install
+        if not config.sarvam_api_key:
+            raise SystemExit("LLM_PROVIDER=sarvam but no SARVAM_API_KEY is set (see .env.example)")
+        return SarvamHTTP(config.sarvam_api_key, config.sarvam_model)
+    try:
+        return get_llm(config)
+    except LLMError as exc:   # the same refusal PR 72's factory gave when no key is set
+        raise SystemExit(str(exc))
+
+
 def make_decision_pipeline(config):
-    if not config.mock_llm and not config.api_key:
-        raise SystemExit("MOCK_LLM=0 but no ANTHROPIC_API_KEY is set (see .env.example)")
-    llm = ScriptedDecisionModel() if config.mock_llm else ClaudeLLM(config.api_key, config.model)
-    return DecisionPipeline(llm)
+    """The Decision Agent alone on a code stand-in Claim (kept from PR 72 so earlier runs stay comparable)."""
+    if config.mock_llm:
+        return DecisionPipeline(ScriptedDecisionModel())
+    return DecisionPipeline(_decision_llm(config))
 
 
-# The full multi-agent design registers here when it exists. Each factory returns an object with
-# run(complaint_text, metadata) -> result that has the BaselineResult attributes used below.
-ARCHITECTURES = {"baseline": make_baseline, "decision_pipeline": make_decision_pipeline}
+def make_multi_agent(config):
+    """Intake, Decision and Communication agents plus the Evidence module and rule engine (ADR 0009)."""
+    if config.mock_llm:
+        return Pipeline(ScriptedIntakeModel(), ScriptedDecisionModel(), ScriptedReplyModel())
+    llm = _decision_llm(config)  # the same model for every agent (ADR 0003)
+    return Pipeline(make_intake_model(llm), llm, llm)
+
+
+# Each factory returns an object with run(complaint_text, metadata) -> result that has the
+# BaselineResult attributes used below (status, recommendation, reasons, steps, tokens, ...).
+ARCHITECTURES = {"baseline": make_baseline, "decision_pipeline": make_decision_pipeline, "multi_agent": make_multi_agent}
 NOTES = {"decision_pipeline": STAND_IN_NOTE + " Not the full multi-agent design."}
 
 
@@ -96,7 +119,7 @@ def run(case_set, architecture, config, out_dir=RESULTS_DIR, final=False, allow_
     metrics = evaluate(labels, predictions, allow_mock=allow_mock)
     report = {
         "meta": {"architecture": architecture, "case_set": case_set, "final_run": bool(final),
-                 "model": "scripted mock" if config.mock_llm else config.model, "mock_mode": config.mock_llm,
+                 "model": "scripted mock" if config.mock_llm else (config.sarvam_model if config.provider == "sarvam" else config.model) + " (all agents)", "mock_mode": config.mock_llm,
                  "allow_mock": allow_mock, "limited_to": limit, "started_at": started.isoformat(timespec="seconds"),
                  "prices_usd_per_million_tokens": {"input": price_in, "output": price_out},
                  "note": ("Mock run: predictions are excluded from the metrics unless allow_mock is set, and are never a result."

@@ -1,21 +1,24 @@
 """Decision pipeline: the Decision Agent run end to end on a raw complaint, for evaluation.
 
-Intake has no real model prompt yet, so the Claim comes from a crude code STAND-IN: the transaction
-reference by pattern, and a claimed category only when the text says the customer did not make the
-payment (the same markers the scripted baseline model uses). Evidence is the three read-only lookups
-(ADR 0009 is only proposed). This measures Decision given a simple Claim, not the full multi-agent
-design, and the results file says so. No Communication step, so no reply draft. It reads no labels.
+An adapter kept from PR 72 so the Decision Agent can still be measured on its own. Intake has no model here: the Claim
+comes from the scripted, label-free reader used in mock mode (`ScriptedIntakeModel`, regular expressions only), so
+this measures Decision given a simple Claim, not the full three-agent design, and the results file says so.
+Evidence and the rule results come from the same code as the orchestrator (`gather_evidence`, `plan_rules`), and the
+Decision Agent is the single one in `agents/decision.py`. No Communication step, so no reply draft. It reads no labels.
 """
 import time
 from dataclasses import dataclass, field
 from typing import Optional
 
 from .agents.decision import decide
+from .evidence import gather_evidence
 from .lookup import REF_PATTERN, MockBanking
-from .mock_models import REF, UNAUTH
+from .mock_models import ScriptedIntakeModel
+from .orchestrator import plan_rules
 from .rules import RuleEngine
 
-STAND_IN_NOTE = "Claim extracted by a code stand-in, not the Intake Agent; evidence is the three lookups; no Communication step."
+STAND_IN_NOTE = ("Claim extracted by a code stand-in (scripted regular-expression reader), not the Intake Agent; evidence and rules come from the "
+                 "same code as the orchestrator; no Communication step.")
 
 
 @dataclass
@@ -33,10 +36,7 @@ class PipelineResult:
 
 
 def stand_in_claim(text: str, metadata: dict) -> dict:
-    ref = REF.search(text or "")
-    unauth = any(m in (text or "") for m in UNAUTH)
-    return {"txn_ref": ref.group() if ref else None, "received_at": metadata["received_at"],
-            "claimed_category": "wrongly_debited" if unauth else None}
+    return ScriptedIntakeModel()(text or "", {"complaint_id": metadata.get("complaint_id"), **metadata})
 
 
 class DecisionPipeline:
@@ -47,15 +47,19 @@ class DecisionPipeline:
         started = time.perf_counter()
         claim = stand_in_claim(complaint, metadata)
         is_mock = bool(getattr(self.llm, "is_mock", False))
-        if not claim["txn_ref"] or not REF_PATTERN.match(claim["txn_ref"]):
+        ref = (claim.get("transaction_ref") or {}).get("value")
+        if not ref or not REF_PATTERN.match(ref):
             return PipelineResult("human_review", reasons=["no usable transaction reference in the complaint"],
                                   steps=[{"claim": claim, "note": STAND_IN_NOTE}], is_mock=is_mock,
                                   elapsed_seconds=round(time.perf_counter() - started, 4))
-        d = decide(self.llm, claim["txn_ref"], claim["received_at"], claim["claimed_category"],
-                   self.banking.all_systems(claim["txn_ref"]), self.engine)
+        evidence = gather_evidence(ref, self.banking)
+        received = metadata["received_at"][:10]
+        rules = plan_rules(claim, evidence, received, self.engine)
+        d = decide(self.llm, claim, evidence.to_dict(), rules, received)
+        usage = getattr(self.llm, "usage", None)
         return PipelineResult(
             d.status, d.recommendation, d.reasons,
-            steps=[{"claim": claim, "note": STAND_IN_NOTE}, {"facts": d.facts},
+            steps=[{"claim": claim, "note": STAND_IN_NOTE}, {"facts": d.shown},
                    {"rejected_recommendation": d.rejected_recommendation}],
-            llm_calls=d.attempts, tool_calls=3, is_mock=d.is_mock,
-            elapsed_seconds=round(time.perf_counter() - started, 4), tokens=d.tokens)
+            llm_calls=d.llm_calls, tool_calls=3, is_mock=d.is_mock,
+            elapsed_seconds=round(time.perf_counter() - started, 4), tokens=dict(usage) if usage else None)

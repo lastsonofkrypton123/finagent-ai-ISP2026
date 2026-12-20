@@ -7,6 +7,7 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlsplit
 
 DEFAULT_MODEL = "claude-haiku-5-5"  # ADR 0003: Haiku first, switch by changing CLAUDE_MODEL
 DEFAULT_SARVAM_MODEL = "sarvam-105b"  # Sarvam chat model, for Indian-language replies
@@ -31,12 +32,21 @@ def parse_env_text(text: str) -> dict:
     return values
 
 
+def _project_origin(url: str) -> str:
+    """The project URL without any path. The Supabase quickstart shows .../rest/v1/, but every caller adds its own path."""
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}" if parts.scheme and parts.netloc else url
+
+
 @dataclass(frozen=True)
 class Config:
     model: str = DEFAULT_MODEL
     mock_llm: bool = True
     api_key: Optional[str] = field(default=None, repr=False)
-    provider: str = "claude"  # "claude" or "sarvam"
+    provider: str = "claude"  # "claude", "sarvam" or "openai" (any OpenAI-compatible service)
+    compat_base_url: Optional[str] = None
+    compat_model: Optional[str] = None
+    compat_api_key: Optional[str] = field(default=None, repr=False)
     sarvam_model: str = DEFAULT_SARVAM_MODEL
     sarvam_api_key: Optional[str] = field(default=None, repr=False)
     supabase_url: Optional[str] = None
@@ -57,18 +67,24 @@ def load_config(env_path: Optional[Path] = None, environ: Optional[dict] = None)
     sarvam_key = values.get("SARVAM_API_KEY", "").strip()
     if sarvam_key in ("", "your-sarvam-key-here"):
         sarvam_key = None
-    supabase_url = values.get("NEXT_PUBLIC_SUPABASE_URL", "").strip() or None
+    supabase_url = _project_origin(values.get("NEXT_PUBLIC_SUPABASE_URL", "").strip()) or None
     supabase_key = values.get("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "").strip()
     if supabase_key in ("", "your-supabase-publishable-key-here"):
         supabase_key = None
     provider = values.get("LLM_PROVIDER", "claude").strip().lower() or "claude"
-    if provider not in ("claude", "sarvam"):
-        raise ValueError(f"LLM_PROVIDER must be claude or sarvam, got {provider!r}")
+    if provider not in ("claude", "sarvam", "openai"):
+        raise ValueError(f"LLM_PROVIDER must be claude, sarvam or openai, got {provider!r}")
+    compat_key = values.get("OPENAI_COMPAT_API_KEY", "").strip()
+    if compat_key in ("", "your-key-here"):
+        compat_key = None
     return Config(
         model=values.get("CLAUDE_MODEL", "").strip() or DEFAULT_MODEL,
         mock_llm=flag in _TRUE,
         api_key=key,
         provider=provider,
+        compat_base_url=values.get("OPENAI_COMPAT_BASE_URL", "").strip() or None,
+        compat_model=values.get("OPENAI_COMPAT_MODEL", "").strip() or None,
+        compat_api_key=compat_key,
         sarvam_model=values.get("SARVAM_MODEL", "").strip() or DEFAULT_SARVAM_MODEL,
         sarvam_api_key=sarvam_key,
         supabase_url=supabase_url,

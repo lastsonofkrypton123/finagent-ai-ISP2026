@@ -61,14 +61,14 @@ The prototype will use synthetic transaction records, simulated banking logs and
 - Progress log: [LOG.md](LOG.md)
 - Design decisions: [docs/decisions/](docs/decisions/) (ADRs 0001 to 0009) and the development plan: [docs/planning/IMPLEMENTATION_PLAN.md](docs/planning/IMPLEMENTATION_PLAN.md)
 - Intended architecture (ADR 0009, adopted by Rudra on 19 December 2026, **pending confirmation by Aryan and Ahmad**): three AI agents (Intake, Decision, Communication) plus a deterministic Python Evidence module, with a single-agent baseline for comparison. Open blockers are listed in docs/planning/IMPLEMENTATION_PLAN.md section 8.
-- Development status (19 December 2026): prototype in progress, not complete. Details:
+- Development status (20 December 2026): prototype in progress, not complete. Details:
 
 | Status | What |
 |---|---|
-| **Implemented** (on `main`, 158 tests pass) | Three JSON mock banking systems and read-only lookups; `rules.json` and rule engine; 60 labelled synthetic cases (40 dev, 20 held out); config and LLM wrapper with mock mode and optional Sarvam; single-agent baseline; metrics and `run_eval`; Intake Agent; Communication Agent; Supabase read helper; wireframes 01 to 06; 18 Dec `website/index.html` |
-| **Partially implemented** | Live model calls: mock mode is tested; a live Claude API run needs credits and is untried (Sarvam is optional). Supabase: helper only, no table or ADR for its role. Evidence: lookups exist, but no `evidence.py` yet |
-| **Unmerged** (remote branches only) | `claude/adoring-keller-78p92p`: current expo website (primary, merges cleanly). `claude/sweet-thompson-avbxuz`: live Intake complaint box (`web.py`, `intake_model.py`) plus an older duplicate `site/`. `mcp-readonly-tools`: MCP server and FastMCP client, a Decision Agent with a mock model, `investigation.py` (needs reconciling with canonical lookups, rules and `vocab.py`; its ADR numbers 0008 and 0009 collide). `claude/compassionate-cray-2rzqgl`: off-topic `forecast.py`. `claude/intake-prototype-throwaway`: prototype, not for main |
-| **Pending** (not built anywhere) | `evidence.py`; Decision Agent on `main`; orchestrator; three-agent design registered in the evaluation; HTML approval screen; results dashboard; live baseline run; Aryan and Ahmad confirming ADR 0009 |
+| **Implemented** (on `main`, 158 tests pass) | Three JSON mock banking systems and read-only lookups; `rules.json` and rule engine; 60 labelled synthetic cases (40 dev, 20 held out); config and LLM wrapper with mock mode and optional Sarvam; single-agent baseline; metrics and `run_eval`; Intake Agent; Communication Agent; Supabase read helper; wireframes 01 to 06; expo website in `website/` (3D home, how it works, mock-mode sandbox, trust page, team page, Supabase login UI; the 18 Dec page is kept as `website/entrance.html`) |
+| **Built on `integrate/website-adoring-keller`, not yet merged to `main`** (20 Dec 2026, 216 tests pass) | **Pipeline:** Intake Agent, `evidence.py` (deterministic code), rule check (code), Decision Agent (`agents/decision.py`, every answer checked by code), Communication Agent (draft reply in the complaint's language, never sent), chained by `orchestrator.py`; registered in the evaluation as `multi_agent`. **Server and site:** `python tools/run_web.py` serves the site plus `/api/intake`, `/api/draft-reply`, `/api/case` and `/api/ocr`, all behind a Supabase sign-in check, rate limit and size limits; the Try page has a live case box (with image upload) that shows every step, a "Run this case live" button on each sandbox case, and an officer decision panel that records a choice in the page only (nothing stored or sent); the Trust page shows measured results from real runs. **OCR:** Sarvam Vision reads PNG or JPEG images into the complaint box (checked by the user on a real call). **Models:** `LLM_PROVIDER` is `claude`, `sarvam` or `openai` (any OpenAI-compatible service, tested with fakes only); the first real run used `sarvam-105b` for all three agents. **Results:** with Sarvam on the 40 dev cases, run 1 scored 24/40 strict (60%) and, after fixes made by reading its failures, run 2 scored 39/40 (97.5%), which is optimistic; the held-out set has not been run, there is no real baseline run and no cost figure. Known limitation: DEV-037 (Intake does not extract the working-day count). |
+| **Unmerged** (remote branches only) | `claude/sweet-thompson-avbxuz`: only its older duplicate `site/` is left unmerged (its live Intake code was ported, see Partially implemented). `mcp-readonly-tools`: MCP server and FastMCP client, a Decision Agent with a mock model, `investigation.py` (needs reconciling with canonical lookups, rules and `vocab.py`; its ADR numbers 0008 and 0009 collide). `claude/compassionate-cray-2rzqgl`: off-topic `forecast.py`. `claude/intake-prototype-throwaway`: prototype, not for main |
+| **Not done or not verified** | Held-out run (once, only after the design is frozen); real single-agent baseline run (needs an Anthropic key) and a comparison with it; cost per case; Supabase against a real project beyond the user's own sign-in; native-speaker review of Hindi, Gujarati and the 8 assumed languages; rule currency (no rule is confirmed current); MCP tools branch (`mcp-readonly-tools`) reconciliation; an ADR for the Decision model choice and OCR; wireframes 03 to 05 and the presentation deck still show the older design; ADR 0009 was adopted by Rudra alone and no teammate has confirmed it |
 
 
 **Verification status:** sources were checked by an automated process. Manual verification has started but is **not complete**; no individual source is recorded as manually confirmed yet.
@@ -100,6 +100,19 @@ This repository holds our team's work on applying agentic AI to finance.
 ### Database (Supabase PostgreSQL)
 
 The officer-workspace database is **built and loaded, but no application code reads it yet**. Six validated migrations in `supabase/migrations/` (design: `docs/design/database/`) are applied to the project, with row-level security, a `private` schema for helper functions, a mock-bank schema that the API does not expose, and a restricted backend login whose credentials live only in `.env` (`RESOLVEUPI_BACKEND_DSN`, see `.env.example`). The 40 synthetic development complaints and their 38 / 38 / 37 mock records are loaded (`tools/load_dev_data.py`); the held-out set and ground truth are not in the database. Check the setup with `python tools/validate_migrations.py` (throwaway PostgreSQL) and `python tools/verify_backend_role.py` (real project, rolled back); both need `psycopg` (ADR 0010).
+### Run the website and the agents on your laptop (branch `integrate/website-adoring-keller`)
+
+```powershell
+copy .env.example .env      # then fill in your own values; .env is git-ignored, never commit it
+python tools/run_web.py     # open http://localhost:8000
+```
+
+Without keys, `python tools/run_web.py --mock --no-auth` runs everything with scripted stand-in models (plumbing only, not a result).
+For real models set in `.env`: `MOCK_LLM=0`, `LLM_PROVIDER=sarvam` and `SARVAM_API_KEY` (or `LLM_PROVIDER=openai` with the three
+`OPENAI_COMPAT_*` values), plus the two `NEXT_PUBLIC_SUPABASE_*` values for sign-in. Restart the server after editing `.env`.
+Evaluate on the development cases with `python -m evaluation.run_eval --set dev --architecture multi_agent`
+(set `MOCK_LLM=1` for a no-cost plumbing check). The held-out set may be run once, at the very end, with `--set eval --final`.
+After a real run, `python tools/build_results_data.py` refreshes the Trust page numbers. Use only invented complaints: models and OCR are third-party services.
 
 ```bash
 git clone https://github.com/lastsonofkrypton123/finagent-ai-ISP2026.git
