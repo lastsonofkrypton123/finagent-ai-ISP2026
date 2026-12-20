@@ -53,7 +53,7 @@ class MigrationFilesStayOutOfTheRuntime(unittest.TestCase):
 
     def test_vocab_tables_match_vocab_py(self):
         from resolveupi.vocab import ACTIONS, ROOT_CAUSES
-        sql = (ROOT / "supabase" / "migrations" / "20261220150001_types_and_reference.sql").read_text(encoding="utf-8")
+        sql = (ROOT / "supabase" / "migrations" / "20261220093618_types_and_reference.sql").read_text(encoding="utf-8")
         seeded = set(re.findall(r"^\s+\('([a-z_]+)', '", sql, re.M))
         self.assertEqual(seeded, set(ROOT_CAUSES) | set(ACTIONS))
 
