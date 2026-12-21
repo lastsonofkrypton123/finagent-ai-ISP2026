@@ -5,7 +5,10 @@ access token is used, and the database's row-level security decides: only an act
 a decision, only as themselves, only an admin or senior officer may override, and only auditors and admins may read the audit log.
 Nothing here moves money or sends a message: the decision is a record, and the reply stays a draft.
 """
+import hashlib
 import json
+import threading
+import time
 import urllib.error
 import urllib.request
 from typing import Optional
@@ -93,3 +96,42 @@ class OfficerDecisions:
             return 502, {"error": "The database service could not be reached."}
         return 200, {"entries": rows if isinstance(rows, list) else [],
                      "note": "Only auditors and admins can see audit entries; for other roles this list is empty."}
+
+
+STAFF = ("officer", "senior_officer", "admin")
+READERS = STAFF + ("auditor",)
+
+
+class RoleGate:
+    """Is this signed-in user an ACTIVE member of staff here, and in which role?
+
+    Asks Supabase as the user (their own token, so row-level security lets them read only their own profile). A sign-up is
+    not staff: without an active officer profile the answer is None and the API refuses. Good answers are remembered briefly.
+    """
+
+    def __init__(self, url: Optional[str], key: Optional[str], transport=_urlopen, ttl: float = 60.0, clock=time.monotonic):
+        self._api = OfficerDecisions(url, key, transport)
+        self._ttl, self._clock, self._seen, self._lock = ttl, clock, {}, threading.Lock()
+
+    def role(self, token: str, uid: str) -> Optional[str]:
+        """The active role, or None (no profile, inactive). Raises OSError when Supabase cannot be asked."""
+        if not self._api.configured or not UUID_RE.match(uid or ""):
+            return None
+        digest, now = hashlib.sha256(token.encode("utf-8")).hexdigest(), self._clock()
+        with self._lock:
+            hit = self._seen.get(digest)
+            if hit and now - hit[1] < self._ttl:
+                return hit[0]
+        try:
+            rows = self._api._call("GET", f"/rest/v1/officer_profiles?id=eq.{uid}&select=role,active", token)
+        except urllib.error.HTTPError as exc:
+            if exc.code in (401, 403):
+                return None
+            raise OSError("profile lookup failed") from None
+        except (urllib.error.URLError, TimeoutError, ValueError):
+            raise OSError("profile lookup failed") from None
+        role = rows[0]["role"] if isinstance(rows, list) and rows and rows[0].get("active") is True else None
+        with self._lock:
+            self._seen = {k: v for k, v in self._seen.items() if now - v[1] < self._ttl}
+            self._seen[digest] = (role, now)
+        return role

@@ -44,6 +44,10 @@ export async function createAuth(cfg, onChange) {
     async signIn(email, password) {
       return client.auth.signInWithPassword({ email, password });
     },
+    async signInWithGoogle() {
+      // Supabase sends the visitor to Google and back to this page (PKCE); detectSessionInUrl completes the sign-in.
+      return client.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+    },
     async signUp(email, password) {
       return client.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
     },

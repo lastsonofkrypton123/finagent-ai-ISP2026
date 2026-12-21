@@ -206,6 +206,11 @@ function wireLogin() {
     const { error } = await auth.resetPassword(email);
     authMsg(error ? 'err' : 'ok', error ? auth.friendly(error) : 'If that email has an account, a reset link is on its way.');
   });
+  $('#google-btn').addEventListener('click', async () => {
+    if (!auth) return authMsg('info', 'Sign-in is not configured on this server.');
+    const { error } = await auth.signInWithGoogle();
+    if (error) authMsg('err', /provider is not enabled|unsupported provider/i.test(error.message || '') ? 'Google sign-in is not enabled on this Supabase project yet.' : auth.friendly(error));
+  });
   $('#auth-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!auth) return authMsg('info', 'Sign-in is not set up on this server yet. The team needs to add the Supabase URL and publishable key (see website/README.md).');

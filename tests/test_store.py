@@ -244,3 +244,111 @@ class RoutesOverHttp(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ActiveStaffOnly(unittest.TestCase):
+    """A sign-up is not staff: every data route needs an ACTIVE officer profile (role gate)."""
+
+    PROFILES = {"officer-tok": ("officer", True), "auditor-tok": ("auditor", True), "inactive-tok": ("officer", False)}
+
+    def setUp(self):
+        import threading
+        import urllib.request
+        from http.server import ThreadingHTTPServer
+        from tests.test_intake_model_and_web import EchoLLM, FakeSupabase
+        from resolveupi.decisions import RoleGate
+        from resolveupi.web import IntakeService, RateLimit, SupabaseAuth, make_handler
+        users = {t: OFFICER for t in (*self.PROFILES, "stranger-tok")}
+
+        def rest(request):
+            token = request.get_header("Authorization")[7:]
+            if request.get_method() == "GET" and "officer_profiles" in request.full_url:
+                role = self.PROFILES.get(token)
+                return json.dumps([{"role": role[0], "active": role[1]}] if role else []).encode()
+            return transport_ok(request)
+        self.store = FakeStore()
+        self.store.list_runs = lambda n=30: []
+        self.store.audit = lambda *a: None
+        handler = make_handler(IntakeService(EchoLLM()), RateLimit(per_minute=100), ROOT / "website",
+                               SupabaseAuth("https://p.supabase.co", "pub", transport=FakeSupabase(users)),
+                               inbox=CaseInbox(ROOT / "data" / "cases"), store=self.store, decisions=OfficerDecisions("https://p.supabase.co", "pub", rest),
+                               roles=RoleGate("https://p.supabase.co", "pub", rest))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (server.shutdown(), server.server_close()))
+        self.base = f"http://127.0.0.1:{server.server_address[1]}"
+        self.urlopen, self.Request = urllib.request.urlopen, urllib.request.Request
+
+    def code(self, method, path, token, body=b"{}"):
+        req = self.Request(self.base + path, method=method, data=body if method == "POST" else None,
+                           headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+        try:
+            with self.urlopen(req, timeout=10) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    def test_a_signed_up_stranger_and_an_inactive_officer_are_refused_everywhere(self):
+        for token in ("stranger-tok", "inactive-tok"):
+            for method, path in (("GET", "/api/runs"), ("GET", "/api/cases"), ("POST", "/api/case"), ("POST", "/api/ocr"),
+                                 ("POST", f"/api/runs/{RUN}/decision")):
+                with self.subTest(token=token, path=path):
+                    self.assertEqual(self.code(method, path, token), 403)
+
+    def test_an_active_officer_gets_through(self):
+        self.assertEqual(self.code("GET", "/api/runs", "officer-tok"), 200)
+        self.assertEqual(self.code("POST", f"/api/runs/{RUN}/decision", "officer-tok", json.dumps(GOOD).encode()), 201)
+
+    def test_an_auditor_may_read_history_but_not_decide_or_run_cases(self):
+        self.assertEqual(self.code("GET", "/api/runs", "auditor-tok"), 200)
+        self.assertEqual(self.code("POST", f"/api/runs/{RUN}/decision", "auditor-tok", json.dumps(GOOD).encode()), 403)
+        self.assertEqual(self.code("POST", "/api/case", "auditor-tok"), 403)
+
+
+class ServerlessAdapter(unittest.TestCase):
+    """The Vercel adapter, built from environment variables only."""
+
+    def serve(self, environ):
+        import threading
+        from http.server import ThreadingHTTPServer
+        from resolveupi.serverless import build_handler
+        server = ThreadingHTTPServer(("127.0.0.1", 0), build_handler(environ))
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (server.shutdown(), server.server_close()))
+        return f"http://127.0.0.1:{server.server_address[1]}"
+
+    def get(self, base, original, method="GET", headers=None):
+        import urllib.request
+        req = urllib.request.Request(f"{base}/api/index?__p={original}", method=method, headers=headers or {},
+                                     data=b"{}" if method == "POST" else None)
+        try:
+            with urllib.request.urlopen(req, timeout=10) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, e.read()
+
+    def test_unconfigured_fails_closed_and_serves_no_data(self):
+        base = self.serve({})
+        self.assertEqual(self.get(base, "/api/cases")[0], 503)           # auth not configured: nothing is served
+        self.assertEqual(self.get(base, "/api/runs")[0], 404)            # no database configured: route off
+        self.assertEqual(self.get(base, "/api/health")[0], 200)
+
+    def test_configured_requires_a_token_on_every_data_route(self):
+        base = self.serve({"NEXT_PUBLIC_SUPABASE_URL": "https://p.supabase.co", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "pub"})
+        for path in ("/api/cases", "/api/case", "/api/ocr", "/api/intake", "/api/draft-reply"):
+            with self.subTest(path=path):
+                self.assertEqual(self.get(base, path, "GET" if path == "/api/cases" else "POST")[0], 401)
+
+    def test_only_api_paths_and_supabase_config_are_reachable(self):
+        base = self.serve({})
+        for original in ("/index.html", "/../.env", "/etc/passwd", "", "/apix"):
+            with self.subTest(original=original):
+                self.assertEqual(self.get(base, original)[0], 404)
+        self.assertEqual(self.get(base, "/supabase-config.js")[0], 200)
+
+    def test_no_env_file_is_read_and_the_mock_and_heldout_are_off(self):
+        base = self.serve({"MOCK_LLM": "1"})
+        import json
+        health = json.loads(self.get(base, "/api/health")[1])
+        self.assertFalse(health["case"])                                    # no Sarvam key in the environment: no pipeline, no mock fallback
+        self.assertEqual(health["auth"], "not_configured")

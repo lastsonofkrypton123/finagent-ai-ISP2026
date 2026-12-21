@@ -36,7 +36,7 @@ from .mock_models import ScriptedDecisionModel, ScriptedIntakeModel, ScriptedRep
 from .ocr import MAX_IMAGE_BYTES, MAX_TEXT, SarvamVisionOCR, ScriptedOCR
 from .orchestrator import Pipeline
 from .store import DEV_REF, UUID_RE, RunStore, StoreError
-from .decisions import OfficerDecisions
+from .decisions import READERS, STAFF, OfficerDecisions, RoleGate
 from .config import ROOT, load_config
 from .llm import LLMError, SarvamHTTP, get_llm
 
@@ -316,7 +316,7 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
                  allow_origins=(), supabase=(None, None), replies: Optional[ReplyService] = None,
                  cases: Optional[CaseService] = None, ocr: Optional[OcrService] = None,
                  inbox: Optional[CaseInbox] = None, store: Optional[RunStore] = None,
-                 decisions: Optional[OfficerDecisions] = None):
+                 decisions: Optional[OfficerDecisions] = None, roles: Optional[RoleGate] = None):
     """`auth` None means no sign-in check (local development only). Otherwise a bad or missing token is refused."""
     gate = threading.BoundedSemaphore(4)  # at most four model calls at once
     allowed = tuple(o.strip().rstrip("/") for o in allow_origins if o and o.strip() and o.strip() != "*")
@@ -391,6 +391,15 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
             ctype = MIME.get(target.suffix.lower(), "application/octet-stream")
             self._send(200, target.read_bytes(), ctype, head)
 
+        def _drain(self):
+            """Read a small unread request body before answering a refusal, so the client gets the answer and not a reset connection."""
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                return
+            if 0 < length <= MAX_BODY:
+                self.rfile.read(length)
+
         def _token(self) -> str:
             header = self.headers.get("Authorization") or ""
             return header[7:].strip() if header.lower().startswith("bearer ") else ""
@@ -398,7 +407,7 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
         def _runs(self, path: str):
             if store is None:
                 return self._json(404, {"error": "Database mode is off on this server (start it with --db)."})
-            who, refused = self._caller()
+            who, refused = self._caller(READERS)
             if refused:
                 return self._json(*refused)
             parts = path.strip("/").split("/")          # api runs [id [audit]]
@@ -418,6 +427,8 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
 
         def _decide(self, run_id: str):
             who, refused = self._caller()
+            if refused or auth is None or decisions is None or store is None:
+                self._drain()
             if refused:
                 return self._json(*refused)
             if auth is None or decisions is None or store is None:
@@ -442,8 +453,22 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
                     body["audited"] = False
             self._json(status, body)
 
-        def _caller(self):
-            """(who, None) when the request may go on, else (None, (status, body))."""
+        def _caller(self, allowed=STAFF):
+            """(who, None) when the request may go on, else (None, (status, body)).
+
+            With a role gate (database mode, public deployments) the signed-in user must also be an ACTIVE member of staff."""
+            who, refused = self._signed_in()
+            if refused or roles is None or auth is None:
+                return who, refused
+            try:
+                role = roles.role(self._token(), who)
+            except OSError:
+                return None, (502, {"error": "The role check could not reach the database service."})
+            if role not in allowed:
+                return None, (403, {"error": "Your account is not an active officer on this system. Ask an admin to activate your profile."})
+            return who, None
+
+        def _signed_in(self):
             if auth is None:
                 return self.client_address[0], None
             if not auth.configured:
@@ -471,8 +496,9 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
                        "/api/ocr": (ocr or OcrService(None)).handle}.get(route)
             if handler is None:
                 return self._json(404, {"error": "Not found."})
-            who, refused = self._caller()  # before reading the body, so strangers cost nothing
+            who, refused = self._caller()  # before the model or the database is touched, so strangers cost nothing
             if refused:
+                self._drain()
                 return self._json(*refused)
             try:
                 length = int(self.headers.get("Content-Length", "0"))
@@ -546,14 +572,15 @@ def main(argv=None):
         except StoreError as exc:
             ap.error(f"--db: {exc}")
     decisions = OfficerDecisions(config.supabase_url, config.supabase_key) if store else None
+    roles = RoleGate(config.supabase_url, config.supabase_key) if store and auth is not None else None   # database mode: only active staff
     handler = make_handler(IntakeService(llm), RateLimit(), SITE, auth,
                            [o for o in args.allow_origin.split(",") if o],
                            (config.supabase_url, config.supabase_key), ReplyService(llm), CaseService(pipeline, store=store), OcrService(reader),
-                           CaseInbox(ROOT / "data" / "cases", args.include_heldout), store, decisions)
+                           CaseInbox(ROOT / "data" / "cases", args.include_heldout), store, decisions, roles)
     server = Server((args.host, args.port), handler)
     print(f"site and /api/intake on http://{args.host}:{args.port}/  (Ctrl+C to stop)")
     print("model:", getattr(llm, "model", "none (intake will answer 503)"))
-    print("database:", "ON (investigations are saved; officer decisions need a signed-in officer)" if store else "off (JSON-only demo mode)")
+    print("database:", "ON (investigations are saved; only ACTIVE officer profiles may use the API; decisions need a signed-in officer)" if store else "off (JSON-only demo mode)")
     if args.mock:
         print("MOCK: /api/case runs scripted stand-in models; results prove the plumbing, not model quality.")
     print("sign-in check:", "OFF (--no-auth, local only)" if auth is None else
