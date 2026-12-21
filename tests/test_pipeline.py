@@ -51,11 +51,20 @@ class DecisionChecks(unittest.TestCase):
         self.ev = gather_evidence("TXN2026DEV0023").to_dict()
         self.claim = {"claimed_category": {"value": "failed"}}
         self.good = {"root_cause": "conflicting_records_amount", "expected_action": "escalate_conflicting_records",
-                     "escalate": True, "rule_id": None, "compensation_inr": None, "evidence_ids": self.ev["evidence_ids"]}
+                     "escalate": True, "rule_id": None, "compensation_inr": None, "evidence_ids": self.ev["evidence_ids"],
+                     "reasoning": "The core banking and switch amounts differ, so a person must resolve it."}
 
     def test_good_answer_passes(self):
         forced = must_escalate(self.ev, [], self.claim)
         self.assertEqual(validate(self.good, self.ev, [], forced), [])
+
+    def test_reasoning_is_mandatory_and_not_blank(self):
+        forced = must_escalate(self.ev, [], self.claim)
+        without = {k: v for k, v in self.good.items() if k != "reasoning"}
+        for name, answer in (("absent", without), ("blank", dict(self.good, reasoning="  ")),
+                             ("null", dict(self.good, reasoning=None)), ("not text", dict(self.good, reasoning=5))):
+            with self.subTest(name):
+                self.assertTrue(any("reasoning" in p for p in validate(answer, self.ev, [], forced)), name)
 
     def test_escalation_cannot_be_lowered(self):
         forced = must_escalate(self.ev, [], self.claim)

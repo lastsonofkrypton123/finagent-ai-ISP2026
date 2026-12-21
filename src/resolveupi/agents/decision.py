@@ -204,8 +204,8 @@ def validate(output, evidence: dict, rules: list, forced: list, claim: Optional[
             if cause not in options:
                 out.append(f"root_cause {cause!r} does not fit the evidence; allowed here: {', '.join(options)}")
     reasoning = output.get("reasoning")
-    if reasoning is not None and (not isinstance(reasoning, str) or not reasoning.strip()):
-        out.append("reasoning must be non-empty text")   # absent is tolerated (the integration branch's tests rely on it)
+    if not isinstance(reasoning, str) or not reasoning.strip():
+        out.append("reasoning is missing or blank: the officer needs a short explanation")
     return out
 
 
