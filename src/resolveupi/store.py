@@ -48,7 +48,7 @@ def dsn_shape(dsn: str) -> dict:
         u = urlsplit(dsn or "")
         host = u.hostname or ""
         user = unquote(u.username or "")
-        return {"scheme": u.scheme, "port": u.port, "host_kind": ("session/transaction pooler" if ".pooler.supabase.com" in host
+        return {"scheme": u.scheme, "port": u.port, "host_kind": ("session/transaction pooler" if host.endswith(".pooler.supabase.com")
                 else "direct db host" if host.startswith("db.") else "other" if host else "missing"),
                 "user_is_role_dot_project": bool(re.match(r"^[a-z0-9_]+\.[a-z0-9]{20}$", user)), "has_password": bool(u.password),
                 "database": u.path.lstrip("/") or None, "sslmode": (re.search(r"sslmode=([a-z-]+)", u.query) or [None, None])[1],

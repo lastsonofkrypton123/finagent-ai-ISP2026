@@ -330,8 +330,9 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
         def _cors(self):
             origin = (self.headers.get("Origin") or "").rstrip("/")
             self.send_header("Vary", "Origin")
-            if origin and origin in allowed:
-                self.send_header("Access-Control-Allow-Origin", origin)
+            match = next((a for a in allowed if a == origin and a.isprintable()), None)   # send our own configured value, never the request's text
+            if match:
+                self.send_header("Access-Control-Allow-Origin", match)
 
         def _send(self, status: int, body: bytes, ctype: str, head: bool = False):
             self.send_response(status)
