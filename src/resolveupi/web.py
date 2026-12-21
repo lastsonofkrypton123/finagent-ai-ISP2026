@@ -35,6 +35,8 @@ from .agents.intake_model import make_intake_model
 from .mock_models import ScriptedDecisionModel, ScriptedIntakeModel, ScriptedReplyModel
 from .ocr import MAX_IMAGE_BYTES, MAX_TEXT, SarvamVisionOCR, ScriptedOCR
 from .orchestrator import Pipeline
+from .store import DEV_REF, UUID_RE, RunStore, StoreError
+from .decisions import OfficerDecisions
 from .config import ROOT, load_config
 from .llm import LLMError, SarvamHTTP, get_llm
 
@@ -200,12 +202,13 @@ class ReplyService:
 class CaseService:
     """Runs a whole complaint through the pipeline: Intake, Evidence, rules, Decision, then a DRAFT reply."""
 
-    def __init__(self, pipeline: Optional[Pipeline], counter_start: int = 1):
+    def __init__(self, pipeline: Optional[Pipeline], counter_start: int = 1, store=None):
         self.pipeline = pipeline
+        self.store = store          # optional RunStore: when set, every investigation is also saved in the database
         self._n = counter_start
         self._lock = threading.Lock()
 
-    def handle(self, payload) -> tuple:
+    def handle(self, payload, who=None) -> tuple:
         if self.pipeline is None:
             return 503, {"error": "No model is configured on this server, so the case cannot be run."}
         if not isinstance(payload, dict) or not isinstance(payload.get("complaint"), str):
@@ -223,8 +226,18 @@ class CaseService:
         metadata = {"complaint_id": f"C-WEB-{number:04d}",
                     "received_at": datetime.now(IST).replace(microsecond=0).isoformat(),
                     "language_hint": hint}
+        source = "typed"
+        ref = payload.get("complaint_id")
+        if isinstance(ref, str) and DEV_REF.match(ref):      # an inbox case; the store checks the text matches the stored complaint
+            metadata["complaint_id"], source = ref, "inbox"
         body = self.pipeline.run(text, metadata).to_dict()
-        body.update(metadata=metadata, mock=body["is_mock"])
+        body.update(metadata=metadata, mock=body["is_mock"], saved=False, run_id=None)
+        if self.store is not None:
+            try:
+                body["run_id"] = self.store.save_run(text, metadata, body, source, who)
+                body["saved"] = True
+            except StoreError as exc:
+                body["save_error"] = str(exc)      # the answer is still shown; it just was not stored
         return 200, body
 
 
@@ -302,7 +315,8 @@ def supabase_config_js(url: Optional[str], key: Optional[str]) -> str:
 def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: Optional[SupabaseAuth],
                  allow_origins=(), supabase=(None, None), replies: Optional[ReplyService] = None,
                  cases: Optional[CaseService] = None, ocr: Optional[OcrService] = None,
-                 inbox: Optional[CaseInbox] = None):
+                 inbox: Optional[CaseInbox] = None, store: Optional[RunStore] = None,
+                 decisions: Optional[OfficerDecisions] = None):
     """`auth` None means no sign-in check (local development only). Otherwise a bad or missing token is refused."""
     gate = threading.BoundedSemaphore(4)  # at most four model calls at once
     allowed = tuple(o.strip().rstrip("/") for o in allow_origins if o and o.strip() and o.strip() != "*")
@@ -363,6 +377,8 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
                 if refused:
                     return self._json(*refused)
                 return self._json(200, inbox.list())
+            if path == "/api/runs" or path.startswith("/api/runs/"):
+                return self._runs(path)
             if path.startswith("/api/"):
                 return self._json(404, {"error": "Not found."})
             if path == "/supabase-config.js":
@@ -374,6 +390,57 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
                 return self._json(404, {"error": "Not found."})
             ctype = MIME.get(target.suffix.lower(), "application/octet-stream")
             self._send(200, target.read_bytes(), ctype, head)
+
+        def _token(self) -> str:
+            header = self.headers.get("Authorization") or ""
+            return header[7:].strip() if header.lower().startswith("bearer ") else ""
+
+        def _runs(self, path: str):
+            if store is None:
+                return self._json(404, {"error": "Database mode is off on this server (start it with --db)."})
+            who, refused = self._caller()
+            if refused:
+                return self._json(*refused)
+            parts = path.strip("/").split("/")          # api runs [id [audit]]
+            try:
+                if len(parts) == 2:
+                    return self._json(200, {"runs": store.list_runs()})
+                if len(parts) == 3:
+                    run = store.get_run(parts[2])
+                    return self._json(200, run) if run else self._json(404, {"error": "No such investigation."})
+                if len(parts) == 4 and parts[3] == "audit" and decisions is not None:
+                    if auth is None:
+                        return self._json(403, {"error": "The audit history is read as the signed-in officer; sign-in is off."})
+                    return self._json(*decisions.audit(self._token(), parts[2]))
+            except StoreError as exc:
+                return self._json(502, {"error": str(exc)})
+            return self._json(404, {"error": "Not found."})
+
+        def _decide(self, run_id: str):
+            who, refused = self._caller()
+            if refused:
+                return self._json(*refused)
+            if auth is None or decisions is None or store is None:
+                return self._json(403, {"error": "Recording a decision needs the database mode and a signed-in officer."})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                length = -1
+            if length < 0 or length > MAX_BODY:
+                return self._json(413, {"error": "The request is too large."})
+            try:
+                payload = json.loads(self.rfile.read(length) or b"null")
+            except ValueError:
+                return self._json(400, {"error": "The request is not valid JSON."})
+            status, body = decisions.record(self._token(), who, run_id, payload)
+            if status == 201:
+                try:
+                    store.audit("officer", who, "officer_decision_" + payload["decision"], run_id,
+                                {"override_action": payload.get("override_action"), "reply_edited": bool(payload.get("final_reply_text"))})
+                    body["audited"] = True
+                except StoreError:
+                    body["audited"] = False
+            self._json(status, body)
 
         def _caller(self):
             """(who, None) when the request may go on, else (None, (status, body))."""
@@ -395,6 +462,9 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
 
         def do_POST(self):
             route = self.path.split("?", 1)[0]
+            parts = route.strip("/").split("/")
+            if len(parts) == 4 and parts[:2] == ["api", "runs"] and parts[3] == "decision":
+                return self._decide(parts[2])
             handler = {"/api/intake": service.handle,
                        "/api/draft-reply": (replies or ReplyService(service.llm)).handle,
                        "/api/case": (cases or CaseService(None)).handle,
@@ -419,7 +489,7 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
             if not gate.acquire(timeout=5):
                 return self._json(503, {"error": "The intake agent is busy. Try again shortly."})
             try:
-                status, body = handler(payload)
+                status, body = handler(payload, who) if route == "/api/case" else handler(payload)
             except LLMError:
                 status, body = 502, {"error": "The language model could not be reached."}
             finally:
@@ -454,6 +524,7 @@ def main(argv=None):
     ap.add_argument("--allow-origin", default="", help="origin(s) allowed to call /api from another site (comma separated)")
     ap.add_argument("--mock", action="store_true", help="run /api/case with scripted stand-in models (no model key needed; plumbing demo only)")
     ap.add_argument("--include-heldout", action="store_true", help="also list the 20 held-out complaints in the inbox (running them counts as looking at them)")
+    ap.add_argument("--db", action="store_true", help="save every investigation in the Supabase database (needs psycopg and RESOLVEUPI_BACKEND_DSN in .env); without it the JSON-only demo runs")
     ap.add_argument("--no-auth", action="store_true", help="skip the Supabase sign-in check (local development only)")
     args = ap.parse_args(argv)
     if args.no_auth and args.host not in LOOPBACK:
@@ -466,13 +537,23 @@ def main(argv=None):
     else:
         pipeline = Pipeline(make_intake_model(llm), llm, llm) if llm is not None else None
     reader = ScriptedOCR() if args.mock else (SarvamVisionOCR(config.sarvam_api_key) if config.sarvam_api_key else None)
+    store = None
+    if args.db:
+        from .store import load_dsn
+        try:
+            store = RunStore(load_dsn())
+            store.list_runs(1)                       # fail now, not in front of an audience
+        except StoreError as exc:
+            ap.error(f"--db: {exc}")
+    decisions = OfficerDecisions(config.supabase_url, config.supabase_key) if store else None
     handler = make_handler(IntakeService(llm), RateLimit(), SITE, auth,
                            [o for o in args.allow_origin.split(",") if o],
-                           (config.supabase_url, config.supabase_key), ReplyService(llm), CaseService(pipeline), OcrService(reader),
-                           CaseInbox(ROOT / "data" / "cases", args.include_heldout))
+                           (config.supabase_url, config.supabase_key), ReplyService(llm), CaseService(pipeline, store=store), OcrService(reader),
+                           CaseInbox(ROOT / "data" / "cases", args.include_heldout), store, decisions)
     server = Server((args.host, args.port), handler)
     print(f"site and /api/intake on http://{args.host}:{args.port}/  (Ctrl+C to stop)")
     print("model:", getattr(llm, "model", "none (intake will answer 503)"))
+    print("database:", "ON (investigations are saved; officer decisions need a signed-in officer)" if store else "off (JSON-only demo mode)")
     if args.mock:
         print("MOCK: /api/case runs scripted stand-in models; results prove the plumbing, not model quality.")
     print("sign-in check:", "OFF (--no-auth, local only)" if auth is None else

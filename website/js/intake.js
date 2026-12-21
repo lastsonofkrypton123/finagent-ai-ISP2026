@@ -115,18 +115,49 @@ function renderReply(rep) {
 const CHECKS = ['I read the evidence from all three systems.', 'I checked the rule result and any amount against it.',
   'I read the draft reply and edited it if needed.'];
 
-// The officer's decision stays in this browser tab: nothing is stored, sent or changed anywhere (no money, no records, no message).
+let tokenGetter = null;   // set by initIntake: the signed-in visitor's access token
+let pickedRef = null;     // the inbox complaint the box was last filled from (the server checks the text still matches)
+
+async function api(path, options) {
+  const token = tokenGetter ? await tokenGetter() : null;
+  const res = await fetch(path, { ...(options || {}), headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token } });
+  let body = null; try { body = await res.json(); } catch (e) { /* not JSON */ }
+  return { ok: res.ok, status: res.status, body };
+}
+
+// The officer's decision. When the investigation was saved in the database it is recorded there as this officer (the database
+// decides whether their role allows it); otherwise it stays in this browser tab. Either way nothing is sent, reversed or paid.
 function renderOfficer(r, getReplyBox) {
   const rec = r.recommendation;
   const result = h('div', { role: 'status', 'aria-live': 'polite' });
   const boxes = CHECKS.map((t) => h('input', { type: 'checkbox' }));
   const approve = h('button', { type: 'button', class: 'btn btn-ok', disabled: true }, !rec ? 'Take over this case' : rec.escalate ? 'Approve escalation' : 'Approve recommendation');
   const reject = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Reject and escalate to a senior officer');
-  const done = (msg) => { approve.disabled = true; reject.disabled = true; boxes.forEach((b) => { b.disabled = true; });
-    clear(result); result.append(h('div', { class: 'banner' }, msg + ' Recorded in this page only. Nothing was sent, reversed or paid.')); };
+  const lock = (on) => { approve.disabled = on || !boxes.every((x) => x.checked); reject.disabled = on; boxes.forEach((b) => { b.disabled = on; }); };
+  const done = async (msg, kind) => {
+    clear(result);
+    if (!r.run_id) { lock(true); result.append(h('div', { class: 'banner' }, msg + ' Recorded in this page only. Nothing was sent, reversed or paid.')); return; }
+    lock(true);
+    const replyBox = getReplyBox();
+    const edited = replyBox && r.reply && replyBox.value !== r.reply.text ? replyBox.value : null;
+    const res = await api('api/runs/' + r.run_id + '/decision', { method: 'POST', body: JSON.stringify({
+      decision: kind, checklist: boxes.map((b) => b.checked), final_reply_text: edited }) });
+    if (res.ok && res.body && res.body.saved) {
+      result.append(h('div', { class: 'banner' }, msg + ' Saved in the database as your decision' + (res.body.audited ? ' and written to the audit log' : '') + '. Nothing was sent, reversed or paid.'));
+      const audit = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Show audit history');
+      const list = h('pre', {});
+      audit.addEventListener('click', async () => {
+        const a = await api('api/runs/' + r.run_id + '/audit');
+        list.textContent = a.ok ? (a.body.entries.length ? a.body.entries.map((e) => e.at.slice(0, 19) + '  ' + e.actor_kind + '  ' + e.action).join('\n') : a.body.note) : ((a.body && a.body.error) || 'Could not load the audit history.');
+      });
+      result.append(audit, list);
+    } else {
+      lock(false); boxes.forEach((b) => { b.disabled = false; });
+      result.append(h('div', { class: 'banner msg msg-err' }, (res.body && res.body.error) || 'The decision could not be saved (' + res.status + '). Nothing was recorded.'));
+    } };
   boxes.forEach((b) => b.addEventListener('change', () => { approve.disabled = !boxes.every((x) => x.checked); }));
-  approve.addEventListener('click', () => done((rec ? 'Approved by you.' : 'Taken over by you.') + (getReplyBox() && getReplyBox().value !== (r.reply && r.reply.text) ? ' The reply was edited.' : '')));
-  reject.addEventListener('click', () => done('Rejected: escalated to a senior officer.'));
+  approve.addEventListener('click', () => done((rec ? 'Approved by you.' : 'Taken over by you.') + (getReplyBox() && getReplyBox().value !== (r.reply && r.reply.text) ? ' The reply was edited.' : ''), 'approved'));
+  reject.addEventListener('click', () => { boxes.forEach((b) => { b.checked = false; }); done('Rejected: escalated to a senior officer.', 'rejected_escalate'); });
   return h('div', { class: 'panel stage' }, h('h3', {}, '6. Officer decision ', h('span', { class: 'faint' }, '(a human decides)')),
     h('p', { class: 'muted' }, 'The agents only recommend. Tick each point to unlock Approve.'),
     ...CHECKS.map((t, i) => h('label', { class: 'check' }, boxes[i], ' ' + t)),
@@ -145,11 +176,13 @@ function render(out, r) {
     renderIntake(r), renderEvidence(ev), renderRules(r.rules, ev), renderDecision(r), renderReply(r.reply),
     renderOfficer(r, () => out.querySelector('textarea')),
     h('details', { class: 'panel' }, h('summary', {}, 'Audit trail (every step, as data)'), h('pre', {}, JSON.stringify(r.steps, null, 2))),
-    h('p', { class: 'muted' }, 'A human officer makes every decision. Nothing here moved money, changed a record or contacted a customer, and nothing was stored.'));
+    h('p', { class: 'muted' }, 'A human officer makes every decision. Nothing here moved money, changed a record or contacted a customer. ' +
+      (r.saved ? 'This investigation is saved in the database (run ' + r.run_id.slice(0, 8) + ').' : 'Nothing was stored' + (r.save_error ? ' (' + r.save_error + ')' : '') + '.')));
   if (r.mock) out.append(h('div', { class: 'banner' }, 'Mock mode: scripted stand-in models answered, not a real language model. This shows the plumbing only.'));
 }
 
 export function initIntake({ root, getToken, isSignedIn }) {
+  tokenGetter = getToken;
   const box = h('textarea', { id: 'complaint', rows: 5, maxlength: MAX, 'aria-label': 'Invented complaint text' });
   const lang = h('select', { id: 'lang', 'aria-label': 'Complaint language' },
     ...[['auto', 'Detect automatically'], ['en', 'English'], ['hi', 'Hindi'], ['gu', 'Gujarati'], ['hinglish', 'Hinglish'], ['bn', 'Bengali'], ['ta', 'Tamil'],
@@ -214,7 +247,7 @@ export function initIntake({ root, getToken, isSignedIn }) {
       const res = await fetch('api/case', {
         method: 'POST', signal: ctl.signal,
         headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token },
-        body: JSON.stringify({ complaint: text, language_hint: lang.value }),
+        body: JSON.stringify({ complaint: text, language_hint: lang.value, complaint_id: pickedRef }),
       });
       let body = null;
       try { body = await res.json(); } catch (e) { /* not JSON: handled below */ }
@@ -243,7 +276,7 @@ export function initIntake({ root, getToken, isSignedIn }) {
   const inboxNote = h('p', { class: 'muted', role: 'status', 'aria-live': 'polite' });
   const loadInbox = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Load the complaint inbox');
   const pickCase = (c, run) => {
-    box.value = c.text.slice(0, MAX); box.dispatchEvent(new Event('input'));
+    pickedRef = c.id; box.value = c.text.slice(0, MAX); box.dispatchEvent(new Event('input'));
     lang.value = [...lang.options].some((o) => o.value === c.language_hint) ? c.language_hint : 'auto';
     clear(out); status.textContent = '';
     if (run) form.requestSubmit(); else box.focus();
@@ -267,12 +300,27 @@ export function initIntake({ root, getToken, isSignedIn }) {
     } catch (e) { inboxNote.textContent = 'The inbox could not be reached. Open this site through python tools/run_web.py.'; }
   });
 
+  // Saved investigations (database mode only).
+  const histList = h('div', { class: 'inbox-list' });
+  const histNote = h('p', { class: 'muted', role: 'status', 'aria-live': 'polite' });
+  const loadHist = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Show saved investigations');
+  loadHist.addEventListener('click', async () => {
+    clear(histList); histNote.textContent = 'Loading…';
+    if (!isSignedIn()) { histNote.textContent = 'Sign in first.'; return; }
+    const res = await api('api/runs');
+    if (!res.ok || !res.body || !Array.isArray(res.body.runs)) { histNote.textContent = (res.body && res.body.error) || 'Saved investigations could not be loaded (' + res.status + ').'; return; }
+    histNote.textContent = res.body.runs.length + ' saved investigation(s), newest first.';
+    res.body.runs.forEach((x) => histList.append(h('div', { class: 'inbox-row' },
+      h('strong', {}, x.complaint_ref), ' ', h('span', { class: 'faint' }, String(x.created_at).slice(0, 16).replace('T', ' ') + (x.is_mock ? ' · mock' : ''))),
+      h('p', { class: 'muted' }, (x.root_cause || 'no recommendation') + ' → ' + (x.expected_action || x.status) + (x.decision ? ' · officer: ' + x.decision : ' · awaiting an officer'))));
+  });
+
   root.append(
     h('h2', { id: 'h-live' }, 'Live: run a whole case'),
     h('div', { class: 'panel' },
       h('p', {}, h('strong', {}, 'Where cases come from. '),
         'Three ways in: (1) the complaint inbox below, which lists the synthetic complaints the server holds; (2) paste or type a complaint; (3) upload an image of one and OCR reads it. The reference in the text is then looked up in three mock systems.'),
-      loadInbox, inboxNote, inboxList),
+      loadInbox, inboxNote, inboxList, ' ', loadHist, histNote, histList),
     h('div', { class: 'banner', role: 'note' }, h('strong', {}, 'Invented complaints only. '),
       'This box sends your text to three AI agents on this server (Intake, Decision, Communication) and runs ordinary code for the evidence and the rule. Use the reference of a sample case (TXN2026DEV0001 and similar) so the three mock systems have records. Do not type real names, account numbers or UPI IDs. Nothing is stored.'),
     form, out);
