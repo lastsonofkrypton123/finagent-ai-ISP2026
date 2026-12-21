@@ -1,0 +1,5 @@
+{
+  "models": {"dev_multi_agent_20261220-004257.json": "sarvam-105b (all agents; the file says claude-haiku-5-5 by a since-fixed labelling mistake)"},
+  "dev_multi_agent_20261220-004257.json": "Run 1, before any fixes. The model was sarvam-105b for all three agents. 12 of the 16 misses were the Decision call running out of tokens while Sarvam was thinking, and those cases went to a person.",
+  "dev_multi_agent_20261220-005455.json": "Run 2, after fixes made by reading run 1's development failures (larger token budget, and a code check that the chosen cause fits the evidence). Optimistic for that reason: the held-out set is the fair test and has not been run."
+}
