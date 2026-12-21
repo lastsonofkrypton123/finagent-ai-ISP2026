@@ -105,6 +105,49 @@ class Orchestrator(unittest.TestCase):
         self.assertIsNone(r.evidence)
 
 
+class CaseInboxTests(unittest.TestCase):
+    """The inbox serves complaint text only, needs sign-in, and keeps the held-out set out by default."""
+
+    def _server(self, include_heldout):
+        import threading
+        from http.server import ThreadingHTTPServer
+        from tests.test_intake_model_and_web import EchoLLM, FakeSupabase
+        from resolveupi.web import CaseInbox, IntakeService, RateLimit, SupabaseAuth, make_handler
+        auth = SupabaseAuth("https://p.supabase.co", "pub-key", transport=FakeSupabase({"good": "user-1"}))
+        handler = make_handler(IntakeService(EchoLLM()), RateLimit(per_minute=100), ROOT / "website", auth,
+                               inbox=CaseInbox(ROOT / "data" / "cases", include_heldout))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (server.shutdown(), server.server_close()))
+        return f"http://127.0.0.1:{server.server_address[1]}"
+
+    def _get(self, base, token=None):
+        import json
+        import urllib.error
+        import urllib.request
+        req = urllib.request.Request(base + "/api/cases", headers={"Authorization": "Bearer " + token} if token else {})
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, json.loads(e.read())
+
+    def test_requires_sign_in(self):
+        self.assertEqual(self._get(self._server(False))[0], 401)
+
+    def test_lists_dev_cases_without_labels(self):
+        status, body = self._get(self._server(False), "good")
+        self.assertEqual(status, 200)
+        self.assertEqual(body["count"], 40)
+        self.assertFalse(body["heldout_included"])
+        self.assertTrue(all(c["set"] == "dev" and set(c) == {"id", "set", "received_at", "language_hint", "text"} for c in body["cases"]))
+
+    def test_heldout_only_when_asked(self):
+        status, body = self._get(self._server(True), "good")
+        self.assertEqual((status, body["count"]), (200, 60))
+        self.assertEqual(sum(c["set"] == "held-out" for c in body["cases"]), 20)
+
+
 if __name__ == "__main__":
     unittest.main()
 

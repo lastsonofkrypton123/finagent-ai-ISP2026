@@ -354,3 +354,6 @@ body:not([data-route="home"]):not([data-route="login"]) #scene { opacity: 0.45; 
 .facts-row__q { grid-column: 2; font-size: .85rem; color: var(--muted, #9aa3b2); }
 .facts-row__v.missing { font-style: italic; opacity: .7; }
 @media (max-width: 560px) { .facts-row { grid-template-columns: 1fr; } .facts-row__q { grid-column: 1; } }
+.inbox-list { max-height: 360px; overflow-y: auto; margin-top: 10px; }
+.inbox-row { padding: 10px 0; border-top: 1px solid rgba(255,255,255,.08); }
+.inbox-row p { margin: 4px 0 8px; }

@@ -238,8 +238,41 @@ export function initIntake({ root, getToken, isSignedIn }) {
     form.requestSubmit();
   });
 
+  // The complaint inbox: the synthetic complaints the agents work from, listed by the server as a bank's queue would be.
+  const inboxList = h('div', { class: 'inbox-list' });
+  const inboxNote = h('p', { class: 'muted', role: 'status', 'aria-live': 'polite' });
+  const loadInbox = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Load the complaint inbox');
+  const pickCase = (c, run) => {
+    box.value = c.text.slice(0, MAX); box.dispatchEvent(new Event('input'));
+    lang.value = [...lang.options].some((o) => o.value === c.language_hint) ? c.language_hint : 'auto';
+    clear(out); status.textContent = '';
+    if (run) form.requestSubmit(); else box.focus();
+  };
+  loadInbox.addEventListener('click', async () => {
+    clear(inboxList); inboxNote.textContent = '';
+    if (!isSignedIn()) { inboxNote.textContent = 'Sign in first.'; return; }
+    inboxNote.textContent = 'Loading…';
+    try {
+      const token = await getToken();
+      const res = await fetch('api/cases', { headers: { authorization: 'Bearer ' + token } });
+      let body = null; try { body = await res.json(); } catch (e) { /* handled below */ }
+      if (!res.ok || !body || !Array.isArray(body.cases)) { inboxNote.textContent = (body && body.error) || 'The inbox could not be loaded (' + res.status + ').'; return; }
+      inboxNote.textContent = body.count + ' synthetic complaints from ' + body.source + '. ' +
+        (body.heldout_included ? 'The held-out set is included: running those counts as looking at them.' : 'The 20 held-out complaints are not listed; they are kept for the final test.');
+      body.cases.forEach((c) => inboxList.append(h('div', { class: 'inbox-row' },
+        h('strong', {}, c.id), ' ', h('span', { class: 'faint' }, (c.language_hint || 'auto') + ' · ' + String(c.received_at || '').slice(0, 10)),
+        h('p', { class: 'muted' }, c.text.length > 140 ? c.text.slice(0, 140) + '…' : c.text),
+        h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => pickCase(c, false) }, 'Open in the box'), ' ',
+        h('button', { type: 'button', class: 'btn btn-primary', onclick: () => pickCase(c, true) }, 'Run this case'))));
+    } catch (e) { inboxNote.textContent = 'The inbox could not be reached. Open this site through python tools/run_web.py.'; }
+  });
+
   root.append(
     h('h2', { id: 'h-live' }, 'Live: run a whole case'),
+    h('div', { class: 'panel' },
+      h('p', {}, h('strong', {}, 'Where cases come from. '),
+        'Three ways in: (1) the complaint inbox below, which lists the synthetic complaints the server holds; (2) paste or type a complaint; (3) upload an image of one and OCR reads it. The reference in the text is then looked up in three mock systems.'),
+      loadInbox, inboxNote, inboxList),
     h('div', { class: 'banner', role: 'note' }, h('strong', {}, 'Invented complaints only. '),
       'This box sends your text to three AI agents on this server (Intake, Decision, Communication) and runs ordinary code for the evidence and the rule. Use the reference of a sample case (TXN2026DEV0001 and similar) so the three mock systems have records. Do not type real names, account numbers or UPI IDs. Nothing is stored.'),
     form, out);

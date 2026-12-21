@@ -228,6 +228,34 @@ class CaseService:
         return 200, body
 
 
+class CaseInbox:
+    """The complaint queue: the synthetic complaints the agents work from, as a bank's inbox would hold them.
+
+    Only complaint text and metadata are served, never the ground-truth labels. The 20 held-out complaints are left
+    out unless the server is started with --include-heldout, because running them on screen is looking at them.
+    """
+
+    def __init__(self, directory: Path, include_heldout: bool = False):
+        self.directory, self.include_heldout = Path(directory), include_heldout
+
+    def _load(self, name: str, label: str) -> list:
+        path = self.directory / f"complaints_{name}.json"
+        if not path.is_file():
+            return []
+        out = []
+        for c in json.loads(path.read_text(encoding="utf-8")).get("complaints", []):
+            out.append({"id": c["complaint_id"], "set": label, "received_at": c.get("received_at"),
+                        "language_hint": c.get("language_hint", "auto"), "text": c["text"]})
+        return out
+
+    def list(self) -> dict:
+        items = self._load("dev", "dev")
+        if self.include_heldout:
+            items += self._load("eval", "held-out")
+        return {"cases": items, "count": len(items), "heldout_included": self.include_heldout,
+                "source": "data/cases (synthetic)"}
+
+
 class OcrService:
     """Reads the text in an uploaded image. The text goes back to the officer to check; nothing is stored."""
 
@@ -273,7 +301,8 @@ def supabase_config_js(url: Optional[str], key: Optional[str]) -> str:
 
 def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: Optional[SupabaseAuth],
                  allow_origins=(), supabase=(None, None), replies: Optional[ReplyService] = None,
-                 cases: Optional[CaseService] = None, ocr: Optional[OcrService] = None):
+                 cases: Optional[CaseService] = None, ocr: Optional[OcrService] = None,
+                 inbox: Optional[CaseInbox] = None):
     """`auth` None means no sign-in check (local development only). Otherwise a bad or missing token is refused."""
     gate = threading.BoundedSemaphore(4)  # at most four model calls at once
     allowed = tuple(o.strip().rstrip("/") for o in allow_origins if o and o.strip() and o.strip() != "*")
@@ -327,6 +356,13 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
             if path == "/api/health":
                 return self._json(200, {"intake": service.llm is not None, "case": cases is not None and cases.pipeline is not None, "ocr": ocr is not None and ocr.reader is not None,
                                         "auth": "off" if auth is None else ("required" if auth.configured else "not_configured")})
+            if path == "/api/cases":
+                if inbox is None:
+                    return self._json(404, {"error": "Not found."})
+                _, refused = self._caller()
+                if refused:
+                    return self._json(*refused)
+                return self._json(200, inbox.list())
             if path.startswith("/api/"):
                 return self._json(404, {"error": "Not found."})
             if path == "/supabase-config.js":
@@ -417,6 +453,7 @@ def main(argv=None):
     ap.add_argument("--sarvam", action="store_true", help="use Sarvam (key from SARVAM_API_KEY in .env)")
     ap.add_argument("--allow-origin", default="", help="origin(s) allowed to call /api from another site (comma separated)")
     ap.add_argument("--mock", action="store_true", help="run /api/case with scripted stand-in models (no model key needed; plumbing demo only)")
+    ap.add_argument("--include-heldout", action="store_true", help="also list the 20 held-out complaints in the inbox (running them counts as looking at them)")
     ap.add_argument("--no-auth", action="store_true", help="skip the Supabase sign-in check (local development only)")
     args = ap.parse_args(argv)
     if args.no_auth and args.host not in LOOPBACK:
@@ -431,7 +468,8 @@ def main(argv=None):
     reader = ScriptedOCR() if args.mock else (SarvamVisionOCR(config.sarvam_api_key) if config.sarvam_api_key else None)
     handler = make_handler(IntakeService(llm), RateLimit(), SITE, auth,
                            [o for o in args.allow_origin.split(",") if o],
-                           (config.supabase_url, config.supabase_key), ReplyService(llm), CaseService(pipeline), OcrService(reader))
+                           (config.supabase_url, config.supabase_key), ReplyService(llm), CaseService(pipeline), OcrService(reader),
+                           CaseInbox(ROOT / "data" / "cases", args.include_heldout))
     server = Server((args.host, args.port), handler)
     print(f"site and /api/intake on http://{args.host}:{args.port}/  (Ctrl+C to stop)")
     print("model:", getattr(llm, "model", "none (intake will answer 503)"))
