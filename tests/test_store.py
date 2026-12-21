@@ -352,3 +352,36 @@ class ServerlessAdapter(unittest.TestCase):
         health = json.loads(self.get(base, "/api/health")[1])
         self.assertFalse(health["case"])                                    # no Sarvam key in the environment: no pipeline, no mock fallback
         self.assertEqual(health["auth"], "not_configured")
+
+
+class VercelEntryPoint(unittest.TestCase):
+    """Vercel only detects a function whose file declares `class handler(BaseHTTPRequestHandler)` literally."""
+
+    def test_the_file_declares_the_class_vercel_looks_for(self):
+        import re
+        source = (ROOT / "api" / "index.py").read_text(encoding="utf-8")
+        self.assertRegex(source, re.compile(r"^class handler\(BaseHTTPRequestHandler\):", re.M))
+        self.assertNotRegex(source, re.compile(r"^handler\s*=", re.M))
+
+    def test_the_declared_class_serves_the_real_api(self):
+        import importlib.util
+        import threading
+        import urllib.request
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        spec = importlib.util.spec_from_file_location("vercel_api_index", ROOT / "api" / "index.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.assertTrue(issubclass(module.handler, BaseHTTPRequestHandler))
+        server = ThreadingHTTPServer(("127.0.0.1", 0), module.handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(lambda: (server.shutdown(), server.server_close()))
+        base = f"http://127.0.0.1:{server.server_address[1]}"
+        with urllib.request.urlopen(base + "/api/index?__p=/api/health", timeout=10) as r:
+            self.assertEqual(r.status, 200)
+        for original, code in (("/api/cases", None), ("/index.html", 404)):
+            try:
+                urllib.request.urlopen(base + "/api/index?__p=" + original, timeout=10)
+                got = 200
+            except urllib.error.HTTPError as e:
+                got = e.code
+            self.assertIn(got, (code,) if code else (401, 503))        # never served without sign-in

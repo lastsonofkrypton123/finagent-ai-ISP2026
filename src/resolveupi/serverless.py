@@ -35,16 +35,16 @@ def build_handler(environ=None):
                         ReplyService(llm), CaseService(pipeline, store=store), OcrService(reader),
                         CaseInbox(ROOT / "data" / "cases", False), store, decisions, roles)
 
-    class Handler(base):
+    class Handler(base):   # methods avoid zero-argument super(): api/index.py copies them onto the class Vercel detects
         def _restore_path(self):
             query = parse_qs(urlsplit(self.path).query)
             original = (query.get("__p") or [""])[0]
             # only the two route families this adapter serves; anything else is a 404 from the base handler
             self.path = original if original.startswith("/api/") or original == "/supabase-config.js" else "/api/not-found"
 
-        def do_GET(self): self._restore_path(); super().do_GET()
-        def do_HEAD(self): self._restore_path(); super().do_HEAD()
-        def do_POST(self): self._restore_path(); super().do_POST()
-        def do_OPTIONS(self): self._restore_path(); super().do_OPTIONS()
+        def do_GET(self): self._restore_path(); base.do_GET(self)
+        def do_HEAD(self): self._restore_path(); base.do_HEAD(self)
+        def do_POST(self): self._restore_path(); base.do_POST(self)
+        def do_OPTIONS(self): self._restore_path(); base.do_OPTIONS(self)
 
     return Handler
