@@ -299,6 +299,12 @@ class ActiveStaffOnly(unittest.TestCase):
         self.assertEqual(self.code("GET", "/api/runs", "officer-tok"), 200)
         self.assertEqual(self.code("POST", f"/api/runs/{RUN}/decision", "officer-tok", json.dumps(GOOD).encode()), 201)
 
+    def test_db_status_is_for_admins_only(self):
+        self.store.diagnose = lambda: {"ok": True}
+        self.assertEqual(self.code("GET", "/api/db-status", "officer-tok"), 403)
+        self.assertEqual(self.code("GET", "/api/db-status", "auditor-tok"), 403)
+        self.assertEqual(self.code("GET", "/api/db-status", "stranger-tok"), 403)
+
     def test_an_auditor_may_read_history_but_not_decide_or_run_cases(self):
         self.assertEqual(self.code("GET", "/api/runs", "auditor-tok"), 200)
         self.assertEqual(self.code("POST", f"/api/runs/{RUN}/decision", "auditor-tok", json.dumps(GOOD).encode()), 403)
@@ -385,3 +391,90 @@ class VercelEntryPoint(unittest.TestCase):
             except urllib.error.HTTPError as e:
                 got = e.code
             self.assertIn(got, (code,) if code else (401, 503))        # never served without sign-in
+
+
+class DatabaseDiagnostics(unittest.TestCase):
+    DSN = "postgresql://resolveupi_backend.abcdefghijklmnopqrst:Sup3r-Secret_pw@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require"
+
+    def test_shape_describes_the_string_without_its_secrets(self):
+        from resolveupi.store import dsn_shape
+        shape = dsn_shape(self.DSN)
+        self.assertEqual((shape["port"], shape["host_kind"], shape["user_is_role_dot_project"], shape["sslmode"]),
+                         (5432, "session/transaction pooler", True, "require"))
+        self.assertNotIn("Sup3r", json.dumps(shape))
+        self.assertNotIn("abcdefghijklmnopqrst", json.dumps(shape))
+        self.assertTrue(dsn_shape("postgresql://host-only")["scheme"])        # a malformed value does not crash it
+
+    def test_a_truncated_string_is_recognised(self):
+        from resolveupi.store import dsn_shape
+        self.assertFalse(dsn_shape("postgresql://resolveupi_backend.abc:pw@aws-0.pooler.supabase.com")["port"])
+        self.assertFalse(dsn_shape("postgresql://resolveupi_backend.abcdefghijklmnopqrst@host/postgres")["has_password"])
+
+    def test_sanitize_removes_the_password_user_and_whole_string(self):
+        from resolveupi.store import sanitize
+        message = f'connection to server failed: password "Sup3r-Secret_pw" for resolveupi_backend.abcdefghijklmnopqrst; {self.DSN}'
+        clean = sanitize(message, self.DSN)
+        for secret in ("Sup3r-Secret_pw", "abcdefghijklmnopqrst", "postgresql://resolveupi"):
+            self.assertNotIn(secret, clean)
+
+    def test_a_connection_failure_is_logged_with_the_real_error_type_and_no_secret(self):
+        import contextlib
+        err = io.StringIO()
+        def connect():
+            raise OSError(f"could not translate host name for {self.DSN}")
+        with contextlib.redirect_stderr(err), self.assertRaises(StoreError) as ctx:
+            RunStore(self.DSN, connect).list_runs()
+        self.assertEqual(str(ctx.exception), "The database could not be reached.")        # what the visitor sees is unchanged
+        line = json.loads(err.getvalue().strip().splitlines()[-1])
+        self.assertEqual((line["event"], line["where"], line["type"]), ("database_error", "connect", "OSError"))
+        self.assertNotIn("Sup3r", err.getvalue())
+
+    def test_the_dsn_from_the_environment_is_cleaned(self):
+        from resolveupi.store import load_dsn
+        self.assertEqual(load_dsn({"RESOLVEUPI_BACKEND_DSN": '  "postgresql://a:b@h/db"\n'}, env_path="/no/such/file"), "postgresql://a:b@h/db")
+
+
+class ReplyTokenLimit(unittest.TestCase):
+    def test_a_token_limit_is_retried_once_with_a_bigger_budget(self):
+        from resolveupi.agents.communication import draft_reply
+        from resolveupi.llm import LLMError
+        calls = []
+
+        class Thinker:
+            is_mock = False
+            def complete(self, system, user, max_tokens=1024):
+                calls.append(max_tokens)
+                if len(calls) == 1:
+                    raise LLMError("Sarvam API returned no answer text (token limit reached while thinking)")
+                return "We have received your complaint and an officer will review it."
+        d = draft_reply(Thinker(), "My payment failed", "en", {"root_cause": "x", "expected_action": "y", "escalate": True})
+        self.assertEqual(calls, [4096, 8192])
+        self.assertTrue(d.text)
+
+    def test_other_failures_are_not_retried_and_the_officer_is_told(self):
+        from resolveupi.agents.communication import draft_reply
+        from resolveupi.llm import LLMError
+        calls = []
+
+        class Down:
+            is_mock = False
+            def complete(self, system, user, max_tokens=1024):
+                calls.append(max_tokens); raise LLMError("Sarvam API returned HTTP 401")
+        d = draft_reply(Down(), "x", "en", {})
+        self.assertEqual(calls, [4096])
+        self.assertEqual(d.text, "")
+        self.assertTrue(any("Write the reply by hand" in f for f in d.flags))
+
+    def test_still_empty_after_the_retry_gives_the_hand_written_flag(self):
+        from resolveupi.agents.communication import draft_reply
+        from resolveupi.llm import LLMError
+        calls = []
+
+        class Stuck:
+            is_mock = False
+            def complete(self, system, user, max_tokens=1024):
+                calls.append(max_tokens); raise LLMError("no answer text (token limit reached while thinking)")
+        d = draft_reply(Stuck(), "x", "en", {})
+        self.assertEqual(calls, [4096, 8192])
+        self.assertEqual(d.text, "")
+        self.assertTrue(d.flags)

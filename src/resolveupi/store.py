@@ -10,6 +10,9 @@ One investigation is saved in ONE transaction: all of it or none of it.
 import json
 import os
 import re
+import sys
+import time
+from urllib.parse import unquote, urlsplit
 import uuid
 from datetime import datetime
 from pathlib import Path
@@ -35,7 +38,36 @@ def load_dsn(environ: Optional[dict] = None, env_path: Optional[Path] = None) ->
     if path.is_file():
         values = parse_env_text(path.read_text(encoding="utf-8"))
     values.update(os.environ if environ is None else environ)
-    return values.get(DSN_NAME) or None
+    dsn = (values.get(DSN_NAME) or "").strip().strip("\"'").strip()    # a pasted value may carry quotes or a newline
+    return dsn or None
+
+
+def dsn_shape(dsn: str) -> dict:
+    """What a connection string looks like, with every secret left out: for diagnosing a bad value safely."""
+    try:
+        u = urlsplit(dsn or "")
+        host = u.hostname or ""
+        user = unquote(u.username or "")
+        return {"scheme": u.scheme, "port": u.port, "host_kind": ("session/transaction pooler" if ".pooler.supabase.com" in host
+                else "direct db host" if host.startswith("db.") else "other" if host else "missing"),
+                "user_is_role_dot_project": bool(re.match(r"^[a-z0-9_]+\.[a-z0-9]{20}$", user)), "has_password": bool(u.password),
+                "database": u.path.lstrip("/") or None, "sslmode": (re.search(r"sslmode=([a-z-]+)", u.query) or [None, None])[1],
+                "length": len(dsn or "")}
+    except ValueError:
+        return {"parse_error": True, "length": len(dsn or "")}
+
+
+def sanitize(message: str, dsn: str) -> str:
+    """An error message with the connection string, password and user taken out."""
+    text = str(message or "")
+    try:
+        u = urlsplit(dsn or "")
+        for secret in (dsn, u.password, unquote(u.password or ""), u.username, unquote(u.username or "")):
+            if secret and len(secret) > 3:
+                text = text.replace(secret, "[removed]")
+    except ValueError:
+        pass
+    return re.sub(r"postgres(?:ql)?://\S+", "postgresql://[removed]", text)[:300]
 
 
 def _jsonb(value):
@@ -57,16 +89,48 @@ class RunStore:
         self._dsn = dsn
         self._connect = connect
 
+    def _log(self, where: str, exc: Exception) -> None:
+        """One sanitized JSON line on stderr (shows in the host's runtime logs): the real error type and SQLSTATE, never a secret."""
+        print(json.dumps({"event": "database_error", "where": where, "type": type(exc).__name__,
+                          "sqlstate": getattr(exc, "sqlstate", None), "message": sanitize(str(exc), self._dsn),
+                          "dsn": dsn_shape(self._dsn)}), file=sys.stderr, flush=True)
+
     def _conn(self):
         try:
             if self._connect:
                 return self._connect()
             import psycopg
-            return psycopg.connect(self._dsn, connect_timeout=10, autocommit=False)
-        except ImportError:
+            # prepare_threshold=None: a pooler may hand each statement to a different server connection, where a
+            # server-side prepared statement from an earlier call does not exist.
+            return psycopg.connect(self._dsn, connect_timeout=15, autocommit=False, prepare_threshold=None)
+        except ImportError as exc:
+            self._log("connect", exc)
             raise StoreError("The database driver is not installed (pip install \"psycopg[binary]\").") from None
-        except Exception:
+        except Exception as exc:
+            self._log("connect", exc)
             raise StoreError("The database could not be reached.") from None
+
+    def diagnose(self) -> dict:
+        """A safe connection test for an admin: what went wrong, if anything, with secrets removed."""
+        started = time.monotonic()
+        out = {"dsn": dsn_shape(self._dsn)}
+        try:
+            conn = self._conn()
+        except StoreError as exc:
+            out.update(ok=False, stage="connect", error=str(exc), detail="see the runtime log line event=database_error")
+            return out
+        try:
+            with conn.cursor() as cur:
+                cur.execute("select current_user, (select count(*) from public.pipeline_runs)")
+                user, runs = cur.fetchone()
+            out.update(ok=True, stage="query", runs=int(runs), role_ok=str(user).startswith("resolveupi_backend"))
+        except Exception as exc:
+            self._log("diagnose", exc)
+            out.update(ok=False, stage="query", error=type(exc).__name__, sqlstate=getattr(exc, "sqlstate", None))
+        finally:
+            conn.close()
+        out["ms"] = int((time.monotonic() - started) * 1000)
+        return out
 
     # ----- writing one whole investigation -------------------------------------------------------------------------
     def save_run(self, text: str, metadata: dict, result: dict, source: str = "typed", uid: Optional[str] = None) -> str:
@@ -80,6 +144,7 @@ class RunStore:
         except StoreError:
             raise
         except Exception as exc:
+            self._log("save_run", exc)
             raise StoreError("The investigation could not be saved (" + type(exc).__name__ + ").") from None
         finally:
             conn.close()
@@ -195,7 +260,8 @@ class RunStore:
                     cur.execute("insert into public.audit_log (actor_kind, actor_id, action, entity_type, entity_id, run_id, details) "
                                 "values (%s,%s,%s,'pipeline_runs',%s,%s,%s)",
                                 (actor_kind, actor_id if actor_id and UUID_RE.match(actor_id) else None, action, run_id, run_id, _jsonb(details)))
-        except Exception:
+        except Exception as exc:
+            self._log("audit", exc)
             raise StoreError("The audit entry could not be saved.") from None
         finally:
             conn.close()
@@ -213,7 +279,8 @@ class RunStore:
                 cols = ["run_id", "complaint_ref", "dataset", "status", "is_mock", "created_at", "root_cause", "expected_action", "escalate", "decision"]
                 return [dict(zip(cols, [str(x) if isinstance(x, uuid.UUID) else (x.isoformat() if isinstance(x, datetime) else x) for x in row]))
                         for row in cur.fetchall()]
-        except Exception:
+        except Exception as exc:
+            self._log("list_runs", exc)
             raise StoreError("The saved investigations could not be read.") from None
         finally:
             conn.close()
@@ -247,7 +314,8 @@ class RunStore:
                         "recommendation": one("select * from public.recommendations where run_id = %s"),
                         "reply": one("select language, text, flags, sent, is_mock from public.reply_drafts where run_id = %s"),
                         "decisions": many("select id, officer_id, decision, checklist, final_reply_text, override_action, notes, decided_at from public.officer_decisions where run_id = %s order by decided_at")}
-        except Exception:
+        except Exception as exc:
+            self._log("get_run", exc)
             raise StoreError("The investigation could not be read.") from None
         finally:
             conn.close()

@@ -377,6 +377,13 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
                 if refused:
                     return self._json(*refused)
                 return self._json(200, inbox.list())
+            if path == "/api/db-status":
+                if store is None:
+                    return self._json(404, {"error": "Database mode is off on this server."})
+                _, refused = self._caller(("admin",))      # admins only: it says how the database connection fails
+                if refused:
+                    return self._json(*refused)
+                return self._json(200, store.diagnose())
             if path == "/api/runs" or path.startswith("/api/runs/"):
                 return self._runs(path)
             if path.startswith("/api/"):
