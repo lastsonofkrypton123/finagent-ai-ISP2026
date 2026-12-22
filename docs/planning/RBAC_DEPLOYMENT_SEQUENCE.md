@@ -1,0 +1,53 @@
+# Migration and deployment sequence for the role policy (ADR 0011)
+
+**Nothing here has been run.** Applying migration 0007 to the live Supabase project, merging, and Tier 2 testing each need the owner's separate approval.
+
+## Why the order is safe (audit entries are never doubled and never missing)
+The web server used to write the `officer_decision_*` audit entry itself, after the decision. Migration 0007 makes the database write it in the same transaction, and adds a guard that ignores the same entry when it is inserted by the backend login (a member of `resolveupi_agent`). So, for one decision:
+
+| Database | Server version | Audit entries |
+|---|---|---|
+| before 0007 | old or new (both still write their own) | 1 (the server's) |
+| after 0007 | old or new | 1 (the database's; the server's copy is ignored) |
+
+Either order of "apply the migration" and "deploy the server" is therefore safe for the audit log. Tested by cells T1 and T2 in `tools/rls_matrix.py` (one entry whether or not the backend also writes; other backend entries kept). The new server keeps its audit call on purpose until the clean-up step.
+
+## Recommended order (after approval)
+**0. Before anything.** CI green on the PR; owner has seen the Vercel preview. Note the time (`select now()`) as the cutover time.
+**1. Read-only pre-flight on the live database** (these were true on 22 Dec 2026, re-check): no row in `officer_decisions` with `decision = 'overridden'` (the new check would not matter for old rows anyway); `postgres` has `bypassrls`; `resolveupi_backend` is a member of `resolveupi_agent`; the migration list shows migrations 1 to 6 only.
+**2. Apply migration 0007** to the live project, as one migration. Then rename the file to the version Supabase records (as done for migrations 1 to 6) in a follow-up commit.
+**3. Verify (read-only).** Policies `decisions_insert` and `audit_read` have the new text; constraint `officer_decisions_override_needs_reason`, triggers `officer_decisions_audit` and `audit_log_skip_backend_decision_audit` exist; functions are in schema `private`; security advisor shows nothing new. Then, for decisions after the cutover time, each must have exactly one audit row with `details->>'decision_id' = decision.id`, and no audit row with an `officer_decision_%` action lacking `source = database`.
+**4. Merge the PR** (production deploys from `main`). Verify `/api/health`, `/api/me` returns 401 signed out, the site loads, the officer panel shows role-specific buttons for the admin account.
+**5. Tier 2** (live smoke test with dedicated accounts): only with the owner's separate approval, as proposed in `RBAC_AUDIT_2026-12-22.md`.
+**6. Later clean-up (separate PR and migration 0008).** Remove the server's own decision audit call, then drop the guard trigger `audit_log_skip_backend_decision_audit` and its function. Do this only when no deployment that still writes decision audit entries can reach the database; old preview deployments share the database, so check them first. If the guard were dropped while such a deployment is live, its copies would create duplicates.
+
+If the order is reversed (deploy first, migrate second) nothing is lost: until step 2 the server's own entry is the only one, and officers can still approve escalated cases because the database does not yet stop them.
+
+## Rollback (one transaction; only if the migration must be undone)
+The guard goes first, in the same transaction as the audit trigger, so there is no moment with neither entry (the server then writes its own again). Audit rows already written by the trigger stay (the log is append-only).
+
+```sql
+begin;
+drop trigger audit_log_skip_backend_decision_audit on public.audit_log;
+drop trigger officer_decisions_audit on public.officer_decisions;
+drop function private.skip_backend_decision_audit();
+drop function private.audit_officer_decision();
+
+drop policy audit_read on public.audit_log;
+create policy audit_read on public.audit_log for select to authenticated using (private.my_role() in ('auditor', 'admin'));
+drop function private.i_decided(uuid);
+
+drop policy decisions_insert on public.officer_decisions;
+create policy decisions_insert on public.officer_decisions for insert to authenticated
+  with check (private.is_officer() and officer_id = auth.uid() and private.run_visible(run_id)
+              and (decision <> 'overridden' or private.my_role() in ('senior_officer', 'admin')));
+drop function private.run_is_escalated(uuid);
+alter table public.officer_decisions drop constraint officer_decisions_override_needs_reason;
+commit;
+```
+Rolling back the page and server alone needs no database change. The new server also works without the migration.
+
+## What can still go wrong
+* An old preview deployment that shares the database keeps writing its audit copy: harmless while the guard exists (the copy is ignored), a source of duplicates if the guard is removed too early (step 6).
+* Officers on an old page who open an escalated case will get a clear refusal from the database after step 2; the new page shows "Refer to senior officer" instead.
+* The audit trigger and the guard were tested on PostgreSQL 16 with a stand-in for Supabase's auth; step 3 is the first check on the real service.

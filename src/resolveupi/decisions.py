@@ -16,6 +16,7 @@ from typing import Optional
 from .store import UUID_RE
 
 KINDS = ("approved", "rejected_escalate", "overridden")
+MIN_REASON = 10      # characters of written justification an override needs (the database checks it too)
 
 
 def _urlopen(request: urllib.request.Request) -> bytes:
@@ -57,6 +58,10 @@ class OfficerDecisions:
             return 400, {"error": "An override needs an action; the other decisions must not carry one."}
         if override is not None and not isinstance(override, str):
             return 400, {"error": "override_action must be text."}
+        if payload["decision"] == "overridden":
+            reason = payload.get("notes")
+            if not isinstance(reason, str) or len(reason.strip()) < MIN_REASON:
+                return 400, {"error": f"An override needs a written justification of at least {MIN_REASON} characters."}
         text = payload.get("final_reply_text")
         notes = payload.get("notes")
         for name, value in (("final_reply_text", text), ("notes", notes)):
@@ -73,7 +78,7 @@ class OfficerDecisions:
             except ValueError:
                 pass
             if exc.code in (401, 403) or detail == "42501":
-                return 403, {"error": "Your role may not record this decision (officers decide; only a senior officer or admin may override)."}
+                return 403, {"error": "Your role may not record this decision. Any officer can refer a case to a senior officer; only a senior officer or admin can approve an escalated case or override a recommendation."}
             if detail in ("23514", "23503", "22P02"):
                 return 409, {"error": "The database refused this decision (no recommendation on that run, or an unknown action)."}
             return 502, {"error": "The decision could not be saved."}
@@ -95,10 +100,11 @@ class OfficerDecisions:
         except (urllib.error.URLError, TimeoutError, OSError, ValueError):
             return 502, {"error": "The database service could not be reached."}
         return 200, {"entries": rows if isinstance(rows, list) else [],
-                     "note": "Only auditors and admins can see audit entries; for other roles this list is empty."}
+                     "note": "Auditors and admins see every audit entry. Officers see entries they made or entries on cases they decided; none were found."}
 
 
 STAFF = ("officer", "senior_officer", "admin")
+RESOLVERS = ("senior_officer", "admin")      # may approve an escalated case and may override (the database enforces the same)
 READERS = STAFF + ("auditor",)
 
 
