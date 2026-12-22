@@ -2,18 +2,22 @@
 -- NOT APPLIED to the live project yet. Apply only in the order in docs/planning/RBAC_DEPLOYMENT_SEQUENCE.md.
 -- After applying, rename this file to the version Supabase records (as for migrations 1 to 6).
 --
---  1. An override needs a written justification (at least 10 characters once trimmed). Every other check stays.
+--  1. An override needs a written justification (at least 10 characters once every kind of leading and trailing blank is
+--     removed: tabs, line breaks, Unicode spaces and invisible characters, not only ordinary spaces). Every other check stays.
 --  2. Escalated cases (the recommendation says escalate, or an officer already referred the case): any officer may refer;
 --     only a senior officer or an admin may approve or override. The database enforces this, not only the page.
 --  3. Officers and senior officers read audit entries they made, or entries on runs where they recorded a decision.
 --     Auditors and admins still read the whole log.
---  4. The database writes the audit entry for every decision in the same transaction as the decision.
+--  4. The database writes the audit entry for every decision in the same transaction as the decision; for an override the
+--     entry carries the written justification.
 --     The web server used to write it afterwards (and could fail). While old and new server versions can both run, an insert of
 --     the same entry by the backend login is ignored, so a decision never has two audit entries and never has none.
 
--- 1. Written justification for overrides
+-- 1. Written justification for overrides. btrim() alone removes only ordinary spaces, so the blank characters are listed
+--    explicitly (the same set as BLANK in src/resolveupi/decisions.py; a test keeps them equal).
 alter table public.officer_decisions add constraint officer_decisions_override_needs_reason
-  check (decision <> 'overridden' or char_length(btrim(coalesce(notes, ''))) >= 10);
+  check (decision <> 'overridden' or char_length(btrim(coalesce(notes, ''),
+    E'\u0009\u000A\u000B\u000C\u000D\u001C\u001D\u001E\u001F\u0020\u0085\u00A0\u1680\u180E\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u200B\u200C\u200D\u2028\u2029\u202F\u205F\u2060\u3000\uFEFF')) >= 10);
 
 -- 2. Escalated cases
 create function private.run_is_escalated(p_run uuid) returns boolean
@@ -50,6 +54,7 @@ begin
   insert into public.audit_log (actor_kind, actor_id, action, entity_type, entity_id, run_id, details)
   values ('officer', new.officer_id, 'officer_decision_' || new.decision::text, 'officer_decisions', new.id, new.run_id,
           jsonb_build_object('source', 'database', 'decision_id', new.id, 'override_action', new.override_action,
+                             'justification', case when new.decision = 'overridden' then new.notes end,
                              'reply_edited', new.final_reply_text is not null));
   return new;
 end $$;
@@ -64,7 +69,9 @@ revoke all on function private.audit_officer_decision() from public, anon, authe
 create function private.skip_backend_decision_audit() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  if new.action like 'officer\_decision\_%' and exists (
+  -- Only a direct insert is a server's copy. The database's own entry arrives from inside the decision trigger (depth 2)
+  -- and is always kept, whatever roles the session holds.
+  if pg_catalog.pg_trigger_depth() = 1 and new.action like 'officer\_decision\_%' and exists (
        select 1 from pg_catalog.pg_auth_members m
        join pg_catalog.pg_roles agent on agent.oid = m.roleid and agent.rolname = 'resolveupi_agent'
        join pg_catalog.pg_roles u on u.oid = m.member and u.rolname = session_user) then

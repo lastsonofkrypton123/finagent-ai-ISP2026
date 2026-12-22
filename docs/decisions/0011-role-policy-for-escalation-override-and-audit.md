@@ -10,7 +10,7 @@ The 22 Dec 2026 access audit (`docs/planning/RBAC_AUDIT_2026-12-22.md`) and a ma
 2. **Admins** may approve and override in the academic prototype, with full audit recording.
 3. **Officers and senior officers** see audit entries they made, or entries on runs where they recorded a decision; not the global log. Auditors and admins see the whole log.
 4. **Escalation.** Any officer may *refer* a case to a senior officer (the database kind `rejected_escalate`). A case is *escalated* when the agent's recommendation says escalate or an officer already referred it. Approving or overriding an escalated case needs a senior officer or an admin (an admin counts as senior, per decision 2). Where the agent already recommends escalation, the officer's button reads **"Refer to senior officer"**; it must not imply that the recommendation was rejected.
-5. **Overrides** need a written justification of at least 10 characters after trimming, and still pass every safety constraint: all three review ticks, an existing recommendation, an action from the allowed list, the officer's own name, and only a senior officer or admin may override.
+5. **Overrides** need a written justification of at least 10 characters once every leading and trailing blank is removed (tabs, line breaks, Unicode spaces and invisible characters, not only ordinary spaces). The justification is stored with the decision and copied, as written, into its audit entry. They still pass every safety constraint: all three review ticks, an existing recommendation, an action from the allowed list, the officer's own name, and only a senior officer or admin may override.
 
 ## How it is enforced
 * **The database is the boundary** (migration `20261222100000_rbac_enforcement.sql`): a check constraint (reason), a changed insert policy for decisions (escalation), a changed read policy for the audit log, and an insert trigger that writes the audit entry in the same transaction as the decision.
@@ -23,7 +23,7 @@ The 22 Dec 2026 access audit (`docs/planning/RBAC_AUDIT_2026-12-22.md`) and a ma
 * **Keep the server's audit write and add the trigger.** That gives two entries per decision. The migration adds a guard that ignores the backend login's copy, so old and new server versions can both run during the change, and the server's call is removed in a later clean-up.
 
 ## Consequences and limits
-* The evidence is a PostgreSQL 16 scratch database with a stand-in for Supabase's auth, 178 cells; the live behaviour of the new policies is **not yet tested** (Tier 2 needs the owner's approval).
+* The evidence is a PostgreSQL 16 scratch database with a stand-in for Supabase's auth, 220 cells; the live behaviour of the new policies is **not yet tested** (Tier 2 needs the owner's approval).
 * An admin can still decide and read the whole log (decision 2), so there is no separation of duties for admins. The only admin can still demote themself; not changed.
 * The role check in the server is cached for up to 60 seconds; the database refuses at once.
 * A referred case has no assigned owner or queue yet; a senior officer sees it only through the saved investigations list.

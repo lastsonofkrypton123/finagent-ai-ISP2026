@@ -470,6 +470,7 @@ details.panel > summary { cursor: pointer; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .spinner, .pstep.is-now .pstep__dot { animation: none; } }
 
 /* Senior officer override */
+.timeline__why { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .override-box { margin-top: 20px; padding: 16px 18px; border: 1px solid var(--rose); border-radius: var(--radius-sm); background: var(--rose-soft); display: grid; gap: 12px; }
 .override-box h4 { margin: 0; }
 .override-box p { margin: 0; }

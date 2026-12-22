@@ -17,6 +17,10 @@ from .store import UUID_RE
 
 KINDS = ("approved", "rejected_escalate", "overridden")
 MIN_REASON = 10      # characters of written justification an override needs (the database checks it too)
+# Everything that does not count as writing: all characters str.isspace() accepts, plus the invisible ones it does not
+# (zero-width space and joiners, word joiner, Mongolian vowel separator, byte order mark). The database uses the same set.
+BLANK = ("\t\n\x0b\x0c\r\x1c\x1d\x1e\x1f \x85\xa0\u1680\u180e\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a"
+         "\u200b\u200c\u200d\u2028\u2029\u202f\u205f\u2060\u3000\ufeff")
 
 
 def _urlopen(request: urllib.request.Request) -> bytes:
@@ -60,7 +64,7 @@ class OfficerDecisions:
             return 400, {"error": "override_action must be text."}
         if payload["decision"] == "overridden":
             reason = payload.get("notes")
-            if not isinstance(reason, str) or len(reason.strip()) < MIN_REASON:
+            if not isinstance(reason, str) or len(reason.strip(BLANK)) < MIN_REASON:
                 return 400, {"error": f"An override needs a written justification of at least {MIN_REASON} characters."}
         text = payload.get("final_reply_text")
         notes = payload.get("notes")

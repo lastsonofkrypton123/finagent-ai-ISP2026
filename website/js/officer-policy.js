@@ -10,6 +10,10 @@ export const MIN_REASON = 10;
 export const REFER_LABEL = 'Refer to senior officer';
 export const RESOLVER_ROLES = ['senior_officer', 'admin'];
 
+// The same blank characters the server and database ignore, so the page's count matches theirs.
+const EDGE_BLANKS = /^[\s\x1c-\x1f\x85\u180e\u200b-\u200d\u2060]+|[\s\x1c-\x1f\x85\u180e\u200b-\u200d\u2060]+$/g;
+export const reasonLength = (reason) => String(reason || '').replace(EDGE_BLANKS, '').length;
+
 export const canResolve = (role) => RESOLVER_ROLES.includes(role);
 
 export function officerControls(role, rec) {
@@ -36,5 +40,5 @@ export function officerControls(role, rec) {
 
 // Override form check: an action different from the recommendation, a justification of at least MIN_REASON characters, all ticks.
 export function overrideReady({ action, reason, ticks }) {
-  return Boolean(action) && String(reason || '').trim().length >= MIN_REASON && ticks === true;
+  return Boolean(action) && reasonLength(reason) >= MIN_REASON && ticks === true;
 }

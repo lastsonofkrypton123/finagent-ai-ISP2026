@@ -12,12 +12,12 @@
 ## Headline
 | | Cells | MATCH | GAP | UNEXPECTED | INFO |
 |---|---|---|---|---|---|
-| **Before** (migrations 1 to 6, as live today) | 178 | 164 | **12** | 0 | 2 |
-| **After** (plus migration 0007) | 178 | 176 | 0 | 0 | 2 |
+| **Before** (migrations 1 to 6, as live today) | 220 | 167 | **51** | 0 | 2 |
+| **After** (plus migration 0007) | 220 | 218 | 0 | 0 | 2 |
 
 * **Zero UNEXPECTED**: every cell behaved as the 22 Dec audit predicted, so the audit's reading of the policies was right.
-* The **12 gaps** (11 in the first run, plus a 9-character-reason boundary cell added since) are four behaviours (table below). Everything else already matches, including the safety constraints (S1-S6: three ticks, a recommendation, an allowed action, own name), the auditor's read-only access, append-only audit and decisions, profile control, immediate revocation of database access, and no user access to the mock bank.
-* With migration 0007 applied, all 12 gaps close and nothing else changes. Transition cells T1 and T2 show exactly one audit entry per decision whether or not an old server version also writes its own, and other backend audit entries untouched.
+* The **51 gaps** are: the 11 from the first run; a 9-character reason (D9); 35 blank or invisible characters each accepted as a justification (D12); the justification not reaching the audit history (A6, three readers); and the privileged-session cell T3 (before the migration the database writes no entry at all). Behind them are the four behaviours (table below). Everything else already matches, including the safety constraints (S1-S6: three ticks, a recommendation, an allowed action, own name), the auditor's read-only access, append-only audit and decisions, profile control, immediate revocation of database access, and no user access to the mock bank.
+* With migration 0007 applied, all 51 gaps close and nothing else changes. Transition cells T1 and T2 show exactly one audit entry per decision whether or not an old server version also writes its own, and other backend audit entries untouched.
 
 ## Differences between current behaviour and the desired policy
 | # | Desired policy | Today | Cells |
@@ -40,7 +40,7 @@
 ## Full results: BEFORE the RBAC migration
 
 
-Run: 2026-12-22 11:00. Cells: 178. UNEXPECTED 0, GAP 12, INFO 2, MATCH 164.
+Run: 2026-12-22 14:24. Cells: 220. UNEXPECTED 0, GAP 51, INFO 2, MATCH 167.
 
 Persona names: unprofiled (signed in, no profile), inactive (officer, active=false), officer, senior (senior_officer), auditor, admin.
 Y = the action succeeds, N = refused or nothing returned, a number = rows seen.
@@ -392,6 +392,233 @@ Y = the action succeeds, N = refused or nothing returned, a number = rows seen.
 |---|---|---|---|---|
 | officer | Y | Y | Y | **MATCH** |
 
+#### D12: override justified only by 12 x U+0009 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+000A (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+000B (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+000C (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+000D (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+001C (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+001D (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+001E (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+001F (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+0020 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+0085 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+00A0 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+1680 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+180E (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2000 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2001 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2002 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2003 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2004 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2005 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2006 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2007 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2008 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2009 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+200A (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+200B (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+200C (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+200D (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2028 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2029 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+202F (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+205F (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+2060 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+3000 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### D12: override justified only by 12 x U+FEFF (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | Y | N | Y | **GAP** |
+
+#### A6: the override justification is preserved word for word and readable in the audit history (authorised readers only)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | [] | exact text | [] | **GAP** |
+| auditor | [] | exact text | [] | **GAP** |
+| admin | [] | exact text | [] | **GAP** |
+| officer | [] | [] | [] | **MATCH** |
+| unprofiled | [] | [] | [] | **MATCH** |
+| inactive | [] | [] | [] | **MATCH** |
+
+#### T3: the database's own audit entry is kept even when the session is a member of the agent role
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| privileged | 0 | 1 | 0 | **GAP** |
+
 #### B1: backend: may run a case (STAFF)
 
 | Role | Observed | Desired | Audit predicted for today | Result |
@@ -443,7 +670,7 @@ Y = the action succeeds, N = refused or nothing returned, a number = rows seen.
 
 ## Full results: AFTER the RBAC migration
 
-Run: 2026-12-22 11:01. Cells: 178. UNEXPECTED 0, GAP 0, INFO 2, MATCH 176.
+Run: 2026-12-22 14:24. Cells: 220. UNEXPECTED 0, GAP 0, INFO 2, MATCH 218.
 
 Persona names: unprofiled (signed in, no profile), inactive (officer, active=false), officer, senior (senior_officer), auditor, admin.
 Y = the action succeeds, N = refused or nothing returned, a number = rows seen.
@@ -794,6 +1021,233 @@ Y = the action succeeds, N = refused or nothing returned, a number = rows seen.
 | Role | Observed | Desired | Audit predicted for today | Result |
 |---|---|---|---|---|
 | officer | Y | Y | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+0009 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+000A (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+000B (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+000C (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+000D (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+001C (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+001D (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+001E (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+001F (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+0020 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+0085 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+00A0 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+1680 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+180E (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2000 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2001 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2002 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2003 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2004 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2005 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2006 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2007 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2008 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2009 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+200A (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+200B (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+200C (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+200D (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2028 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2029 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+202F (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+205F (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+2060 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+3000 (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### D12: override justified only by 12 x U+FEFF (blank or invisible)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | N | N | Y | **MATCH** |
+
+#### A6: the override justification is preserved word for word and readable in the audit history (authorised readers only)
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| senior | exact text | exact text | [] | **MATCH** |
+| auditor | exact text | exact text | [] | **MATCH** |
+| admin | exact text | exact text | [] | **MATCH** |
+| officer | [] | [] | [] | **MATCH** |
+| unprofiled | [] | [] | [] | **MATCH** |
+| inactive | [] | [] | [] | **MATCH** |
+
+#### T3: the database's own audit entry is kept even when the session is a member of the agent role
+
+| Role | Observed | Desired | Audit predicted for today | Result |
+|---|---|---|---|---|
+| privileged | 1 | 1 | 0 | **MATCH** |
 
 #### B1: backend: may run a case (STAFF)
 

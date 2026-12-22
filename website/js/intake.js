@@ -3,7 +3,7 @@
 // and a DRAFT customer reply in the complaint's own language. Same origin as the page, so no CORS is involved.
 // All returned text goes in with textContent (via h()), never as markup.
 import { h, clear } from './dom.js';
-import { MIN_REASON, officerControls, overrideReady } from './officer-policy.js';
+import { MIN_REASON, officerControls, overrideReady, reasonLength } from './officer-policy.js';
 
 const MAX = 2000;
 const EXAMPLES = [
@@ -59,7 +59,9 @@ function auditTimeline(entries, note) {
   return h('ol', { class: 'timeline' }, ...entries.map((e) => h('li', { class: 'timeline__item' },
     h('span', { class: 'timeline__dot', 'aria-hidden': 'true' }),
     h('div', {}, h('strong', {}, words(e.action)), ' ', tag(e.actor_kind === 'officer' || e.actor_kind === 'human' ? 'ok' : 'warn', words(e.actor_kind)),
-      h('div', { class: 'faint' }, when(e.at) + (e.actor_kind ? '' : ''))))));
+      h('div', { class: 'faint' }, when(e.at)),
+      e.details && e.details.override_action ? h('p', {}, 'Action used instead: ' + words(e.details.override_action)) : null,
+      e.details && e.details.justification ? h('p', { class: 'timeline__why' }, 'Written justification: ' + e.details.justification) : null))));
 }
 
 function stage(n, title, who, ...body) {
@@ -184,7 +186,7 @@ function renderOfficer(r, getReplyBox, me) {
     const go = h('button', { type: 'button', class: 'btn btn-danger', disabled: true }, 'Override recommendation');
     ov = { pick, reason, go };
     const refresh = () => {
-      count.textContent = reason.value.trim().length + ' of at least ' + MIN_REASON + ' characters';
+      count.textContent = reasonLength(reason.value) + ' of at least ' + MIN_REASON + ' characters';
       go.disabled = !overrideReady({ action: pick.value, reason: reason.value, ticks: allTicked() });
     };
     pick.addEventListener('change', refresh); reason.addEventListener('input', refresh);
@@ -261,6 +263,18 @@ function render(out, r, me) {
     h('p', { class: 'muted' }, 'A human officer makes every decision. Nothing here moved money, changed a record or contacted a customer. ' +
       (r.saved ? 'This investigation is saved in the database (run ' + r.run_id.slice(0, 8) + ').' : 'Nothing was stored' + (r.save_error ? ' (' + r.save_error + ')' : '') + '.')));
   if (r.mock) out.append(h('div', { class: 'banner' }, 'Mock mode: scripted stand-in models answered, not a real language model. This shows the plumbing only.'));
+}
+
+function auditToggle(runId) {
+  const box = h('div', { class: 'audit-box' });
+  const button = h('button', { type: 'button', class: 'btn btn-ghost btn-sm' }, 'Show audit history');
+  button.addEventListener('click', async () => {
+    const a = await api('api/runs/' + runId + '/audit');
+    clear(box);
+    if (a.ok) box.append(auditTimeline(a.body.entries, a.body.note));
+    else box.append(h('div', { class: 'banner msg msg-err' }, (a.body && a.body.error) || 'Could not load the audit history.'));
+  });
+  return h('div', {}, button, box);
 }
 
 export function initIntake({ root, getToken, isSignedIn }) {
@@ -425,7 +439,7 @@ export function initIntake({ root, getToken, isSignedIn }) {
       histList.append(h('article', { class: 'inbox-row run-card' },
         h('div', { class: 'inbox-row__head' }, h('strong', {}, x.complaint_ref), x.is_mock ? tag('neutral', 'mock') : null, x.escalate ? tag('warn', 'escalate') : null, h('span', { class: 'faint' }, when(x.created_at))),
         h('p', { class: 'muted' }, words(x.root_cause || 'no recommendation') + ' → ' + words(x.expected_action || x.status)),
-        h('div', { class: 'chips' }, decided)));
+        h('div', { class: 'chips' }, decided), auditToggle(x.run_id)));
     });
   });
 

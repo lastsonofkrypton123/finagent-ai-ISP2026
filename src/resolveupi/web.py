@@ -468,7 +468,8 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
             if status == 201:
                 try:
                     store.audit("officer", who, "officer_decision_" + payload["decision"], run_id,
-                                {"override_action": payload.get("override_action"), "reply_edited": bool(payload.get("final_reply_text"))})
+                                {"override_action": payload.get("override_action"), "reply_edited": bool(payload.get("final_reply_text")),
+                                 "justification": payload.get("notes") if payload["decision"] == "overridden" else None})
                     body["audited"] = True
                 except StoreError:
                     body["audited"] = False

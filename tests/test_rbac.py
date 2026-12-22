@@ -3,6 +3,7 @@ the role-aware officer panel (officer-policy.js) and the shape of migration 0007
 on a throwaway PostgreSQL by tools/rls_matrix.py (needs pgserver; see docs/planning/RBAC_DEPLOYMENT_SEQUENCE.md), because
 the standard library has no PostgreSQL. No network, no Supabase, no held-out data."""
 import json
+import re
 import shutil
 import subprocess
 import threading
@@ -12,7 +13,7 @@ import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 
-from resolveupi.decisions import MIN_REASON, RESOLVERS, STAFF, OfficerDecisions
+from resolveupi.decisions import BLANK, MIN_REASON, RESOLVERS, STAFF, OfficerDecisions
 from resolveupi.vocab import ACTIONS
 from resolveupi.web import IntakeService, RateLimit, SupabaseAuth, make_handler
 
@@ -48,6 +49,18 @@ class OverrideNeedsAWrittenReason(unittest.TestCase):
             self.assertEqual(status, 400, notes)
             self.assertIn(str(MIN_REASON), body["error"])
             self.assertEqual(t.bodies, [], "nothing may be sent to the database")
+
+    def test_every_kind_of_blank_counts_as_nothing_written(self):
+        for ch in BLANK:
+            (status, _), t = record({**self.base, "notes": ch * 12})
+            self.assertEqual((status, t.bodies), (400, []), "U+%04X" % ord(ch))
+        missing = [hex(i) for i in range(0x110000) if chr(i).isspace() and chr(i) not in BLANK]
+        self.assertEqual(missing, [], "Python counts these as space but BLANK does not")
+
+    def test_line_breaks_inside_a_real_reason_are_kept_as_written(self):
+        reason = "\n Deadline miscounted:\n\tholiday. \n"
+        (status, _), t = record({**self.base, "notes": reason})
+        self.assertEqual((status, t.bodies[0]["notes"]), (201, reason))
 
     def test_a_proper_reason_goes_through_with_the_action_and_the_reason(self):
         (status, body), t = record({**self.base, "notes": "  The deadline was counted wrongly.  "})
@@ -130,7 +143,7 @@ class OfficerPanelRules(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        script = ("import { officerControls, overrideReady, REFER_LABEL, MIN_REASON } from '" + (ROOT / "website/js/officer-policy.js").as_uri() + "';"
+        script = ("import { officerControls, overrideReady, reasonLength, REFER_LABEL, MIN_REASON } from '" + (ROOT / "website/js/officer-policy.js").as_uri() + "';"
                   "const rec = (e) => ({ escalate: e, expected_action: 'wait_and_inform_customer' });"
                   "const out = {};"
                   "for (const role of ['officer','senior_officer','admin','auditor',null]) for (const [k, r] of [['normal', rec(false)], ['escalate', rec(true)], ['none', null]])"
@@ -138,6 +151,7 @@ class OfficerPanelRules(unittest.TestCase):
                   "out.ready = [overrideReady({action:'x',reason:'a'.repeat(10),ticks:true}), overrideReady({action:'x',reason:'a'.repeat(9),ticks:true}),"
                   "  overrideReady({action:'',reason:'a'.repeat(10),ticks:true}), overrideReady({action:'x',reason:' '.repeat(12),ticks:true}), overrideReady({action:'x',reason:'a'.repeat(10),ticks:false})];"
                   "out.label = REFER_LABEL; out.min = MIN_REASON;"
+                  f"out.blank = reasonLength(String.fromCodePoint(...{json.dumps([ord(c) for c in BLANK])}).repeat(2));"
                   "console.log(JSON.stringify(out));")
         res = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True, timeout=30)
         assert res.returncode == 0, res.stderr
@@ -182,6 +196,9 @@ class OfficerPanelRules(unittest.TestCase):
             self.assertFalse(self.out[f"auditor/{kind}"]["override"])
         self.assertFalse(self.out["null/normal"]["override"])     # local demo: no override without a known role
 
+    def test_the_page_ignores_the_same_blank_characters_as_the_server(self):
+        self.assertEqual(self.out["blank"], 0)
+
     def test_override_needs_action_reason_of_ten_characters_and_all_ticks(self):
         self.assertEqual(self.out["ready"], [True, False, False, False, False])
         self.assertEqual(self.out["min"], MIN_REASON)
@@ -202,6 +219,16 @@ class MigrationShape(unittest.TestCase):
         for needle in ("officer_decisions_override_needs_reason", "private.run_is_escalated", "create policy decisions_insert",
                        "create policy audit_read", "private.i_decided", "officer_decisions_audit", "audit_log_skip_backend_decision_audit"):
             self.assertIn(needle, sql)
+
+    def test_the_database_ignores_the_same_blank_characters_as_the_server(self):
+        listed = self.sql().split("btrim(coalesce(notes, ''),")[1].split("E'")[1].split("'")[0]
+        chars = {chr(int(code, 16)) for code in re.findall(r"\\u([0-9A-F]{4})", listed)}
+        self.assertEqual(chars, set(BLANK))
+
+    def test_the_audit_entry_carries_the_justification_and_the_guard_spares_it(self):
+        sql = self.sql()
+        self.assertIn("'justification', case when new.decision = 'overridden' then new.notes end", sql)
+        self.assertIn("pg_trigger_depth() = 1", sql)
 
     def test_helpers_are_hardened_and_nothing_is_opened_to_anonymous_users(self):
         sql = self.sql().lower()

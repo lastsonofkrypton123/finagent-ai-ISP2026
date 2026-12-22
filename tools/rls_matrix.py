@@ -252,6 +252,55 @@ def main():
     cell("D11", "a referral (reject-and-escalate) needs no ticks and no justification", "officer", Y, Y,
          dec, (runs["escalate"], ids["officer"], "rejected_escalate", "[false,false,false]", None, None))
 
+    # ===== E4. Blank justifications of every kind, the justification in the audit trail, and the guard under a privileged session
+    from resolveupi.decisions import BLANK
+    for ch in BLANK:
+        cell("D12", "override justified only by 12 x U+%04X (blank or invisible)" % ord(ch), "senior", Y, N,
+             dec, (runs["normal"], ids["senior"], "overridden", ALL, "wait_and_inform_customer", ch * 12))
+    why = "Deadline miscounted:\n\tthe 5th day was a holiday."
+    read_why = ("select details->>'justification' from public.audit_log where run_id=%s and action='officer_decision_overridden'")
+
+    def justification_seen_by(reader):
+        """A senior officer overrides; `reader` then reads the audit entry through row-level security. Rolled back."""
+        conn = psycopg.connect(uri, autocommit=False)
+        try:
+            with conn.cursor() as c:
+                c.execute("set local role authenticated")
+                c.execute("select set_config('request.jwt.claim.sub', %s, true)", (ids["senior"],))
+                c.execute(dec, (runs["audited"], ids["senior"], "overridden", ALL, "wait_and_inform_customer", why))
+                c.execute("select set_config('request.jwt.claim.sub', %s, true)", (ids[reader],))
+                c.execute(read_why, (runs["audited"],))
+                return [r[0] for r in c.fetchall()]
+        finally:
+            conn.rollback()
+            conn.close()
+
+    for role, allowed in (("senior", True), ("auditor", True), ("admin", True), ("officer", False), ("unprofiled", False), ("inactive", False)):
+        got = justification_seen_by(role)
+        want = [why] if allowed else []
+        results.append({"fn": "A6", "desc": "the override justification is preserved word for word and readable in the audit history (authorised readers only)",
+                        "role": role, "observed": "exact text" if got == [why] else repr(got), "current_expected": "[]",
+                        "desired": "exact text" if allowed else "[]",
+                        "status": "MATCH" if got == want else ("GAP" if args.before else "UNEXPECTED")})
+
+    def entries_for_privileged_session():
+        """The decision is inserted by a session that is itself a member of resolveupi_agent (live 'postgres' is). Rolled back."""
+        conn = psycopg.connect(uri, autocommit=False)
+        try:
+            with conn.cursor() as c:
+                c.execute("grant resolveupi_agent to current_user")
+                c.execute(dec, (runs["audited"], ids["senior"], "overridden", ALL, "wait_and_inform_customer", why))
+                c.execute("select count(*) from public.audit_log where run_id=%s", (runs["audited"],))
+                return c.fetchone()[0]
+        finally:
+            conn.rollback()
+            conn.close()
+
+    n = entries_for_privileged_session()
+    results.append({"fn": "T3", "desc": "the database's own audit entry is kept even when the session is a member of the agent role",
+                    "role": "privileged", "observed": str(n), "current_expected": "0", "desired": "1",
+                    "status": "MATCH" if n == 1 else ("GAP" if args.before else "UNEXPECTED")})
+
     # ===== F. Backend gate (src/resolveupi/decisions.py, web.py): who may run a case, who may list saved investigations
     import urllib.error
     from resolveupi.decisions import READERS, STAFF, RoleGate
