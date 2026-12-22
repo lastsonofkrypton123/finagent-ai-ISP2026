@@ -4,6 +4,7 @@ Last updated: 22 December 2026.
 Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `LOG.md` at the end of every session.
 
 ## Current status
+- **22 Dec 2026, branch `feature/bank-api` (committed locally, not pushed or deployed):** simulated Mock Banking REST API (`bank_api/`), HTTP evidence client, API Activity panel, audit rows. 315 tests pass locally. See `docs/architecture/EXTERNAL_BANK_API.md`. Waiting for approval to push and create the second Vercel project. Open: held-out data is in the public repo and in the production function bundle.
 - **Final project: ResolveUPI AI** (UPI Dispute Resolution Agent). Team: Rudra Mehta (`lastsonofkrypton123`), Aryan Patel (`aryanp8-gif`), Ahmad (`ahmadm1506`). Repo: https://github.com/lastsonofkrypton123/finagent-ai-ISP2026 (renamed from `finagent-ai`; the old URL redirects), branch `main`, local folder `C:\dev\finagent-ai-ISP2026`.
 - Design phase complete on 14 Dec 2026 (ADRs 0001 to 0007, `IMPLEMENTATION_PLAN.md`); ADRs 0008 and 0009 added later. **Code exists** and is in progress (see status table). The older note "no code has been written" is out of date.
 - **Intended architecture (ADR 0009, adopted by Rudra 19 Dec 2026, pending confirmation by Aryan and Ahmad):** three AI agents (Intake, Decision, Communication); Evidence is a deterministic Python module (`evidence.py`, on `main`); rule engine and orchestrator are plain code; single-agent baseline stays as comparison and fallback.

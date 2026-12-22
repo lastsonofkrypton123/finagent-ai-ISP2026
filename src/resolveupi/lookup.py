@@ -17,7 +17,8 @@ SUCCESS = "success"
 MISSING = "missing"
 INVALID_REFERENCE = "invalid_reference"
 SIMULATED_FAILURE = "simulated_failure"
-STATUSES = (SUCCESS, MISSING, INVALID_REFERENCE, SIMULATED_FAILURE)
+UNAVAILABLE = "unavailable"          # a remote source that gave no usable answer (bank_client.py)
+STATUSES = (SUCCESS, MISSING, INVALID_REFERENCE, SIMULATED_FAILURE, UNAVAILABLE)
 
 SYSTEMS = ("core_banking", "upi_switch", "npci_status")
 SOURCE_IDS = {"core_banking": "SRC-CBS", "upi_switch": "SRC-SWITCH", "npci_status": "SRC-NPCI"}
@@ -35,6 +36,7 @@ class LookupResult:
     record: Optional[dict] = None
     evidence_id: Optional[str] = None  # only a found record has one
     message: str = ""
+    call: Optional[dict] = None        # how a remote source was called; not part of the evidence
 
 
 def _now() -> str:

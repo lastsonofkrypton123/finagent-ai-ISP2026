@@ -674,3 +674,8 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 - Live case box: inbox search and language filter; saved investigations as cards with decision chips; a processing stepper (estimate by elapsed time, labelled so); result header with chips and step links; officer controls; audit history as a timeline; styles added for result panels that were unstyled; mobile rules.
 - Trust page: 257 to 293 tests, date 22 Dec 2026, and the stale "not finished" item rewritten. Measured-results numbers unchanged (from earlier runs).
 - Not changed: agent logic, database, authentication, evaluation data, credentials, production. Tests: 293 pass. Not merged: waiting for the owner's approval after checking the Vercel preview.
+
+### 22 December 2026: simulated Mock Banking API (branch `feature/bank-api`, committed locally, not pushed)
+- Owner approved Option A after TA feedback asking for real non-LLM API calls. Built `bank_api/` (read-only, DEV records only), `bank_client.py` (three concurrent GETs, bounded timeout, no retry, no fallback), API Activity panel, audit rows, ADR 0012.
+- An unavailable source now gets no recommendation; a missing record still escalates as before.
+- 315 tests pass; checked end to end over HTTP on this computer with scripted models. Not tested: live models, real database, Vercel, signed-in browser flow. Committed locally only; nothing pushed or deployed; Supabase unchanged.

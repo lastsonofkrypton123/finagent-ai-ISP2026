@@ -10,7 +10,8 @@ Any wording comes from fixed templates. Standard library only.
 from dataclasses import dataclass, field
 from typing import Optional
 
-from .lookup import INVALID_REFERENCE, MISSING, SIMULATED_FAILURE, SUCCESS, SYSTEMS, MockBanking
+from . import apilog
+from .lookup import INVALID_REFERENCE, MISSING, SIMULATED_FAILURE, SUCCESS, SYSTEMS, UNAVAILABLE, MockBanking
 
 SYSTEM_LABELS = {"core_banking": "Core banking", "upi_switch": "UPI switch", "npci_status": "NPCI status"}
 
@@ -57,12 +58,17 @@ def _record(lookups: dict, system: str) -> Optional[dict]:
 def gather_evidence(txn_ref, banking: Optional[MockBanking] = None) -> Evidence:
     banking = banking or MockBanking()
     ref = txn_ref if isinstance(txn_ref, str) else None
-    lookups = {system: _lookup_dict(banking.lookup(system, ref)) for system in SYSTEMS}
+    results = banking.all_systems(ref)
+    for system, found in results.items():
+        apilog.record(found.call or {"kind": "local", "system": system, "method": None, "path": f"data/mock/{system}.json",
+                                     "status": None, "outcome": found.status, "latency_ms": None, "at": found.looked_up_at,
+                                     "transport": "local_file", "response": None})
+    lookups = {system: _lookup_dict(results[system]) for system in SYSTEMS}
     ev = Evidence(txn_ref=ref, lookups=lookups)
     ev.evidence_ids = [l["evidence_id"] for l in lookups.values() if l["evidence_id"]]
     ev.invalid_reference = any(l["status"] == INVALID_REFERENCE for l in lookups.values())
     ev.missing_sources = [s for s, l in lookups.items() if l["status"] == MISSING]
-    ev.unavailable_sources = [s for s, l in lookups.items() if l["status"] == SIMULATED_FAILURE]
+    ev.unavailable_sources = [s for s, l in lookups.items() if l["status"] in (SIMULATED_FAILURE, UNAVAILABLE)]
 
     core, switch, npci = (_record(lookups, s) for s in SYSTEMS)
     if core and switch and core.get("debit_amount") != switch.get("amount"):
@@ -95,6 +101,8 @@ def gather_evidence(txn_ref, banking: Optional[MockBanking] = None) -> Evidence:
             ev.summary.append(f"{label}: no record for this reference.")
         elif look["status"] == SIMULATED_FAILURE:
             ev.summary.append(f"{label}: the system did not respond.")
+        elif look["status"] == UNAVAILABLE:
+            ev.summary.append(f"{label}: unavailable, {look['message']}. Whether a record exists is not known.")
         else:
             ev.summary.append(f"{label}: the reference is not in a valid format.")
     for conflict in ev.conflicts:

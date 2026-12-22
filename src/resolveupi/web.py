@@ -32,12 +32,13 @@ from typing import Callable, Optional
 from .agents.communication import draft_reply
 from .agents.intake import process_complaint
 from .agents.intake_model import make_intake_model
+from .bank_client import make_banking
 from .mock_models import ScriptedDecisionModel, ScriptedIntakeModel, ScriptedReplyModel
 from .ocr import MAX_IMAGE_BYTES, MAX_TEXT, SarvamVisionOCR, ScriptedOCR
 from .orchestrator import Pipeline
 from .store import DEV_REF, UUID_RE, RunStore, StoreError
 from .decisions import READERS, STAFF, OfficerDecisions, RoleGate
-from .config import ROOT, load_config
+from .config import ROOT, load_config, parse_env_text
 from .llm import LLMError, SarvamHTTP, get_llm
 
 SITE = ROOT / "website"
@@ -566,10 +567,17 @@ def main(argv=None):
     config = load_config()
     llm = build_llm(args.sarvam)
     auth = None if args.no_auth else SupabaseAuth(config.supabase_url, config.supabase_key)
+    env_file = ROOT / ".env"
+    settings = parse_env_text(env_file.read_text(encoding="utf-8")) if env_file.is_file() else {}
+    settings.update(os.environ)
+    try:
+        banking = make_banking(settings)
+    except ValueError as exc:
+        ap.error(str(exc))
     if args.mock:
-        pipeline = Pipeline(ScriptedIntakeModel(), ScriptedDecisionModel(), ScriptedReplyModel())
+        pipeline = Pipeline(ScriptedIntakeModel(), ScriptedDecisionModel(), ScriptedReplyModel(), banking)
     else:
-        pipeline = Pipeline(make_intake_model(llm), llm, llm) if llm is not None else None
+        pipeline = Pipeline(make_intake_model(llm), llm, llm, banking) if llm is not None else None
     reader = ScriptedOCR() if args.mock else (SarvamVisionOCR(config.sarvam_api_key) if config.sarvam_api_key else None)
     store = None
     if args.db:
@@ -588,6 +596,10 @@ def main(argv=None):
     server = Server((args.host, args.port), handler)
     print(f"site and /api/intake on http://{args.host}:{args.port}/  (Ctrl+C to stop)")
     print("model:", getattr(llm, "model", "none (intake will answer 503)"))
+    if getattr(banking, "mode", None) == "http":
+        print("banking records: SIMULATED bank API over HTTP" + ("" if banking.configured else " (NOT configured: every lookup will be unavailable)"))
+    else:
+        print("banking records: local JSON files (no network calls)")
     print("database:", "ON (investigations are saved; only ACTIVE officer profiles may use the API; decisions need a signed-in officer)" if store else "off (JSON-only demo mode)")
     if args.mock:
         print("MOCK: /api/case runs scripted stand-in models; results prove the plumbing, not model quality.")

@@ -468,3 +468,8 @@ details.panel > summary { cursor: pointer; font-weight: 600; }
   .progress__head { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { .spinner, .pstep.is-now .pstep__dot { animation: none; } }
+
+.api-activity table { font-size: 0.84rem; }
+.api-activity th, .api-activity td { padding: 8px 10px; }
+.api-activity code { overflow-wrap: anywhere; }
+.api-activity pre { max-height: 200px; overflow: auto; font-size: 0.78rem; }
