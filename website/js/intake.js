@@ -26,8 +26,43 @@ function row(label, value, quote) {
 
 const tag = (kind, text) => h('span', { class: 'tag tag-' + kind }, text);
 
+// What the page shows while a case runs. These are the real pipeline stages, in order; the server answers once at the end,
+// so the highlighted stage is an estimate of progress by elapsed time, labelled as such, never a reported status.
+const PIPELINE = [['Intake Agent', 'reads the complaint', 6], ['Evidence', 'looks in three systems', 3], ['Rule check', 'calculates dates and amounts', 2],
+  ['Decision Agent', 'weighs evidence and rules', 14], ['Communication Agent', 'drafts the reply', 100]];
+
+function progressView() {
+  const items = PIPELINE.map(([t, d]) => h('li', { class: 'pstep' }, h('span', { class: 'pstep__dot', 'aria-hidden': 'true' }), h('span', {}, h('b', {}, t), ' ', h('span', { class: 'faint' }, d))));
+  const clock = h('span', { class: 'faint' }, '0 s');
+  const root = h('div', { class: 'panel progress', role: 'status', 'aria-live': 'polite' },
+    h('div', { class: 'progress__head' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), h('strong', {}, 'Investigating this case'), clock),
+    h('ol', { class: 'pipeline' }, ...items),
+    h('p', { class: 'faint progress__note' }, 'Nothing is sent or paid. The server answers once, at the end, so the highlighted step is an estimate from elapsed time. A real model can take up to a minute.'));
+  const t0 = Date.now();
+  const tick = () => {
+    const s = (Date.now() - t0) / 1000;
+    clock.textContent = Math.floor(s) + ' s';
+    let acc = 0; let cur = PIPELINE.length - 1;
+    for (let i = 0; i < PIPELINE.length; i++) { acc += PIPELINE[i][2]; if (s < acc) { cur = i; break; } }
+    items.forEach((li, i) => { li.classList.toggle('is-done', i < cur); li.classList.toggle('is-now', i === cur); });
+  };
+  tick();
+  const timer = setInterval(tick, 500);
+  return { el: root, stop: () => clearInterval(timer) };
+}
+
+const when = (iso) => String(iso || '').slice(0, 16).replace('T', ' ');
+
+function auditTimeline(entries, note) {
+  if (!entries || !entries.length) return h('p', { class: 'muted' }, note || 'No audit entries yet.');
+  return h('ol', { class: 'timeline' }, ...entries.map((e) => h('li', { class: 'timeline__item' },
+    h('span', { class: 'timeline__dot', 'aria-hidden': 'true' }),
+    h('div', {}, h('strong', {}, words(e.action)), ' ', tag(e.actor_kind === 'officer' || e.actor_kind === 'human' ? 'ok' : 'warn', words(e.actor_kind)),
+      h('div', { class: 'faint' }, when(e.at) + (e.actor_kind ? '' : ''))))));
+}
+
 function stage(n, title, who, ...body) {
-  return h('div', { class: 'panel stage' }, h('h3', {}, `${n}. ${title} `, h('span', { class: 'faint' }, who)), ...body);
+  return h('div', { class: 'panel stage', id: 'step-' + n }, h('h3', {}, `${n}. ${title} `, h('span', { class: 'faint' }, who)), ...body);
 }
 
 function renderIntake(r) {
@@ -145,10 +180,12 @@ function renderOfficer(r, getReplyBox) {
     if (res.ok && res.body && res.body.saved) {
       result.append(h('div', { class: 'banner' }, msg + ' Saved in the database as your decision' + (res.body.audited ? ' and written to the audit log' : '') + '. Nothing was sent, reversed or paid.'));
       const audit = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Show audit history');
-      const list = h('pre', {});
+      const list = h('div', { class: 'audit-box' });
       audit.addEventListener('click', async () => {
+        clear(list);
         const a = await api('api/runs/' + r.run_id + '/audit');
-        list.textContent = a.ok ? (a.body.entries.length ? a.body.entries.map((e) => e.at.slice(0, 19) + '  ' + e.actor_kind + '  ' + e.action).join('\n') : a.body.note) : ((a.body && a.body.error) || 'Could not load the audit history.');
+        if (a.ok) list.append(h('h4', {}, 'Audit history'), auditTimeline(a.body.entries, a.body.note));
+        else list.append(h('div', { class: 'banner msg msg-err' }, (a.body && a.body.error) || 'Could not load the audit history.'));
       });
       result.append(audit, list);
     } else {
@@ -158,21 +195,27 @@ function renderOfficer(r, getReplyBox) {
   boxes.forEach((b) => b.addEventListener('change', () => { approve.disabled = !boxes.every((x) => x.checked); }));
   approve.addEventListener('click', () => done((rec ? 'Approved by you.' : 'Taken over by you.') + (getReplyBox() && getReplyBox().value !== (r.reply && r.reply.text) ? ' The reply was edited.' : ''), 'approved'));
   reject.addEventListener('click', () => { boxes.forEach((b) => { b.checked = false; }); done('Rejected: escalated to a senior officer.', 'rejected_escalate'); });
-  return h('div', { class: 'panel stage' }, h('h3', {}, '6. Officer decision ', h('span', { class: 'faint' }, '(a human decides)')),
-    h('p', { class: 'muted' }, 'The agents only recommend. Tick each point to unlock Approve.'),
-    ...CHECKS.map((t, i) => h('label', { class: 'check' }, boxes[i], ' ' + t)),
-    h('div', { class: 'row' }, approve, reject), result);
+  return h('div', { class: 'panel stage officer-panel', id: 'step-6' }, h('h3', {}, '6. Officer decision ', h('span', { class: 'faint' }, '(a human decides)')),
+    h('p', { class: 'muted' }, 'The agents only recommend. Tick all three points to unlock Approve. Rejecting needs no ticks.'),
+    h('div', { class: 'checks' }, ...CHECKS.map((t, i) => h('label', { class: 'check' }, boxes[i], h('span', {}, t)))),
+    h('div', { class: 'row officer-actions' }, approve, reject), result);
 }
 
 function render(out, r) {
   clear(out);
   const ev = r.evidence;
   out.append(
-    h('div', { class: 'panel' }, h('p', { class: 'stage-verdict' },
+    h('div', { class: 'panel result-head' + (r.status !== 'recommendation' || (r.recommendation && r.recommendation.escalate) ? ' is-attention' : '') },
+      h('p', { class: 'stage-verdict' },
       r.status !== 'recommendation' ? 'This case needs a person. No recommendation was made.'
         : r.recommendation && r.recommendation.escalate ? 'Ready for an officer: the recommendation is to escalate this case.'
         : 'A recommendation is ready for an officer.'),
-      h('p', { class: 'muted' }, `Case ${r.metadata.complaint_id}. ${r.llm_calls} model call(s), ${r.tool_calls} lookup(s), ${r.elapsed_seconds} s.`)),
+      h('div', { class: 'chips' },
+        tag('gold', 'Case ' + r.metadata.complaint_id), tag('neutral', r.llm_calls + ' model call(s)'), tag('neutral', r.tool_calls + ' lookup(s)'), tag('neutral', r.elapsed_seconds + ' s'),
+        r.recommendation ? tag(r.recommendation.escalate ? 'warn' : 'ok', words(r.recommendation.expected_action)) : tag('warn', 'sent to a person')),
+      h('nav', { class: 'jump', 'aria-label': 'Jump to a step' },
+        ...[['Intake', 'step-1'], ['Evidence', 'step-2'], ['Rules', 'step-3'], ['Decision', 'step-4'], ['Reply', 'step-5'], ['Officer', 'step-6']]
+          .map(([t, id]) => h('a', { href: '#' + id, onclick: (e) => { e.preventDefault(); const el = out.querySelector('#' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, t)))),
     renderIntake(r), renderEvidence(ev), renderRules(r.rules, ev), renderDecision(r), renderReply(r.reply),
     renderOfficer(r, () => out.querySelector('textarea')),
     h('details', { class: 'panel' }, h('summary', {}, 'Audit trail (every step, as data)'), h('pre', {}, JSON.stringify(r.steps, null, 2))),
@@ -238,7 +281,10 @@ export function initIntake({ root, getToken, isSignedIn }) {
     if (!text) return fail('Write an invented complaint first.');
     if (!isSignedIn()) return fail('Sign in first: the live case box is for signed-in visitors.');
     send.disabled = true; clear(out);
-    status.textContent = 'Running the case: reading the complaint, looking in three systems, checking the rule, deciding, drafting a reply. This can take up to a minute.';
+    status.textContent = '';
+    const prog = progressView();
+    out.append(prog.el);
+    prog.el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 170000);
     try {
@@ -253,12 +299,13 @@ export function initIntake({ root, getToken, isSignedIn }) {
       try { body = await res.json(); } catch (e) { /* not JSON: handled below */ }
       if (res.status === 401) return fail((body && body.error) || 'Please sign in again.');
       if (!res.ok || !body || !body.status) return fail((body && body.error) || 'The case service answered with an error (' + res.status + ').');
-      status.textContent = '';
+      prog.stop();
       render(out, body);
+      const head = out.querySelector('.result-head'); if (head) head.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
       fail(e && e.name === 'AbortError' ? 'The case took too long. Try again.'
         : 'The case service could not be reached. Open this site through python tools/run_web.py, not a plain file server.');
-    } finally { clearTimeout(timer); send.disabled = false; }
+    } finally { clearTimeout(timer); prog.stop(); send.disabled = false; }
   });
 
   // The sandbox's "Run this case live" button: fill the box with that complaint and run it.
@@ -274,7 +321,28 @@ export function initIntake({ root, getToken, isSignedIn }) {
   // The complaint inbox: the synthetic complaints the agents work from, listed by the server as a bank's queue would be.
   const inboxList = h('div', { class: 'inbox-list' });
   const inboxNote = h('p', { class: 'muted', role: 'status', 'aria-live': 'polite' });
-  const loadInbox = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Load the complaint inbox');
+  let allCases = []; let summary = '';
+  const searchBox = h('input', { type: 'search', class: 'tool-input', placeholder: 'Search by reference or words in the complaint', 'aria-label': 'Search the complaint inbox' });
+  const langFilter = h('select', { class: 'tool-select', 'aria-label': 'Filter the inbox by language' });
+  const inboxCount = h('span', { class: 'faint', role: 'status', 'aria-live': 'polite' });
+  const inboxTools = h('div', { class: 'tools', hidden: true }, searchBox, langFilter, inboxCount);
+  const showInbox = () => {
+    const q = searchBox.value.trim().toLowerCase();
+    const l = langFilter.value;
+    const hits = allCases.filter((c) => (!l || (c.language_hint || 'auto') === l) && (!q || (c.id + ' ' + c.text).toLowerCase().includes(q)));
+    clear(inboxList);
+    inboxCount.textContent = hits.length + ' of ' + allCases.length + ' shown';
+    if (!hits.length) inboxList.append(h('p', { class: 'muted empty' }, 'No complaint matches. Clear the search or the language filter.'));
+    hits.forEach((c) => inboxList.append(h('article', { class: 'inbox-row' + (pickedRef === c.id ? ' is-picked' : '') },
+      h('div', { class: 'inbox-row__head' }, h('strong', {}, c.id), tag('neutral', c.language_hint || 'auto'), h('span', { class: 'faint' }, String(c.received_at || '').slice(0, 10))),
+      h('p', { class: 'muted' }, c.text.length > 160 ? c.text.slice(0, 160) + '…' : c.text),
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { pickCase(c, false); showInbox(); } }, 'Open in the box'),
+        h('button', { type: 'button', class: 'btn btn-primary btn-sm', onclick: () => { pickCase(c, true); showInbox(); } }, 'Run this case')))));
+  };
+  searchBox.addEventListener('input', showInbox);
+  langFilter.addEventListener('change', showInbox);
+  const loadInbox = h('button', { type: 'button', class: 'btn btn-primary btn-sm' }, 'Load the complaint inbox');
   const pickCase = (c, run) => {
     pickedRef = c.id; box.value = c.text.slice(0, MAX); box.dispatchEvent(new Event('input'));
     lang.value = [...lang.options].some((o) => o.value === c.language_hint) ? c.language_hint : 'auto';
@@ -282,7 +350,7 @@ export function initIntake({ root, getToken, isSignedIn }) {
     if (run) form.requestSubmit(); else box.focus();
   };
   loadInbox.addEventListener('click', async () => {
-    clear(inboxList); inboxNote.textContent = '';
+    clear(inboxList); inboxNote.textContent = ''; inboxTools.hidden = true;
     if (!isSignedIn()) { inboxNote.textContent = 'Sign in first.'; return; }
     inboxNote.textContent = 'Loading…';
     try {
@@ -292,27 +360,32 @@ export function initIntake({ root, getToken, isSignedIn }) {
       if (!res.ok || !body || !Array.isArray(body.cases)) { inboxNote.textContent = (body && body.error) || 'The inbox could not be loaded (' + res.status + ').'; return; }
       inboxNote.textContent = body.count + ' synthetic complaints from ' + body.source + '. ' +
         (body.heldout_included ? 'The held-out set is included: running those counts as looking at them.' : 'The 20 held-out complaints are not listed; they are kept for the final test.');
-      body.cases.forEach((c) => inboxList.append(h('div', { class: 'inbox-row' },
-        h('strong', {}, c.id), ' ', h('span', { class: 'faint' }, (c.language_hint || 'auto') + ' · ' + String(c.received_at || '').slice(0, 10)),
-        h('p', { class: 'muted' }, c.text.length > 140 ? c.text.slice(0, 140) + '…' : c.text),
-        h('button', { type: 'button', class: 'btn btn-ghost', onclick: () => pickCase(c, false) }, 'Open in the box'), ' ',
-        h('button', { type: 'button', class: 'btn btn-primary', onclick: () => pickCase(c, true) }, 'Run this case'))));
+      allCases = body.cases; summary = inboxNote.textContent;
+      const langs = [...new Set(allCases.map((c) => c.language_hint || 'auto'))].sort();
+      clear(langFilter); langFilter.append(h('option', { value: '' }, 'All languages'), ...langs.map((l) => h('option', { value: l }, l)));
+      inboxTools.hidden = false; searchBox.value = ''; langFilter.value = '';
+      showInbox();
     } catch (e) { inboxNote.textContent = 'The inbox could not be reached. Open this site through python tools/run_web.py.'; }
   });
 
   // Saved investigations (database mode only).
   const histList = h('div', { class: 'inbox-list' });
   const histNote = h('p', { class: 'muted', role: 'status', 'aria-live': 'polite' });
-  const loadHist = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Show saved investigations');
+  const loadHist = h('button', { type: 'button', class: 'btn btn-ghost btn-sm' }, 'Show saved investigations');
   loadHist.addEventListener('click', async () => {
     clear(histList); histNote.textContent = 'Loading…';
     if (!isSignedIn()) { histNote.textContent = 'Sign in first.'; return; }
     const res = await api('api/runs');
     if (!res.ok || !res.body || !Array.isArray(res.body.runs)) { histNote.textContent = (res.body && res.body.error) || 'Saved investigations could not be loaded (' + res.status + ').'; return; }
     histNote.textContent = res.body.runs.length + ' saved investigation(s), newest first.';
-    res.body.runs.forEach((x) => histList.append(h('div', { class: 'inbox-row' },
-      h('strong', {}, x.complaint_ref), ' ', h('span', { class: 'faint' }, String(x.created_at).slice(0, 16).replace('T', ' ') + (x.is_mock ? ' · mock' : ''))),
-      h('p', { class: 'muted' }, (x.root_cause || 'no recommendation') + ' → ' + (x.expected_action || x.status) + (x.decision ? ' · officer: ' + x.decision : ' · awaiting an officer'))));
+    if (!res.body.runs.length) histList.append(h('p', { class: 'muted empty' }, 'Nothing saved yet. Run a case and it appears here.'));
+    res.body.runs.forEach((x) => {
+      const decided = x.decision === 'approved' ? tag('ok', 'approved by an officer') : x.decision ? tag('rose', words(x.decision)) : tag('warn', 'awaiting an officer');
+      histList.append(h('article', { class: 'inbox-row run-card' },
+        h('div', { class: 'inbox-row__head' }, h('strong', {}, x.complaint_ref), x.is_mock ? tag('neutral', 'mock') : null, x.escalate ? tag('warn', 'escalate') : null, h('span', { class: 'faint' }, when(x.created_at))),
+        h('p', { class: 'muted' }, words(x.root_cause || 'no recommendation') + ' → ' + words(x.expected_action || x.status)),
+        h('div', { class: 'chips' }, decided)));
+    });
   });
 
   root.append(
@@ -320,7 +393,7 @@ export function initIntake({ root, getToken, isSignedIn }) {
     h('div', { class: 'panel' },
       h('p', {}, h('strong', {}, 'Where cases come from. '),
         'Three ways in: (1) the complaint inbox below, which lists the synthetic complaints the server holds; (2) paste or type a complaint; (3) upload an image of one and OCR reads it. The reference in the text is then looked up in three mock systems.'),
-      loadInbox, inboxNote, inboxList, ' ', loadHist, histNote, histList),
+      h('div', { class: 'row' }, loadInbox, loadHist), inboxNote, inboxTools, inboxList, histNote, histList),
     h('div', { class: 'banner', role: 'note' }, h('strong', {}, 'Invented complaints only. '),
       'This box sends your text to three AI agents on this server (Intake, Decision, Communication) and runs ordinary code for the evidence and the rule. Use the reference of a sample case (TXN2026DEV0001 and similar) so the three mock systems have records. Do not type real names, account numbers or UPI IDs. Nothing is stored.'),
     form, out);

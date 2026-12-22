@@ -22,17 +22,16 @@ function glowTexture(inner, outer) {
   return t;
 }
 
-// Where the whole rig sits for each page. x is in world units at desktop widths.
+// Where the rig sits. The scene lives only inside the homepage hero (the canvas is a child of the hero, not the viewport),
+// so there is one pose; it is hidden and stopped on every other page and when the hero has scrolled out of view.
 const POSES = {
   home:  { x: 3.1,  y: 0.0,  z: 0,    s: 0.7,  spin: 1.0 },
-  how:   { x: 4.4,  y: 1.2,  z: -2,   s: 0.55, spin: 0.7 },
-  try:   { x: 5.2,  y: 1.6,  z: -4,   s: 0.45, spin: 0.4 },
-  trust: { x: 4.9,  y: 1.4,  z: -3.2, s: 0.5,  spin: 0.5 },
-  about: { x: 4.6,  y: 1.3,  z: -2.6, s: 0.55, spin: 0.6 },
-  login: { x: 0,    y: 2.6,  z: -6,   s: 0.7,  spin: 0.9 },
 };
 
 export function createScene(canvas, labelRoot, { reducedMotion = false } = {}) {
+  const host = canvas.parentElement;   // the hero stage: the scene is sized to it and scrolls with it
+  let W = 1;
+  let H = 1;
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -166,19 +165,23 @@ export function createScene(canvas, labelRoot, { reducedMotion = false } = {}) {
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
   let showLabels = true;
   let running = false;
+  let active = true;    // is the home page showing
+  let visible = true;   // is the hero in the viewport
   let raf = 0;
   const clock = new THREE.Clock();
   const tmp = new THREE.Vector3();
 
-  function narrow() { return window.innerWidth < 900; }
+  function narrow() { return W < 900; }
 
   function resize() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    W = host.clientWidth;
+    H = host.clientHeight;
+    if (W < 2 || H < 2) { stop(); return; }      // the hero is not on screen (another page): nothing to draw
+    renderer.setSize(W, H, false);
+    camera.aspect = W / H;
     camera.updateProjectionMatrix();
     renderOnce();
+    sync();
   }
 
   function target() {
@@ -198,7 +201,8 @@ export function createScene(canvas, labelRoot, { reducedMotion = false } = {}) {
     current.y += (goal.y - current.y) * ease;
     current.z += (goal.z - current.z) * ease;
     current.s += (goal.s - current.s) * ease;
-    rig.position.set(current.x, current.y, current.z);
+    // The slow bob moves the whole rig (objects, paths and labels together), never one object alone, so they stay in sync.
+    rig.position.set(current.x, current.y + (reducedMotion ? 0 : Math.sin(t * 0.6) * 0.06), current.z);
     rig.scale.setScalar(current.s);
 
     if (!reducedMotion) {
@@ -213,7 +217,6 @@ export function createScene(canvas, labelRoot, { reducedMotion = false } = {}) {
       nodes.forEach((n, i) => {
         n.group.rotation.y = t * (0.25 + i * 0.07) + n.phase;
         n.group.rotation.x = t * 0.15;
-        n.group.position.y += Math.sin(t * 0.9 + n.phase) * 0.0016;
         n.core.scale.setScalar(1 + Math.sin(t * 2.2 + n.phase) * 0.18);
       });
       const arr = spark.geometry.attributes.position.array;
@@ -232,8 +235,8 @@ export function createScene(canvas, labelRoot, { reducedMotion = false } = {}) {
   }
 
   function updateLabels() {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+    const w = W;
+    const h = H;
     nodeLabels.forEach((l, i) => {
       const el = labelEls[i];
       if (!showLabels || narrow()) { el.classList.remove('on'); return; }
@@ -261,29 +264,37 @@ export function createScene(canvas, labelRoot, { reducedMotion = false } = {}) {
   }
 
   function start() {
-    if (reducedMotion || running) return;
+    if (reducedMotion || running || !active || !visible || W < 2) return;
     running = true;
     clock.start();
     raf = requestAnimationFrame(loop);
   }
   function stop() { running = false; cancelAnimationFrame(raf); }
+  // Run only while this is the home page and the hero is actually visible.
+  function sync() { if (active && visible && W >= 2) start(); else stop(); }
 
-  window.addEventListener('resize', resize);
+  new ResizeObserver(resize).observe(host);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver((entries) => { visible = entries[entries.length - 1].isIntersecting; sync(); }, { threshold: 0 }).observe(host);
+  }
   window.addEventListener('pointermove', (e) => {
     pointer.tx = (e.clientX / window.innerWidth - 0.5) * 2;
     pointer.ty = (e.clientY / window.innerHeight - 0.5) * 2;
   }, { passive: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else start(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else sync(); });
 
   resize();
-  start();
+  sync();
   if (reducedMotion) renderOnce();
 
   return {
     setPose(name) {
-      pose = POSES[name] || POSES.home;
-      showLabels = name === 'home';
-      if (reducedMotion) { current = { ...target() }; renderOnce(); }
+      active = name === 'home';
+      showLabels = active;
+      if (!active) { labelEls.forEach((el) => el.classList.remove('on')); }
+      resize();      // the hero becomes visible (or hidden) with the page change: measure again
+      sync();
+      if (active && reducedMotion) { current = { ...target() }; renderOnce(); }
     },
     dispose() { stop(); renderer.dispose(); },
   };
