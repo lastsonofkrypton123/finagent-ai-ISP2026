@@ -675,7 +675,26 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 - Trust page: 257 to 293 tests, date 22 Dec 2026, and the stale "not finished" item rewritten. Measured-results numbers unchanged (from earlier runs).
 - Not changed: agent logic, database, authentication, evaluation data, credentials, production. Tests: 293 pass. Not merged: waiting for the owner's approval after checking the Vercel preview.
 
+### 22 Dec 2026: role-based access audit, Tier 1 matrix and implementation PR (not merged)
+- Read-only audit of the migrations, the live policies (names, commands, key predicates, grants, advisors) and the backend and page role handling; written to `docs/planning/RBAC_AUDIT_2026-12-22.md`. The live database held one auth user (an active admin); no user, profile or permission was created or changed.
+- Tier 1 (owner approved): `pgserver` and `psycopg` installed in a virtual environment in the scratchpad, outside the repository; `tools/rls_matrix.py` ran 178 cells on a throwaway PostgreSQL 16 with the Supabase shim. Before the fix: 12 gaps against the owner's policy, 0 unexpected. After: 0 gaps. Held-out data not touched (seed is invented).
+- Owner confirmed the escalation reading and asked for the implementation: ADR 0011, migration 0007 (not applied), server checks and `/api/me`, role-aware officer panel including the senior officer override form and the label "Refer to senior officer", tests, deployment sequence and rollback. One existing validator check was updated because overrides now need a written reason; a check for the refusal was added.
+- Not done: applying the migration, merging, test accounts, Tier 2, removing the server's own audit call (a later clean-up).
+
+### 22 Dec 2026: verification of migration 0007 before applying it (live database not modified)
+- Tested on a throwaway PostgreSQL: the override check used `btrim`, which removes only spaces, so tabs, line breaks and other blanks were accepted; the audit entry did not carry the justification; and the duplicate guard would have dropped the database's own entry under a session that belongs to `resolveupi_agent`. Fixed all three in the unapplied migration, the server and the page, with tests; added an audit history button to saved investigations.
+- Rollback SQL made safe for a partly applied migration and tested after each of the 17 statements; live definitions (58 objects) match migrations 1 to 6 exactly.
+- Read-only live preflight recorded in `docs/planning/RBAC_DEPLOYMENT_SEQUENCE.md`. The project is on the free plan with no automatic backup; the owner is asked to export three tables before the migration.
+
+### 22 Dec 2026: migration 0007 applied to live Supabase
+- Owner exported `officer_decisions`, `audit_log` and `officer_profiles` as CSV, then approved applying 0007 only. Preflight repeated and matched; applied as `20261222095204_rbac_enforcement`; verified read-only (definitions, constraint, triggers, function privileges, row contents). No decision recorded on live since, so the triggers have not yet run there. PR 79 not merged.
+
+### 22 Dec 2026: PR 79 merged and checked in production
+- Merged as `891b0a7` with the owner's approval; branch kept. `/` and `/api/health` 200, `/api/me` and `/api/runs` 401 signed out.
+- Owner saved two decisions (approvals of escalated cases); read-only check: one database-written audit entry each, matching decision and officer. No override and no non-admin role tried on live. Tier 2 not started.
+
 ### 22 December 2026: simulated Mock Banking API (branch `feature/bank-api`, committed locally, not pushed)
 - Owner approved Option A after TA feedback asking for real non-LLM API calls. Built `bank_api/` (read-only, DEV records only), `bank_client.py` (three concurrent GETs, bounded timeout, no retry, no fallback), API Activity panel, audit rows, ADR 0012.
 - An unavailable source now gets no recommendation; a missing record still escalates as before.
 - 315 tests pass; checked end to end over HTTP on this computer with scripted models. Not tested: live models, real database, Vercel, signed-in browser flow. Committed locally only; nothing pushed or deployed; Supabase unchanged.
+- Later: merged `main` (PR 79 and 80, migration 0007) into the branch. 338 tests, matrix 220 cells with no gaps, validator 131 checks, local HTTP run, API audit rows checked against the new triggers on a throwaway PostgreSQL, secret scan and held-out check. Not pushed or deployed.

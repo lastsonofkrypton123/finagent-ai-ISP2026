@@ -469,6 +469,18 @@ details.panel > summary { cursor: pointer; font-weight: 600; }
 }
 @media (prefers-reduced-motion: reduce) { .spinner, .pstep.is-now .pstep__dot { animation: none; } }
 
+/* Senior officer override */
+.timeline__why { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.override-box { margin-top: 20px; padding: 16px 18px; border: 1px solid var(--rose); border-radius: var(--radius-sm); background: var(--rose-soft); display: grid; gap: 12px; }
+.override-box h4 { margin: 0; }
+.override-box p { margin: 0; }
+.field-row { display: grid; gap: 6px; }
+.field-row label { color: var(--text-dim); font-size: 0.95rem; }
+.override-box select, .override-box textarea { width: 100%; background: var(--ink-0); color: var(--text); border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 14px; font: inherit; color-scheme: dark; }
+.override-box textarea { min-height: 90px; resize: vertical; }
+.override-box .btn { justify-self: start; }
+.officer-panel > .banner[role="note"] { margin: 12px 0 0; }
+@media (max-width: 760px) { .override-box .btn { justify-self: stretch; } }
 .api-activity table { font-size: 0.84rem; }
 .api-activity th, .api-activity td { padding: 8px 10px; }
 .api-activity code { overflow-wrap: anywhere; }

@@ -37,7 +37,8 @@ from .mock_models import ScriptedDecisionModel, ScriptedIntakeModel, ScriptedRep
 from .ocr import MAX_IMAGE_BYTES, MAX_TEXT, SarvamVisionOCR, ScriptedOCR
 from .orchestrator import Pipeline
 from .store import DEV_REF, UUID_RE, RunStore, StoreError
-from .decisions import READERS, STAFF, OfficerDecisions, RoleGate
+from .decisions import READERS, RESOLVERS, STAFF, OfficerDecisions, RoleGate
+from .vocab import ACTIONS
 from .config import ROOT, load_config, parse_env_text
 from .llm import LLMError, SarvamHTTP, get_llm
 
@@ -379,6 +380,18 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
                 if refused:
                     return self._json(*refused)
                 return self._json(200, inbox.list())
+            if path == "/api/me":
+                # What the page may offer this user. The page only hides buttons; the database enforces the same rules.
+                who, refused = self._caller(READERS)
+                if refused:
+                    return self._json(*refused)
+                role = None
+                if roles is not None and auth is not None:
+                    try:
+                        role = roles.role(self._token(), who)
+                    except OSError:
+                        return self._json(502, {"error": "The role check could not reach the database service."})
+                return self._json(200, {"role": role, "can_resolve": role in RESOLVERS, "override_actions": list(ACTIONS) if role in RESOLVERS else []})
             if path == "/api/db-status":
                 if store is None:
                     return self._json(404, {"error": "Database mode is off on this server."})
@@ -456,7 +469,8 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
             if status == 201:
                 try:
                     store.audit("officer", who, "officer_decision_" + payload["decision"], run_id,
-                                {"override_action": payload.get("override_action"), "reply_edited": bool(payload.get("final_reply_text"))})
+                                {"override_action": payload.get("override_action"), "reply_edited": bool(payload.get("final_reply_text")),
+                                 "justification": payload.get("notes") if payload["decision"] == "overridden" else None})
                     body["audited"] = True
                 except StoreError:
                     body["audited"] = False

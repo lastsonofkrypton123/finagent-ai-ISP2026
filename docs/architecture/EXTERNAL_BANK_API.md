@@ -92,13 +92,56 @@ In Postman: a `GET` to any URL above with Authorization type "Bearer Token".
 
 ## Deploying (needs the owner's approval at each step)
 
-1. Create a second Vercel project from this repository with **Root Directory `bank_api`**, leave "include files outside
-   the root directory" off, and set `BANK_API_KEY` (generate: `python -c "import secrets;print(secrets.token_urlsafe(32))"`).
-2. Check `/health` and one request with curl. Use the production domain: preview deployments may be behind Vercel sign-in.
-3. Set `BANK_API_URL`, `BANK_API_KEY`, `BANK_API_MODE=http` on the existing app, **before** merging to `main`.
-4. Merge. Without step 3 every lookup is unavailable. Rollback: set `BANK_API_MODE=local` and redeploy.
+`bank_api/` is not on `main` yet, and a new Vercel project builds from `main`. So merge first with the app in local mode,
+then create the second project, then switch the app over. The site keeps working at every step.
 
-Cost: Rs 0 on Vercel Hobby (non-commercial use). Check current limits before relying on this.
+| # | Step | Check before going on |
+|---|---|---|
+| 1 | Existing app project: add `BANK_API_MODE` = `local` (Production and Preview) | saved |
+| 2 | Push `feature/bank-api`, open a pull request, check the preview, merge | a case on the live site shows "local file, no network" in API Activity |
+| 3 | New project: **Add New > Project**, import the same repository. Name `resolveupi-bank-sim`. **Root Directory** `bank_api`. Framework preset "Other". No build, output or install command. Turn off "Include source files outside of the Root Directory". Add `BANK_API_KEY` (Production, marked sensitive). Deploy | the build log lists only `api/index.py`, `data.json`, `vercel.json` |
+| 4 | Check the service on its **production** domain (preview deployments may be behind Vercel sign-in) | the four curl checks below |
+| 5 | Existing app project: set `BANK_API_URL`, `BANK_API_KEY`, change `BANK_API_MODE` to `http` (Production), then **redeploy** (variables apply only to new deployments) | a case shows three "real network call" rows with 200 or 404 |
+
+Make the key in your own terminal and paste it straight into both projects; do not send it in chat or save it in the repository:
+
+```powershell
+python -c "import secrets;print(secrets.token_urlsafe(32))"
+```
+
+Step 4, with `$u` set to the new production URL and `$env:BANK_API_KEY` to the key:
+
+```powershell
+curl.exe -i "$u/health"
+```
+
+```powershell
+curl.exe -i -H "Authorization: Bearer $env:BANK_API_KEY" "$u/v1/core-banking/transactions/TXN2026DEV0007"
+```
+
+```powershell
+curl.exe -i -H "Authorization: Bearer $env:BANK_API_KEY" "$u/v1/upi-switch/transactions/TXN2026DEV0001"
+```
+
+```powershell
+curl.exe -i -H "Authorization: Bearer wrong" "$u/v1/npci/status/TXN2026DEV0007"
+```
+
+Expected: 200, 200, 404 `record_not_found`, 401.
+
+| Project | Variable | Value | Environments |
+|---|---|---|---|
+| bank service | `BANK_API_KEY` | the new key | Production |
+| app | `BANK_API_MODE` | `local`, then `http` | Production (`local` also for Preview) |
+| app | `BANK_API_URL` | the service's production URL, no trailing path | Production |
+| app | `BANK_API_KEY` | the same key | Production |
+| app | `BANK_API_TIMEOUT_SECONDS` | optional, default 3 | Production |
+
+No Supabase variable, migration or database change is needed. Rollback: set `BANK_API_MODE=local` on the app and redeploy.
+To change the key, set it on both projects and redeploy both (lookups are unavailable in between).
+
+Cost: Rs 0 on Vercel Hobby (non-commercial use). Check current limits. The Vercel screen labels above were not checked
+against the dashboard.
 
 ## Limits
 

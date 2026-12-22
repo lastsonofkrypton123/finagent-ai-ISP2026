@@ -212,7 +212,10 @@ def main():
     check("officer", "officer", "cannot write the audit log", "denied", "authenticated", o, "insert into public.audit_log (actor_kind, action) values ('officer','x')", None, "write")
     # ---- senior officer
     s = ids["senior"]
-    check("senior", "senior officer", "can override", "ok", "authenticated", s,
+    check("senior", "senior officer", "can override with a written justification", "ok", "authenticated", s,
+          "insert into public.officer_decisions (run_id, officer_id, decision, checklist, override_action, notes) values (%s,%s,'overridden','[true,true,true]','wait_and_inform_customer','Deadline was miscounted by the rule step.')",
+          (run, s), "write")
+    check("senior", "senior officer", "cannot override without a justification (migration 0007)", "rejected:CheckViolation:officer_decisions_override_needs_reason", "authenticated", s,
           "insert into public.officer_decisions (run_id, officer_id, decision, checklist, override_action) values (%s,%s,'overridden','[true,true,true]','wait_and_inform_customer')",
           (run, s), "write")
     # ---- auditor
