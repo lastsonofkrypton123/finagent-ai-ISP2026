@@ -1,6 +1,6 @@
 # Role policy for escalation, overrides and the audit log, enforced by the database
 
-**Status: adopted by Rudra Mehta on 22 December 2026 (working alone). Implemented in migration 0007 and the officer panel on branch `feature/rbac-enforcement`; migration 0007 applied to the live database on 22 December 2026; the page and server changes are not merged. Not confirmed by anyone else.**
+**Status: adopted by Rudra Mehta on 22 December 2026 (working alone). Implemented in migration 0007 and the officer panel on branch `feature/rbac-enforcement`; migration 0007 applied to the live database on 22 December 2026; the page and server changes merged the same day (PR 79). Not confirmed by anyone else.**
 
 ## Context
 The 22 Dec 2026 access audit (`docs/planning/RBAC_AUDIT_2026-12-22.md`) and a matrix test on a throwaway PostgreSQL (`docs/planning/RBAC_TIER1_RESULTS_2026-12-22.md`) showed that the live policies matched the migrations but not the intended role policy: any officer could approve an escalated case, overrides needed no reason, officers could not see their own audit entries, the database wrote no audit entry for decisions (the web server did, afterwards), and the website had no override control.
