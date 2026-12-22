@@ -688,3 +688,7 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 
 ### 22 Dec 2026: migration 0007 applied to live Supabase
 - Owner exported `officer_decisions`, `audit_log` and `officer_profiles` as CSV, then approved applying 0007 only. Preflight repeated and matched; applied as `20261222095204_rbac_enforcement`; verified read-only (definitions, constraint, triggers, function privileges, row contents). No decision recorded on live since, so the triggers have not yet run there. PR 79 not merged.
+
+### 22 Dec 2026: PR 79 merged and checked in production
+- Merged as `891b0a7` with the owner's approval; branch kept. `/` and `/api/health` 200, `/api/me` and `/api/runs` 401 signed out.
+- Owner saved two decisions (approvals of escalated cases); read-only check: one database-written audit entry each, matching decision and officer. No override and no non-admin role tried on live. Tier 2 not started.

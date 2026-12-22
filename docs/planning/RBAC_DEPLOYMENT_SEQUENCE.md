@@ -1,6 +1,6 @@
 # Migration and deployment sequence for the role policy (ADR 0011)
 
-**Status (22 Dec 2026): steps 0 to 3 are done; migration 0007 is live. The PR is not merged and Tier 2 has not started**; each needs the owner's separate approval.
+**Status (22 Dec 2026): steps 0 to 4 are done; migration 0007 is live and PR 79 is merged (`891b0a7`). Tier 2 (step 5) and the clean-up (step 6) have not started**; each needs the owner's approval.
 
 ## Why the order is safe (audit entries are never doubled and never missing)
 The web server used to write the `officer_decision_*` audit entry itself, after the decision. Migration 0007 makes the database write it in the same transaction, and adds a guard that ignores the same entry when it is inserted by the backend login (a member of `resolveupi_agent`). So, for one decision:
@@ -16,7 +16,7 @@ Either order of "apply the migration" and "deploy the server" is therefore safe 
 * Preflight repeated just before (09:49 UTC): same 58 definitions, earlier rows unchanged (two new investigation audit entries, ids 80 and 81).
 * After: 65 definitions, identical to a scratch database with 0007; constraint validated; both triggers enabled; new functions not executable by `anon`; all 9 new or replaced objects from one transaction; table grants and agent role members unchanged; `officer_decisions` 5, `audit_log` 34, `officer_profiles` 1, contents unchanged; security advisor unchanged.
 * Backup: the owner exported the three tables as CSV (5, 34 and 1 rows) to a folder outside the repository.
-* Not yet exercised on live: no decision has been recorded since, so the triggers have not run there.
+* Later the same day: two approvals were recorded, each with exactly one database-written audit entry. No override yet, so the justification in the audit entry has not been exercised on live.
 
 ## Read-only preflight result (22 Dec 2026, 08:55 UTC; nothing was modified)
 | Check | Live result |
