@@ -1,6 +1,6 @@
 # IMPLEMENTATION_PLAN.md: ResolveUPI AI
 
-Status: planning complete on 14 December 2026. No implementation code exists yet. This plan consolidates the agreed decisions in `docs/decisions/0001` to `0007`. Where a decision is still open, or two documents disagree, this file says so rather than choosing.
+Status: planning complete on 14 December 2026. **(Update, 22 Dec 2026: this is a dated planning record. Code now exists, is merged and is deployed; see `docs/architecture/CURRENT_ARCHITECTURE.md` and `docs/planning/REMAINING_TASKS.md`. ADR 0001's four agents were changed to three by ADR 0009.)** At the time of writing, no implementation code existed. This plan consolidates the agreed decisions in `docs/decisions/0001` to `0007`. Where a decision is still open, or two documents disagree, this file says so rather than choosing.
 
 ## 1. Final architecture
 
