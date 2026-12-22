@@ -674,3 +674,17 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 - Live case box: inbox search and language filter; saved investigations as cards with decision chips; a processing stepper (estimate by elapsed time, labelled so); result header with chips and step links; officer controls; audit history as a timeline; styles added for result panels that were unstyled; mobile rules.
 - Trust page: 257 to 293 tests, date 22 Dec 2026, and the stale "not finished" item rewritten. Measured-results numbers unchanged (from earlier runs).
 - Not changed: agent logic, database, authentication, evaluation data, credentials, production. Tests: 293 pass. Not merged: waiting for the owner's approval after checking the Vercel preview.
+
+### 22 Dec 2026: role-based access audit, Tier 1 matrix and implementation PR (not merged)
+- Read-only audit of the migrations, the live policies (names, commands, key predicates, grants, advisors) and the backend and page role handling; written to `docs/planning/RBAC_AUDIT_2026-12-22.md`. The live database held one auth user (an active admin); no user, profile or permission was created or changed.
+- Tier 1 (owner approved): `pgserver` and `psycopg` installed in a virtual environment in the scratchpad, outside the repository; `tools/rls_matrix.py` ran 178 cells on a throwaway PostgreSQL 16 with the Supabase shim. Before the fix: 12 gaps against the owner's policy, 0 unexpected. After: 0 gaps. Held-out data not touched (seed is invented).
+- Owner confirmed the escalation reading and asked for the implementation: ADR 0011, migration 0007 (not applied), server checks and `/api/me`, role-aware officer panel including the senior officer override form and the label "Refer to senior officer", tests, deployment sequence and rollback. One existing validator check was updated because overrides now need a written reason; a check for the refusal was added.
+- Not done: applying the migration, merging, test accounts, Tier 2, removing the server's own audit call (a later clean-up).
+
+### 22 Dec 2026: verification of migration 0007 before applying it (live database not modified)
+- Tested on a throwaway PostgreSQL: the override check used `btrim`, which removes only spaces, so tabs, line breaks and other blanks were accepted; the audit entry did not carry the justification; and the duplicate guard would have dropped the database's own entry under a session that belongs to `resolveupi_agent`. Fixed all three in the unapplied migration, the server and the page, with tests; added an audit history button to saved investigations.
+- Rollback SQL made safe for a partly applied migration and tested after each of the 17 statements; live definitions (58 objects) match migrations 1 to 6 exactly.
+- Read-only live preflight recorded in `docs/planning/RBAC_DEPLOYMENT_SEQUENCE.md`. The project is on the free plan with no automatic backup; the owner is asked to export three tables before the migration.
+
+### 22 Dec 2026: migration 0007 applied to live Supabase
+- Owner exported `officer_decisions`, `audit_log` and `officer_profiles` as CSV, then approved applying 0007 only. Preflight repeated and matched; applied as `20261222095204_rbac_enforcement`; verified read-only (definitions, constraint, triggers, function privileges, row contents). No decision recorded on live since, so the triggers have not yet run there. PR 79 not merged.

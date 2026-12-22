@@ -3,6 +3,7 @@
 // and a DRAFT customer reply in the complaint's own language. Same origin as the page, so no CORS is involved.
 // All returned text goes in with textContent (via h()), never as markup.
 import { h, clear } from './dom.js';
+import { MIN_REASON, officerControls, overrideReady, reasonLength } from './officer-policy.js';
 
 const MAX = 2000;
 const EXAMPLES = [
@@ -58,7 +59,9 @@ function auditTimeline(entries, note) {
   return h('ol', { class: 'timeline' }, ...entries.map((e) => h('li', { class: 'timeline__item' },
     h('span', { class: 'timeline__dot', 'aria-hidden': 'true' }),
     h('div', {}, h('strong', {}, words(e.action)), ' ', tag(e.actor_kind === 'officer' || e.actor_kind === 'human' ? 'ok' : 'warn', words(e.actor_kind)),
-      h('div', { class: 'faint' }, when(e.at) + (e.actor_kind ? '' : ''))))));
+      h('div', { class: 'faint' }, when(e.at)),
+      e.details && e.details.override_action ? h('p', {}, 'Action used instead: ' + words(e.details.override_action)) : null,
+      e.details && e.details.justification ? h('p', { class: 'timeline__why' }, 'Written justification: ' + e.details.justification) : null))));
 }
 
 function stage(n, title, who, ...body) {
@@ -160,25 +163,55 @@ async function api(path, options) {
   return { ok: res.ok, status: res.status, body };
 }
 
-// The officer's decision. When the investigation was saved in the database it is recorded there as this officer (the database
-// decides whether their role allows it); otherwise it stays in this browser tab. Either way nothing is sent, reversed or paid.
-function renderOfficer(r, getReplyBox) {
+// The officer's decision. What is offered depends on the signed-in role (officer-policy.js); the database enforces the same rules.
+// When the investigation was saved it is recorded there as this officer; otherwise it stays in this browser tab.
+// Either way nothing is sent, reversed or paid.
+function renderOfficer(r, getReplyBox, me) {
   const rec = r.recommendation;
+  const role = (me && me.role) || null;
+  const controls = officerControls(role, rec);
   const result = h('div', { role: 'status', 'aria-live': 'polite' });
   const boxes = CHECKS.map((t) => h('input', { type: 'checkbox' }));
-  const approve = h('button', { type: 'button', class: 'btn btn-ok', disabled: true }, !rec ? 'Take over this case' : rec.escalate ? 'Approve escalation' : 'Approve recommendation');
-  const reject = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Reject and escalate to a senior officer');
-  const lock = (on) => { approve.disabled = on || !boxes.every((x) => x.checked); reject.disabled = on; boxes.forEach((b) => { b.disabled = on; }); };
-  const done = async (msg, kind) => {
+  const allTicked = () => boxes.every((x) => x.checked);
+  const btns = controls.buttons.map((c) => ({ c, el: h('button', { type: 'button', class: 'btn btn-' + c.variant, disabled: c.needsTicks }, c.label) }));
+
+  // Senior officer override: another action, a written justification, and the same three ticks.
+  let ov = null;
+  if (controls.override) {
+    const actions = ((me && me.override_actions) || []).filter((a) => !rec || a !== rec.expected_action);
+    const pick = h('select', { id: 'ov-action', 'aria-label': 'Action to use instead' }, h('option', { value: '' }, 'Choose the action to use instead…'),
+      ...actions.map((a) => h('option', { value: a }, words(a))));
+    const reason = h('textarea', { id: 'ov-reason', rows: 3, maxlength: 2000, 'aria-label': 'Written justification for the override', placeholder: 'Why is the recommendation wrong? (at least ' + MIN_REASON + ' characters)' });
+    const count = h('span', { class: 'faint' }, '0 of at least ' + MIN_REASON + ' characters');
+    const go = h('button', { type: 'button', class: 'btn btn-danger', disabled: true }, 'Override recommendation');
+    ov = { pick, reason, go };
+    const refresh = () => {
+      count.textContent = reasonLength(reason.value) + ' of at least ' + MIN_REASON + ' characters';
+      go.disabled = !overrideReady({ action: pick.value, reason: reason.value, ticks: allTicked() });
+    };
+    pick.addEventListener('change', refresh); reason.addEventListener('input', refresh);
+    boxes.forEach((b) => b.addEventListener('change', refresh));
+    ov.el = h('div', { class: 'override-box' }, h('h4', {}, 'Override the recommendation ', h('span', { class: 'faint' }, '(senior officer or admin)')),
+      h('p', { class: 'muted' }, 'Use only when the recommendation is wrong. A written reason is required and is kept in the audit history. All three checks above must be ticked, and the usual safety rules still apply.'),
+      h('div', { class: 'field-row' }, h('label', { for: 'ov-action' }, 'Use this action instead'), pick),
+      h('div', { class: 'field-row' }, h('label', { for: 'ov-reason' }, 'Written justification'), reason, count), go);
+  }
+
+  const setLock = (on) => {
+    boxes.forEach((b) => { b.disabled = on; });
+    btns.forEach(({ c, el }) => { el.disabled = on || (c.needsTicks && !allTicked()); });
+    if (ov) { ov.pick.disabled = on; ov.reason.disabled = on; ov.go.disabled = on || !overrideReady({ action: ov.pick.value, reason: ov.reason.value, ticks: allTicked() }); }
+  };
+  const done = async (msg, payload) => {
     clear(result);
-    if (!r.run_id) { lock(true); result.append(h('div', { class: 'banner' }, msg + ' Recorded in this page only. Nothing was sent, reversed or paid.')); return; }
-    lock(true);
+    if (!r.run_id) { setLock(true); result.append(h('div', { class: 'banner' }, msg + ' Recorded in this page only. Nothing was sent, reversed or paid.')); return; }
+    setLock(true);
     const replyBox = getReplyBox();
     const edited = replyBox && r.reply && replyBox.value !== r.reply.text ? replyBox.value : null;
     const res = await api('api/runs/' + r.run_id + '/decision', { method: 'POST', body: JSON.stringify({
-      decision: kind, checklist: boxes.map((b) => b.checked), final_reply_text: edited }) });
+      ...payload, checklist: boxes.map((b) => b.checked), final_reply_text: edited }) });
     if (res.ok && res.body && res.body.saved) {
-      result.append(h('div', { class: 'banner' }, msg + ' Saved in the database as your decision' + (res.body.audited ? ' and written to the audit log' : '') + '. Nothing was sent, reversed or paid.'));
+      result.append(h('div', { class: 'banner' }, msg + ' Saved in the database as your decision and written to the audit log. Nothing was sent, reversed or paid.'));
       const audit = h('button', { type: 'button', class: 'btn btn-ghost' }, 'Show audit history');
       const list = h('div', { class: 'audit-box' });
       audit.addEventListener('click', async () => {
@@ -189,19 +222,27 @@ function renderOfficer(r, getReplyBox) {
       });
       result.append(audit, list);
     } else {
-      lock(false); boxes.forEach((b) => { b.disabled = false; });
+      setLock(false);
       result.append(h('div', { class: 'banner msg msg-err' }, (res.body && res.body.error) || 'The decision could not be saved (' + res.status + '). Nothing was recorded.'));
     } };
-  boxes.forEach((b) => b.addEventListener('change', () => { approve.disabled = !boxes.every((x) => x.checked); }));
-  approve.addEventListener('click', () => done((rec ? 'Approved by you.' : 'Taken over by you.') + (getReplyBox() && getReplyBox().value !== (r.reply && r.reply.text) ? ' The reply was edited.' : ''), 'approved'));
-  reject.addEventListener('click', () => { boxes.forEach((b) => { b.checked = false; }); done('Rejected: escalated to a senior officer.', 'rejected_escalate'); });
+  const edit = () => (getReplyBox() && getReplyBox().value !== (r.reply && r.reply.text) ? ' The reply was edited.' : '');
+  boxes.forEach((b) => b.addEventListener('change', () => { btns.forEach(({ c, el }) => { if (c.needsTicks) el.disabled = !allTicked(); }); }));
+  btns.forEach(({ c, el }) => el.addEventListener('click', () => (c.decision === 'approved'
+    ? done('Approved by you.' + edit(), { decision: 'approved' })
+    : done('Referred to a senior officer. This is not an approval of the recommendation and not a final decision.', { decision: 'rejected_escalate' }))));
+  if (ov) ov.go.addEventListener('click', () => done('Overridden by you with a written reason.' + edit(),
+    { decision: 'overridden', override_action: ov.pick.value, notes: ov.reason.value.trim() }));
+  const roleLine = role ? h('p', { class: 'faint' }, 'Signed in as: ' + words(role)) : null;
   return h('div', { class: 'panel stage officer-panel', id: 'step-6' }, h('h3', {}, '6. Officer decision ', h('span', { class: 'faint' }, '(a human decides)')),
-    h('p', { class: 'muted' }, 'The agents only recommend. Tick all three points to unlock Approve. Rejecting needs no ticks.'),
-    h('div', { class: 'checks' }, ...CHECKS.map((t, i) => h('label', { class: 'check' }, boxes[i], h('span', {}, t)))),
-    h('div', { class: 'row officer-actions' }, approve, reject), result);
+    roleLine,
+    h('p', { class: 'muted' }, 'The agents only recommend.' + (controls.buttons.some((b) => b.needsTicks) ? ' Tick all three points to unlock Approve.' : '')),
+    controls.note ? h('div', { class: 'banner', role: 'note' }, controls.note) : null,
+    (btns.some(({ c }) => c.needsTicks) || ov) ? h('div', { class: 'checks' }, ...CHECKS.map((t, i) => h('label', { class: 'check' }, boxes[i], h('span', {}, t)))) : null,
+    h('div', { class: 'row officer-actions' }, ...btns.map((b) => b.el)),
+    ov ? ov.el : null, result);
 }
 
-function render(out, r) {
+function render(out, r, me) {
   clear(out);
   const ev = r.evidence;
   out.append(
@@ -217,11 +258,23 @@ function render(out, r) {
         ...[['Intake', 'step-1'], ['Evidence', 'step-2'], ['Rules', 'step-3'], ['Decision', 'step-4'], ['Reply', 'step-5'], ['Officer', 'step-6']]
           .map(([t, id]) => h('a', { href: '#' + id, onclick: (e) => { e.preventDefault(); const el = out.querySelector('#' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, t)))),
     renderIntake(r), renderEvidence(ev), renderRules(r.rules, ev), renderDecision(r), renderReply(r.reply),
-    renderOfficer(r, () => out.querySelector('textarea')),
+    renderOfficer(r, () => out.querySelector('textarea'), me),
     h('details', { class: 'panel' }, h('summary', {}, 'Audit trail (every step, as data)'), h('pre', {}, JSON.stringify(r.steps, null, 2))),
     h('p', { class: 'muted' }, 'A human officer makes every decision. Nothing here moved money, changed a record or contacted a customer. ' +
       (r.saved ? 'This investigation is saved in the database (run ' + r.run_id.slice(0, 8) + ').' : 'Nothing was stored' + (r.save_error ? ' (' + r.save_error + ')' : '') + '.')));
   if (r.mock) out.append(h('div', { class: 'banner' }, 'Mock mode: scripted stand-in models answered, not a real language model. This shows the plumbing only.'));
+}
+
+function auditToggle(runId) {
+  const box = h('div', { class: 'audit-box' });
+  const button = h('button', { type: 'button', class: 'btn btn-ghost btn-sm' }, 'Show audit history');
+  button.addEventListener('click', async () => {
+    const a = await api('api/runs/' + runId + '/audit');
+    clear(box);
+    if (a.ok) box.append(auditTimeline(a.body.entries, a.body.note));
+    else box.append(h('div', { class: 'banner msg msg-err' }, (a.body && a.body.error) || 'Could not load the audit history.'));
+  });
+  return h('div', {}, button, box);
 }
 
 export function initIntake({ root, getToken, isSignedIn }) {
@@ -300,7 +353,9 @@ export function initIntake({ root, getToken, isSignedIn }) {
       if (res.status === 401) return fail((body && body.error) || 'Please sign in again.');
       if (!res.ok || !body || !body.status) return fail((body && body.error) || 'The case service answered with an error (' + res.status + ').');
       prog.stop();
-      render(out, body);
+      let me = null;
+      try { const m = await api('api/me'); me = m.ok ? m.body : null; } catch (e) { /* the page then offers the local-only controls */ }
+      render(out, body, me);
       const head = out.querySelector('.result-head'); if (head) head.scrollIntoView({ behavior: 'smooth', block: 'start' });
     } catch (e) {
       fail(e && e.name === 'AbortError' ? 'The case took too long. Try again.'
@@ -384,7 +439,7 @@ export function initIntake({ root, getToken, isSignedIn }) {
       histList.append(h('article', { class: 'inbox-row run-card' },
         h('div', { class: 'inbox-row__head' }, h('strong', {}, x.complaint_ref), x.is_mock ? tag('neutral', 'mock') : null, x.escalate ? tag('warn', 'escalate') : null, h('span', { class: 'faint' }, when(x.created_at))),
         h('p', { class: 'muted' }, words(x.root_cause || 'no recommendation') + ' → ' + words(x.expected_action || x.status)),
-        h('div', { class: 'chips' }, decided)));
+        h('div', { class: 'chips' }, decided), auditToggle(x.run_id)));
     });
   });
 
