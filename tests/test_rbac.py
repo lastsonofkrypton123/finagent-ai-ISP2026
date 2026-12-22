@@ -205,7 +205,7 @@ class OfficerPanelRules(unittest.TestCase):
 
 
 class MigrationShape(unittest.TestCase):
-    path = ROOT / "supabase" / "migrations" / "20261222100000_rbac_enforcement.sql"
+    path = ROOT / "supabase" / "migrations" / "20261222095204_rbac_enforcement.sql"
 
     def sql(self):
         return self.path.read_text(encoding="utf-8")

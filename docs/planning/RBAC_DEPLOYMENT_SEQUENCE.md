@@ -1,6 +1,6 @@
 # Migration and deployment sequence for the role policy (ADR 0011)
 
-**Nothing here has been run.** Applying migration 0007 to the live Supabase project, merging, and Tier 2 testing each need the owner's separate approval.
+**Status (22 Dec 2026): steps 0 to 3 are done; migration 0007 is live. The PR is not merged and Tier 2 has not started**; each needs the owner's separate approval.
 
 ## Why the order is safe (audit entries are never doubled and never missing)
 The web server used to write the `officer_decision_*` audit entry itself, after the decision. Migration 0007 makes the database write it in the same transaction, and adds a guard that ignores the same entry when it is inserted by the backend login (a member of `resolveupi_agent`). So, for one decision:
@@ -11,6 +11,12 @@ The web server used to write the `officer_decision_*` audit entry itself, after 
 | after 0007 | old or new | 1 (the database's; the server's copy is ignored) |
 
 Either order of "apply the migration" and "deploy the server" is therefore safe for the audit log. Tested by cells T1 and T2 in `tools/rls_matrix.py` (one entry whether or not the backend also writes; other backend entries kept). The new server keeps its audit call on purpose until the clean-up step.
+
+## Applied: 22 Dec 2026 (version `20261222095204`)
+* Preflight repeated just before (09:49 UTC): same 58 definitions, earlier rows unchanged (two new investigation audit entries, ids 80 and 81).
+* After: 65 definitions, identical to a scratch database with 0007; constraint validated; both triggers enabled; new functions not executable by `anon`; all 9 new or replaced objects from one transaction; table grants and agent role members unchanged; `officer_decisions` 5, `audit_log` 34, `officer_profiles` 1, contents unchanged; security advisor unchanged.
+* Backup: the owner exported the three tables as CSV (5, 34 and 1 rows) to a folder outside the repository.
+* Not yet exercised on live: no decision has been recorded since, so the triggers have not run there.
 
 ## Read-only preflight result (22 Dec 2026, 08:55 UTC; nothing was modified)
 | Check | Live result |
@@ -31,7 +37,7 @@ Row fingerprints before the migration (count, md5 of the rows; the migration mus
 * `officer_profiles`: 1, `1bd66dca42d3cb66ffe1a9e1cce7dd0e`
 
 ## Backup
-The Supabase organisation is on the **free plan, which has no automatic backups and no point-in-time recovery** (Supabase recommends exporting the data yourself). **No backup has been taken yet.** The migration changes no rows, and the rollback restores the definitions, so a backup only protects against something unforeseen. Before step 2, the owner exports `officer_decisions`, `audit_log` and `officer_profiles` as CSV from the dashboard's Table Editor to a folder outside the repository. A full logical dump would need the Supabase CLI or `pg_dump` 17 and the database password; neither tool is installed (the bundled `pg_dump` is version 16 and cannot dump a 17 server).
+The Supabase organisation is on the **free plan, which has no automatic backups and no point-in-time recovery** (Supabase recommends exporting the data yourself). At the time of the preflight no backup had been taken (see *Applied* above). The migration changes no rows, and the rollback restores the definitions, so a backup only protects against something unforeseen. Before step 2, the owner exports `officer_decisions`, `audit_log` and `officer_profiles` as CSV from the dashboard's Table Editor to a folder outside the repository. A full logical dump would need the Supabase CLI or `pg_dump` 17 and the database password; neither tool is installed (the bundled `pg_dump` is version 16 and cannot dump a 17 server).
 
 ## Recommended order (after approval)
 **0. Before anything.** CI green on the PR; owner has seen the Vercel preview. Note the time (`select now()`) as the cutover time.

@@ -1,6 +1,6 @@
 # Role policy for escalation, overrides and the audit log, enforced by the database
 
-**Status: adopted by Rudra Mehta on 22 December 2026 (working alone). Implemented in migration 0007 and the officer panel on branch `feature/rbac-enforcement`; not applied to the live database and not merged until the owner approves. Not confirmed by anyone else.**
+**Status: adopted by Rudra Mehta on 22 December 2026 (working alone). Implemented in migration 0007 and the officer panel on branch `feature/rbac-enforcement`; migration 0007 applied to the live database on 22 December 2026; the page and server changes are not merged. Not confirmed by anyone else.**
 
 ## Context
 The 22 Dec 2026 access audit (`docs/planning/RBAC_AUDIT_2026-12-22.md`) and a matrix test on a throwaway PostgreSQL (`docs/planning/RBAC_TIER1_RESULTS_2026-12-22.md`) showed that the live policies matched the migrations but not the intended role policy: any officer could approve an escalated case, overrides needed no reason, officers could not see their own audit entries, the database wrote no audit entry for decisions (the web server did, afterwards), and the website had no override control.
@@ -13,7 +13,7 @@ The 22 Dec 2026 access audit (`docs/planning/RBAC_AUDIT_2026-12-22.md`) and a ma
 5. **Overrides** need a written justification of at least 10 characters once every leading and trailing blank is removed (tabs, line breaks, Unicode spaces and invisible characters, not only ordinary spaces). The justification is stored with the decision and copied, as written, into its audit entry. They still pass every safety constraint: all three review ticks, an existing recommendation, an action from the allowed list, the officer's own name, and only a senior officer or admin may override.
 
 ## How it is enforced
-* **The database is the boundary** (migration `20261222100000_rbac_enforcement.sql`): a check constraint (reason), a changed insert policy for decisions (escalation), a changed read policy for the audit log, and an insert trigger that writes the audit entry in the same transaction as the decision.
+* **The database is the boundary** (migration `20261222095204_rbac_enforcement.sql`): a check constraint (reason), a changed insert policy for decisions (escalation), a changed read policy for the audit log, and an insert trigger that writes the audit entry in the same transaction as the decision.
 * **The server** (`decisions.py`) rejects an override without a reason before calling the database and explains refusals; `GET /api/me` tells the page the signed-in role and the actions a senior officer may choose.
 * **The page** (`website/js/officer-policy.js`) offers only the buttons the role may use. It is a convenience: a bypassed page still hits the database rules.
 

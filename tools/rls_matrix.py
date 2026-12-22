@@ -12,7 +12,7 @@ back, and compares what the system DOES with what the owner's policy says it SHO
   INFO        no desired policy yet; the behaviour is recorded
 
 Default: every migration is applied, so the policy of ADR 0011 must hold: exit code 0 only if every cell is MATCH or INFO.
---before leaves out the RBAC migration (20261222100000_rbac_enforcement) to reproduce the behaviour of the live database before it:
+--before leaves out the RBAC migration (20261222095204_rbac_enforcement) to reproduce the behaviour of the live database before it:
 exit code 0 when nothing is UNEXPECTED (the known gaps show as GAP).
 """
 import argparse

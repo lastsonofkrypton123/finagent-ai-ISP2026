@@ -685,3 +685,6 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 - Tested on a throwaway PostgreSQL: the override check used `btrim`, which removes only spaces, so tabs, line breaks and other blanks were accepted; the audit entry did not carry the justification; and the duplicate guard would have dropped the database's own entry under a session that belongs to `resolveupi_agent`. Fixed all three in the unapplied migration, the server and the page, with tests; added an audit history button to saved investigations.
 - Rollback SQL made safe for a partly applied migration and tested after each of the 17 statements; live definitions (58 objects) match migrations 1 to 6 exactly.
 - Read-only live preflight recorded in `docs/planning/RBAC_DEPLOYMENT_SEQUENCE.md`. The project is on the free plan with no automatic backup; the owner is asked to export three tables before the migration.
+
+### 22 Dec 2026: migration 0007 applied to live Supabase
+- Owner exported `officer_decisions`, `audit_log` and `officer_profiles` as CSV, then approved applying 0007 only. Preflight repeated and matched; applied as `20261222095204_rbac_enforcement`; verified read-only (definitions, constraint, triggers, function privileges, row contents). No decision recorded on live since, so the triggers have not yet run there. PR 79 not merged.

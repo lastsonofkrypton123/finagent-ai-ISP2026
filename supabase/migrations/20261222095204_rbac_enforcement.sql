@@ -1,6 +1,6 @@
 -- Migration 0007: role policy for officer decisions and the audit log (owner's decisions of 22 Dec 2026; ADR 0011).
--- NOT APPLIED to the live project yet. Apply only in the order in docs/planning/RBAC_DEPLOYMENT_SEQUENCE.md.
--- After applying, rename this file to the version Supabase records (as for migrations 1 to 6).
+-- APPLIED to the live project on 22 Dec 2026 as 20261222095204; do not edit, write a new migration instead.
+-- Order of the remaining steps: docs/planning/RBAC_DEPLOYMENT_SEQUENCE.md.
 --
 --  1. An override needs a written justification (at least 10 characters once every kind of leading and trailing blank is
 --     removed: tabs, line breaks, Unicode spaces and invisible characters, not only ordinary spaces). Every other check stays.
