@@ -47,7 +47,7 @@ to every item: nothing here is to be reported as confirmed until it is.
 - [ ] Disclose the leakage event (all 60 labels, including the held-out `escalate` field, were printed once on 20 Dec; nothing was tuned; recorded in `LOG.md`) with any held-out result
 - [ ] Run `python -m evaluation.run_eval --set eval --final` **once**, only with the owner's explicit go-ahead, using the same model and settings as the frozen dev run; record the file; do not rerun after seeing it
 - [ ] Refresh `tools/build_results_data.py` and the Trust page numbers from that run; keep the dev score labelled optimistic
-- [ ] The Trust page currently says "257 automated tests" and "last updated 20 Dec 2026" (there are 293): update with the next website change (not in this documentation PR, because it changes the deployed app)
+- [x] Trust page test count and date updated to 293 and 22 Dec 2026 on `improve/frontend-ui` (awaiting merge); the measured-results numbers still come from earlier runs.
 
 ## 6. Final deliverables
 - [ ] ISP Expo prototype demo: rehearse the production URL and the local `--db` and JSON-only backups; decide who presents which part

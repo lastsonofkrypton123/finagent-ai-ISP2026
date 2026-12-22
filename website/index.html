@@ -14,10 +14,6 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<canvas id="scene" aria-hidden="true"></canvas>
-<div class="vignette" aria-hidden="true"></div>
-<div id="labels" aria-hidden="true"></div>
-
 <header class="nav">
   <a class="brand" href="#home" aria-label="ResolveUPI AI, home">
     <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#101722" stroke="#d8b26a" stroke-opacity=".5"/><path d="M9 22V10h8a4 4 0 0 1 0 8h-8m6 0 6 4" stroke="#d8b26a" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -40,8 +36,10 @@
 <main id="main" tabindex="-1">
 
 <!-- ================= HOME ================= -->
-<section class="view" data-view="home" aria-labelledby="h-home">
-  <div class="wrap">
+<section class="view view-home" data-view="home" aria-labelledby="h-home">
+  <div class="hero-band">
+    <div class="hero-stage" aria-hidden="true"><canvas id="scene"></canvas><div id="labels"></div></div>
+    <div class="wrap">
     <div class="hero">
       <h1 id="h-home">Trace every UPI dispute to its cause.</h1>
       <p class="lead">ResolveUPI AI helps bank operations officers investigate failed or wrongly debited UPI payments, then recommends an action for a human officer to approve.</p>
@@ -55,7 +53,10 @@
         <span class="chip">Synthetic data only</span>
       </div>
     </div>
+    </div>
+  </div>
 
+  <div class="wrap">
     <div class="facts" aria-label="What the prototype is made of">
       <div class="panel fact tilt"><strong>3</strong><span>mock record systems the agent reads: core banking, UPI switch and NPCI status</span></div>
       <div class="panel fact tilt"><strong>60</strong><span>synthetic dispute cases: 40 for development, 20 held back for the final test</span></div>
@@ -201,7 +202,7 @@
     <div class="section" style="margin-top:44px">
       <h2>How we tested it</h2>
       <div class="grid grid-3" style="margin-top:20px">
-        <div class="panel tilt"><h3>257 automated tests</h3><p class="muted">Cover the lookups, rule engine, agent checks, scoring and data. They all passed when this page was last updated (20 Dec 2026). They test the code, not how good a real model is.</p></div>
+        <div class="panel tilt"><h3>293 automated tests</h3><p class="muted">Cover the lookups, rule engine, agent checks, scoring and data. They all passed when this page was last updated (22 Dec 2026). They test the code, not how good a real model is.</p></div>
         <div class="panel tilt"><h3>60 synthetic cases</h3><p class="muted">30 straightforward, 10 incomplete, 10 conflicting, 10 ambiguous. 40 are for development; 20 are held back and untouched until the final test.</p></div>
         <div class="panel tilt"><h3>Plumbing check</h3><p class="muted">The scripted stand-in model runs end to end on all 40 development cases and agrees with our answer key. We wrote both, so this proves the wiring works, not accuracy.</p></div>
       </div>
@@ -228,7 +229,7 @@
         <li><b>Our answer key is unreviewed.</b> The scenarios and labels were drafted with AI help; the team has not yet reviewed them all.</li>
         <li><b>Language quality.</b> Hindi and Gujarati drafts have not been reviewed by a native speaker. The development set has no Gujarati complaints.</li>
         <li><b>Real life is messier.</b> The data is synthetic. Real UPI records, volumes and wording will differ, and some NPCI source documents have not been read by us.</li>
-        <li><b>Not finished.</b> The three-agent pipeline now runs (with Sarvam for all three agents), but the officer decision panel only records a choice in the page: nothing is stored or sent. The sandbox above the live box is a mock-mode replay of the single-agent baseline. The pipeline code is not yet merged to <code>main</code>.</li>
+        <li><b>Not finished.</b> The three-agent pipeline runs live (Sarvam models for all three agents) and is on <code>main</code>. When a case is saved, the officer's decision and an audit entry are stored in the database as that signed-in officer; nothing is ever sent to a customer, reversed or paid. Not yet measured: accuracy of the live pipeline since it was joined together (the numbers above are from earlier runs), the final test on the 20 held-back cases, and how it behaves for every officer role. The sandbox on the home page is a recorded replay of the single-agent baseline.</li>
       </ul>
     </div>
 
