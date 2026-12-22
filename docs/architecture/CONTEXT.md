@@ -35,3 +35,15 @@ _Avoid_: Decision, verdict, ruling
 **Decision**:
 The final outcome of a Case, made only by a human bank officer.
 _Avoid_: Recommendation (when a human has acted)
+
+**Run** (investigation):
+One pass of a Complaint through the pipeline, stored as a `pipeline_runs` row with its Claim, Evidence, rule results, recommendation and reply draft. A Complaint can have several Runs; the database keeps all of them.
+
+**Officer decision**:
+The recorded human outcome of a Run: `approved`, `rejected_escalate` or `overridden` (override only by a senior officer or admin). Written as the signed-in officer; append-only. Recording it does not send, reverse or pay anything.
+
+**Active officer**:
+A signed-in user with an active `officer_profiles` row (role `officer`, `senior_officer` or `admin`). Signing up is not enough; auditors may read but not decide. The API and the database both enforce this.
+
+**Audit entry**:
+An append-only `audit_log` row for something that happened to a Run (investigation saved, officer decision). Readable only by auditors and admins.
