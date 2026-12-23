@@ -326,7 +326,7 @@ export function initIntake({ root, getToken, isSignedIn }) {
     h('div', { class: 'intake-actions' }, h('label', { for: 'lang' }, 'Complaint language'), lang, count),
     h('div', { class: 'intake-actions' },
       ...EXAMPLES.map((e) => h('button', { type: 'button', class: 'btn btn-ghost',
-        onclick: () => { box.value = e.text; lang.value = e.lang; box.dispatchEvent(new Event('input')); clear(out); status.textContent = ''; box.focus(); } }, e.label)),
+        onclick: () => { pickedRef = null; box.value = e.text; lang.value = e.lang; box.dispatchEvent(new Event('input')); clear(out); status.textContent = ''; box.focus(); } }, e.label)),
       send),
     status);
 
@@ -369,6 +369,7 @@ export function initIntake({ root, getToken, isSignedIn }) {
   document.addEventListener('resolveupi:run-live', (e) => {
     const d = (e && e.detail) || {};
     if (typeof d.text !== 'string') return;
+    pickedRef = d.id || null;
     box.value = d.text.slice(0, MAX); box.dispatchEvent(new Event('input'));
     lang.value = [...lang.options].some((o) => o.value === d.lang) ? d.lang : 'auto';
     root.scrollIntoView({ behavior: 'smooth', block: 'start' });
