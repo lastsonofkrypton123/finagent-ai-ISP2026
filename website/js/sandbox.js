@@ -164,7 +164,7 @@ export async function initSandbox({ listEl, runEl, officer, reducedMotion }) {
         h('button', { class: 'btn btn-primary', type: 'button', id: 'run-btn', onclick: () => play(run, myToken, false) }, 'Run the agent (recorded mock replay)'),
         // Hands this complaint to the live box below, which runs the real pipeline and models. Needs sign-in and a configured model.
         h('button', { class: 'btn btn-ghost', type: 'button', id: 'run-live-btn',
-          onclick: () => document.dispatchEvent(new CustomEvent('resolveupi:run-live', { detail: { text: run.complaint, lang: run.language_hint } })) },
+          onclick: () => document.dispatchEvent(new CustomEvent('resolveupi:run-live', { detail: { id: run.complaint_id, text: run.complaint, lang: run.language_hint } })) },
           'Run this case live')));
   }
 

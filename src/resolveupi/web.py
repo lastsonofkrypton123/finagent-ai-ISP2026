@@ -21,6 +21,7 @@ import json
 import os
 import threading
 import time
+import uuid
 import urllib.error
 import urllib.request
 from dataclasses import asdict
@@ -137,14 +138,17 @@ class SupabaseAuth:
         return uid
 
 
+def new_web_ref() -> str:
+    """A reference for a typed complaint. Random, so restarts, parallel server instances and concurrent requests never repeat one."""
+    return f"C-WEB-{datetime.now(IST):%Y%m%d%H%M%S}-{uuid.uuid4().hex[:12]}"
+
+
 class IntakeService:
     """Validates a request and runs the Intake Agent. No sockets here, so tests call it directly."""
 
-    def __init__(self, llm, counter_start: int = 1):
+    def __init__(self, llm):
         self.llm = llm
         self._model_call = make_intake_model(llm) if llm is not None else None
-        self._n = counter_start
-        self._lock = threading.Lock()
 
     def handle(self, payload) -> tuple:
         if self._model_call is None:
@@ -159,9 +163,7 @@ class IntakeService:
         hint = payload.get("language_hint", "auto")
         if hint not in LANGUAGES:
             hint = "auto"
-        with self._lock:
-            number, self._n = self._n, self._n + 1
-        metadata = {"complaint_id": f"C-WEB-{number:04d}",
+        metadata = {"complaint_id": new_web_ref(),
                     "received_at": datetime.now(IST).replace(microsecond=0).isoformat(),
                     "language_hint": hint}
         started = time.monotonic()
@@ -203,11 +205,9 @@ class ReplyService:
 class CaseService:
     """Runs a whole complaint through the pipeline: Intake, Evidence, rules, Decision, then a DRAFT reply."""
 
-    def __init__(self, pipeline: Optional[Pipeline], counter_start: int = 1, store=None):
+    def __init__(self, pipeline: Optional[Pipeline], store=None):
         self.pipeline = pipeline
         self.store = store          # optional RunStore: when set, every investigation is also saved in the database
-        self._n = counter_start
-        self._lock = threading.Lock()
 
     def handle(self, payload, who=None) -> tuple:
         if self.pipeline is None:
@@ -222,9 +222,7 @@ class CaseService:
         hint = payload.get("language_hint", "auto")
         if hint not in LANGUAGES:
             hint = "auto"
-        with self._lock:
-            number, self._n = self._n, self._n + 1
-        metadata = {"complaint_id": f"C-WEB-{number:04d}",
+        metadata = {"complaint_id": new_web_ref(),
                     "received_at": datetime.now(IST).replace(microsecond=0).isoformat(),
                     "language_hint": hint}
         source = "typed"
