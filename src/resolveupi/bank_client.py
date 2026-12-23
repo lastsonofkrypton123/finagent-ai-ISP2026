@@ -17,7 +17,7 @@ from datetime import datetime
 from typing import Callable, Optional
 from urllib.parse import urlsplit
 
-from . import apilog
+from . import apilog, budget
 from .lookup import (INVALID_REFERENCE, MISSING, REF_PATTERN, SOURCE_IDS, SUCCESS, SYSTEMS, UNAVAILABLE,
                      LookupResult, MockBanking)
 
@@ -135,7 +135,7 @@ class HttpBanking:
             return "test_stub"
         return "loopback" if urlsplit(self._base).hostname in LOOPBACK else "network"
 
-    def lookup(self, system: str, txn_ref: str) -> LookupResult:
+    def lookup(self, system: str, txn_ref: str, timeout: Optional[float] = None) -> LookupResult:
         if system not in SYSTEMS:
             raise ValueError(f"unknown system {system!r}")
         at = self._clock()
@@ -160,7 +160,7 @@ class HttpBanking:
         call["transport"] = self._transport_name()
         started = time.perf_counter()
         try:
-            status, raw = self._transport(request, self.timeout)
+            status, raw = self._transport(request, timeout or budget.clamp(self.timeout, 0.5))
         except urllib.error.HTTPError as exc:
             status = exc.code
             try:
@@ -196,8 +196,9 @@ class HttpBanking:
 
     def all_systems(self, txn_ref: str) -> dict:
         """The three independent lookups at the same time: the wait is the slowest one, not the sum."""
+        timeout = budget.clamp(self.timeout, 0.5)          # read here: worker threads do not see the request's budget
         with ThreadPoolExecutor(max_workers=len(SYSTEMS)) as pool:
-            futures = {system: pool.submit(self.lookup, system, txn_ref) for system in SYSTEMS}
+            futures = {system: pool.submit(self.lookup, system, txn_ref, timeout) for system in SYSTEMS}
             return {system: future.result() for system, future in futures.items()}
 
 

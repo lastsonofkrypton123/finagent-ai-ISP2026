@@ -12,6 +12,7 @@ from typing import Optional
 
 _calls: ContextVar[Optional[list]] = ContextVar("api_calls", default=None)
 _status: ContextVar[Optional[int]] = ContextVar("http_status", default=None)
+_tags: ContextVar[dict] = ContextVar("llm_tags", default={})     # agent, provider, model, role, fallback_reason
 
 
 def now() -> str:
@@ -31,7 +32,27 @@ def capture():
 def record(entry: dict) -> None:
     calls = _calls.get()
     if calls is not None:
-        calls.append(entry)
+        calls.append({**entry, **_tags.get()} if entry.get("kind") == "llm" else entry)
+
+
+def tags() -> dict:
+    return _tags.get()
+
+
+@contextmanager
+def tag(**values):
+    """Add these fields to every model call recorded inside the block."""
+    token = _tags.set({**_tags.get(), **values})
+    try:
+        yield
+    finally:
+        _tags.reset(token)
+
+
+def amend_last(**values) -> None:
+    calls = _calls.get()
+    if calls and calls[-1].get("kind") == "llm":
+        calls[-1].update({k: v for k, v in values.items() if v})
 
 
 def note_status(status: int) -> None:

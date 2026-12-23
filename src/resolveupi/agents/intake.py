@@ -184,11 +184,13 @@ def _route(complaint: str, output: dict) -> list:
 def process_complaint(complaint: str, metadata: dict, model_call: ModelCall) -> IntakeResult:
     log = []
     is_mock = bool(getattr(model_call, "is_mock", False))
+    failed_calls = 0
     for attempt in range(1, MAX_ATTEMPTS + 1):
         try:
             output = model_call(complaint, metadata)
         except Exception as exc:  # a failed model call is a failed attempt, never a crash
             output, problems = None, [f"model call failed: {exc}"]
+            failed_calls += 1
         else:
             problems = _problems(complaint, metadata, output)
         if output is not None and not problems:
@@ -209,7 +211,8 @@ def process_complaint(complaint: str, metadata: dict, model_call: ModelCall) -> 
     return IntakeResult(
         status="human_review",
         attempts=MAX_ATTEMPTS,
-        reasons=["Intake failed its checks twice: nothing was extracted that can be trusted"],
+        reasons=["No language model could be reached: nothing was extracted" if failed_calls == MAX_ATTEMPTS
+                 else "Intake failed its checks twice: nothing was extracted that can be trusted"],
         is_mock=is_mock,
         log=log,
     )

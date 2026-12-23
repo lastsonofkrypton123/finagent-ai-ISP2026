@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 DEFAULT_MODEL = "claude-haiku-5-5"  # ADR 0003: Haiku first, switch by changing CLAUDE_MODEL
 DEFAULT_SARVAM_MODEL = "sarvam-105b"  # Sarvam chat model, for Indian-language replies
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"  # second provider; check availability with tools/check_gemini_model.py
 ROOT = Path(__file__).resolve().parents[2]
 _TRUE = {"1", "true", "yes", "on"}
 _FALSE = {"0", "false", "no", "off"}
@@ -51,6 +52,11 @@ class Config:
     sarvam_api_key: Optional[str] = field(default=None, repr=False)
     supabase_url: Optional[str] = None
     supabase_key: Optional[str] = field(default=None, repr=False)  # publishable key
+    llm_fallback: str = "off"  # "off" or "gemini": the second provider behind Sarvam (failover.py)
+    gemini_model: str = DEFAULT_GEMINI_MODEL
+    gemini_api_key: Optional[str] = field(default=None, repr=False)
+    llm_primary_timeout: float = 20.0    # seconds; used only when there is a second provider
+    llm_secondary_timeout: float = 15.0
 
 
 def load_config(env_path: Optional[Path] = None, environ: Optional[dict] = None) -> Config:
@@ -77,7 +83,25 @@ def load_config(env_path: Optional[Path] = None, environ: Optional[dict] = None)
     compat_key = values.get("OPENAI_COMPAT_API_KEY", "").strip()
     if compat_key in ("", "your-key-here"):
         compat_key = None
+    fallback = values.get("LLM_FALLBACK", "").strip().lower() or "off"
+    if fallback not in ("off", "gemini"):
+        raise ValueError(f"LLM_FALLBACK must be off or gemini, got {fallback!r}")
+    gemini_key = values.get("GEMINI_API_KEY", "").strip()
+    if gemini_key in ("", "your-gemini-key-here"):
+        gemini_key = None
+
+    def seconds(name: str, default: float) -> float:
+        try:
+            return min(45.0, max(3.0, float(values.get(name, "").strip() or default)))
+        except ValueError:
+            return default
+
     return Config(
+        llm_fallback=fallback,
+        gemini_model=values.get("GEMINI_MODEL", "").strip() or DEFAULT_GEMINI_MODEL,
+        gemini_api_key=gemini_key,
+        llm_primary_timeout=seconds("LLM_PRIMARY_TIMEOUT_SECONDS", 20.0),
+        llm_secondary_timeout=seconds("LLM_SECONDARY_TIMEOUT_SECONDS", 15.0),
         model=values.get("CLAUDE_MODEL", "").strip() or DEFAULT_MODEL,
         mock_llm=flag in _TRUE,
         api_key=key,
