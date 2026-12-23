@@ -11,10 +11,11 @@ from dataclasses import asdict, dataclass, field
 from datetime import date
 from typing import Optional
 
+from . import apilog
 from .agents.communication import draft_reply
 from .agents.decision import decide
 from .agents.intake import process_complaint
-from .evidence import gather_evidence
+from .evidence import SYSTEM_LABELS, gather_evidence
 from .lookup import MockBanking
 from .rules import RuleEngine
 
@@ -41,6 +42,7 @@ class CaseResult:
     elapsed_seconds: float = 0.0
     is_mock: bool = False
     tokens: Optional[dict] = None
+    api_calls: list = field(default_factory=list)   # LLM and banking API calls, in order (apilog.py)
 
     def to_dict(self) -> dict:
         return dict(self.__dict__)
@@ -90,6 +92,12 @@ class Pipeline:
         self.engine = engine or RuleEngine()
 
     def run(self, complaint: str, metadata: dict) -> CaseResult:
+        with apilog.capture() as calls:
+            result = self._run(complaint, metadata)
+        result.api_calls = calls
+        return result
+
+    def _run(self, complaint: str, metadata: dict) -> CaseResult:
         started = time.perf_counter()
         result = CaseResult(status="human_review")
         result.is_mock = any(bool(getattr(m, "is_mock", False)) for m in (self.intake_model, self.decision_llm, self.reply_llm))
@@ -117,14 +125,21 @@ class Pipeline:
             result.rules = plan_rules(intake.claim, evidence, received, self.engine)
             step("rules", results=[{"rule_id": r["rule_id"], "category": r["category"], "status": r["status"],
                                     "amount_inr": r["amount_inr"]} for r in result.rules])
-            decision = decide(self.decision_llm, intake.claim, result.evidence, result.rules, received)
-            result.llm_calls += decision.llm_calls
-            result.decision = {k: v for k, v in decision.__dict__.items()}
-            step("decision", status=decision.status, attempts=decision.attempts, reasons=decision.reasons,
-                 forced_escalation=decision.forced_escalation)
-            result.status, result.recommendation, result.reasons = decision.status, decision.recommendation, decision.reasons
-            if decision.recommendation:
-                recommendation_facts = decision.recommendation
+            if evidence.unavailable_sources:
+                # Unavailable is not "missing": whether a record exists is unknown, so no cause is stated and no model is asked.
+                result.reasons = [f"{SYSTEM_LABELS[s]} was unavailable ({evidence.lookups[s]['message']}). "
+                                  "This does not mean there is no record. Run the case again or check the system."
+                                  for s in evidence.unavailable_sources]
+                step("decision", status="not_run", reasons=result.reasons)
+            else:
+                decision = decide(self.decision_llm, intake.claim, result.evidence, result.rules, received)
+                result.llm_calls += decision.llm_calls
+                result.decision = {k: v for k, v in decision.__dict__.items()}
+                step("decision", status=decision.status, attempts=decision.attempts, reasons=decision.reasons,
+                     forced_escalation=decision.forced_escalation)
+                result.status, result.recommendation, result.reasons = decision.status, decision.recommendation, decision.reasons
+                if decision.recommendation:
+                    recommendation_facts = decision.recommendation
 
         if intake.claim:
             language = intake.claim.get("language") or metadata.get("language_hint") or "en"

@@ -3,6 +3,7 @@
 // and a DRAFT customer reply in the complaint's own language. Same origin as the page, so no CORS is involved.
 // All returned text goes in with textContent (via h()), never as markup.
 import { h, clear } from './dom.js';
+import { apiActivity } from './api-activity.js';
 import { MIN_REASON, officerControls, overrideReady, reasonLength } from './officer-policy.js';
 
 const MAX = 2000;
@@ -122,7 +123,7 @@ function renderRules(rules, ev) {
 
 function renderDecision(r) {
   const d = r.decision;
-  if (!d) return stage(4, 'Decision Agent', '(AI model: weighs evidence and rules)', h('p', { class: 'muted' }, 'Not run.'));
+  if (!d) return stage(4, 'Decision Agent', '(AI model: weighs evidence and rules)', h('p', { class: 'muted' }, 'Not run.'), ...(r.reasons || []).map((t) => h('p', {}, t)));
   const rec = r.recommendation;
   const body = [];
   if (rec) {
@@ -259,6 +260,7 @@ function render(out, r, me) {
           .map(([t, id]) => h('a', { href: '#' + id, onclick: (e) => { e.preventDefault(); const el = out.querySelector('#' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, t)))),
     renderIntake(r), renderEvidence(ev), renderRules(r.rules, ev), renderDecision(r), renderReply(r.reply),
     renderOfficer(r, () => out.querySelector('textarea'), me),
+    apiActivity(r.api_calls, r.mock),
     h('details', { class: 'panel' }, h('summary', {}, 'Audit trail (every step, as data)'), h('pre', {}, JSON.stringify(r.steps, null, 2))),
     h('p', { class: 'muted' }, 'A human officer makes every decision. Nothing here moved money, changed a record or contacted a customer. ' +
       (r.saved ? 'This investigation is saved in the database (run ' + r.run_id.slice(0, 8) + ').' : 'Nothing was stored' + (r.save_error ? ' (' + r.save_error + ')' : '') + '.')));
@@ -436,11 +438,20 @@ export function initIntake({ root, getToken, isSignedIn }) {
     histNote.textContent = res.body.runs.length + ' saved investigation(s), newest first.';
     if (!res.body.runs.length) histList.append(h('p', { class: 'muted empty' }, 'Nothing saved yet. Run a case and it appears here.'));
     res.body.runs.forEach((x) => {
+      const activity = h('div', {});
+      const show = h('button', { type: 'button', class: 'btn btn-ghost btn-sm' }, 'Show API activity');
+      show.addEventListener('click', async () => {
+        clear(activity);
+        const one = await api('api/runs/' + x.run_id);
+        if (!one.ok || !one.body || !one.body.run) { activity.append(h('div', { class: 'banner msg msg-err' }, (one.body && one.body.error) || 'Could not load the investigation.')); return; }
+        const step = (one.body.run.steps || []).find((s) => s.step === 'api_activity');
+        activity.append(apiActivity(step && step.calls, x.is_mock));
+      });
       const decided = x.decision === 'approved' ? tag('ok', 'approved by an officer') : x.decision ? tag('rose', words(x.decision)) : tag('warn', 'awaiting an officer');
       histList.append(h('article', { class: 'inbox-row run-card' },
         h('div', { class: 'inbox-row__head' }, h('strong', {}, x.complaint_ref), x.is_mock ? tag('neutral', 'mock') : null, x.escalate ? tag('warn', 'escalate') : null, h('span', { class: 'faint' }, when(x.created_at))),
         h('p', { class: 'muted' }, words(x.root_cause || 'no recommendation') + ' → ' + words(x.expected_action || x.status)),
-        h('div', { class: 'chips' }, decided), auditToggle(x.run_id)));
+        h('div', { class: 'chips' }, decided), h('div', { class: 'row' }, show), activity, auditToggle(x.run_id)));
     });
   });
 

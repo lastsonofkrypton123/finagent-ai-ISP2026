@@ -9,6 +9,7 @@ import urllib.error
 import urllib.request
 from typing import Callable, Optional
 
+from . import apilog
 from .config import Config, load_config
 
 API_URL = "https://api.anthropic.com/v1/messages"
@@ -39,6 +40,7 @@ class MockLLM:
 
 def _urlopen(request: urllib.request.Request) -> bytes:
     with urllib.request.urlopen(request, timeout=60) as response:
+        apilog.note_status(response.status)
         return response.read()
 
 
@@ -65,7 +67,7 @@ class ClaudeLLM:
             "anthropic-version": API_VERSION,
         })
         try:
-            payload = json.loads(self._transport(request))
+            payload = json.loads(apilog.timed_llm_call("Claude API", request, self._transport, self._transport is _urlopen))
             text = "".join(b["text"] for b in payload["content"] if b.get("type") == "text")
             used = payload.get("usage") or {}
             for key in self.usage:
@@ -143,7 +145,7 @@ class SarvamHTTP:
             "api-subscription-key": self._api_key or "added-by-proxy",
         })
         try:
-            payload = json.loads(self._transport(request))
+            payload = json.loads(apilog.timed_llm_call("Sarvam API", request, self._transport, self._transport is _urlopen))
             text = payload["choices"][0]["message"].get("content")
             used = payload.get("usage") or {}
             self.usage["input_tokens"] += used.get("prompt_tokens") if isinstance(used.get("prompt_tokens"), int) else 0
@@ -185,7 +187,7 @@ class OpenAICompatLLM:
             headers["authorization"] = "Bearer " + self._key
         request = urllib.request.Request(self._url, data=body, method="POST", headers=headers)
         try:
-            payload = json.loads(self._transport(request))
+            payload = json.loads(apilog.timed_llm_call("OpenAI-compatible API", request, self._transport, self._transport is _urlopen))
             text = payload["choices"][0]["message"].get("content")
             used = payload.get("usage") or {}
             self.usage["input_tokens"] += used.get("prompt_tokens") if isinstance(used.get("prompt_tokens"), int) else 0

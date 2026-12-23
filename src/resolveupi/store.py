@@ -188,7 +188,8 @@ class RunStore:
              r.get("llm_calls", 0), r.get("tool_calls", 0), r.get("unauthorised_attempts", 0),
              min(round(float(r.get("elapsed_seconds") or 0), 2), 999999),
              _jsonb(r.get("tokens")) if r.get("tokens") is not None else None,
-             _jsonb(r.get("steps") or []), _jsonb(r.get("reasons") or [])))
+             _jsonb((r.get("steps") or []) + ([{"step": "api_activity", "calls": r["api_calls"]}] if r.get("api_calls") else [])),
+             _jsonb(r.get("reasons") or [])))
         run_id = str(cur.fetchone()[0])
 
         intake = r.get("intake") or {}
@@ -256,6 +257,11 @@ class RunStore:
                     "values ('agent','investigation_saved','pipeline_runs',%s,%s,%s)",
                     (run_id, run_id, _jsonb({"status": status, "architecture": "multi_agent", "mock": bool(r.get("is_mock")),
                                               "steps": [s.get("step") for s in r.get("steps") or []]})))
+        for seq, call in enumerate(r.get("api_calls") or [], 1):       # one append-only entry per call, same transaction
+            action = "local_record_read" if call.get("kind") == "local" else "external_api_call"
+            details = {"seq": seq, **{k: v for k, v in call.items() if k != "response"}}
+            cur.execute("insert into public.audit_log (actor_kind, action, entity_type, entity_id, run_id, details) "
+                        "values ('system',%s,'pipeline_runs',%s,%s,%s)", (action, run_id, run_id, _jsonb(details)))
         if uid and UUID_RE.match(uid):
             cur.execute("insert into public.audit_log (actor_kind, actor_id, action, entity_type, entity_id, run_id, details) "
                         "values ('officer',%s,'investigation_requested','pipeline_runs',%s,%s,'{}')", (uid, run_id, run_id))

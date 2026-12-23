@@ -481,3 +481,7 @@ details.panel > summary { cursor: pointer; font-weight: 600; }
 .override-box .btn { justify-self: start; }
 .officer-panel > .banner[role="note"] { margin: 12px 0 0; }
 @media (max-width: 760px) { .override-box .btn { justify-self: stretch; } }
+.api-activity table { font-size: 0.84rem; }
+.api-activity th, .api-activity td { padding: 8px 10px; }
+.api-activity code { overflow-wrap: anywhere; }
+.api-activity pre { max-height: 200px; overflow: auto; font-size: 0.78rem; }

@@ -11,6 +11,7 @@ import os
 from urllib.parse import parse_qs, urlsplit
 
 from .agents.intake_model import make_intake_model
+from .bank_client import make_banking
 from .config import ROOT, load_config
 from .decisions import OfficerDecisions, RoleGate
 from .llm import SarvamHTTP
@@ -25,7 +26,8 @@ def build_handler(environ=None):
     config = load_config(env_path=ROOT / "no-such.env", environ=environ)       # environment only: no .env file is read
     llm = SarvamHTTP(config.sarvam_api_key, config.sarvam_model) if config.sarvam_api_key else None
     auth = SupabaseAuth(config.supabase_url, config.supabase_key)             # never None: fails closed with 503 if not configured
-    pipeline = Pipeline(make_intake_model(llm), llm, llm) if llm is not None else None
+    banking = make_banking(environ, default_mode="http")                      # deployed: the banking API unless "local" is set on purpose
+    pipeline = Pipeline(make_intake_model(llm), llm, llm, banking) if llm is not None else None
     dsn = load_dsn(environ, env_path=ROOT / "no-such.env")
     store = RunStore(dsn) if dsn else None
     decisions = OfficerDecisions(config.supabase_url, config.supabase_key) if store else None
