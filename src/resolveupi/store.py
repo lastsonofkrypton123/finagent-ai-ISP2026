@@ -156,10 +156,19 @@ class RunStore:
         if dataset == "dev":
             cur.execute("select id, text from public.complaints where complaint_ref = %s", (ref,))
             row = cur.fetchone()
+            if not row:
+                cur.execute(
+                    "insert into public.complaints (complaint_ref, dataset, received_at, language_hint, text, source_channel) "
+                    "values (%s, %s, %s, %s, %s, %s) on conflict (complaint_ref) do nothing returning id",
+                    (ref, dataset, received, metadata.get("language_hint"), text, "inbox"))
+                new = cur.fetchone()
+                if new:
+                    return str(new[0])
+                cur.execute("select id, text from public.complaints where complaint_ref = %s", (ref,))
+                row = cur.fetchone()                  # another request stored this reference first
             if row and row[1] == text:
                 return str(row[0])
-            if row:                                   # same reference, different text: never overwrite a stored complaint
-                dataset, ref = "web", ""
+            dataset, ref = "web", ""                  # same reference, different text: never overwrite a stored complaint
         if dataset == "web" and not re.match(r"^C-WEB-[0-9A-Za-z-]{4,40}$", ref):
             ref = f"C-WEB-{datetime.now().strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:6]}"
         cur.execute(
