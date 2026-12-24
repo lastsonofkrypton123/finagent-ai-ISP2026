@@ -713,3 +713,16 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 - Banking calls, all over the network: core banking 404 `record_not_found` (480 ms; the bank data has no core record for that reference), UPI switch 200 (505 ms), NPCI 200 (438 ms). Three Sarvam calls 200. Escalated as `undetermined_missing_core_record` / `escalate_missing_evidence`; reply draft not sent.
 - Audit: three REST and three Sarvam `external_api_call` rows, `investigation_requested`, `investigation_saved`; no authorization or key strings in them. No database errors in the logs from 05:26 UTC to the check.
 - No officer decision is recorded on this run, so the decision audit entry with a bank API run is still unchecked on the live database.
+
+## LLM fallback provider (23 December 2026)
+
+**Done on `feature/llm-fallback`:** `failover.py` (Sarvam, then one Gemini try on provider failures), `budget.py` (55 s per request), provider, model and fallback reason in API Activity and audit details, `tools/check_gemini_model.py`, ADR 0013. 364 tests pass (344 existing unchanged, 20 new), fake providers only.
+**Not done:** no live model call (no Gemini key), so model availability is unchecked; limits not timed; no preview, deployment or database change; held-out data not used.
+
+**Later the same day:** added the development-cases-only gate for Gemini (368 tests pass). Local test with real `gemini-3.5-flash-lite`, Sarvam simulated as failing, local DEV-only bank API, no Supabase: 12 dev cases, 10 recommendations, 2 human reviews; C-DEV-006, 019 and 007 were wrong and passed the existing checks (unchanged). Rate limit, hanging primary (33 s), both-provider failure and typed-text refusal behaved as intended. API Activity rendered in a browser from recorded runs, not from the signed-in page.
+
+**Decision checks tightened (same day, at the user's request):** an answer without escalation must use the one action its root cause allows; two candidate rules (transfer or merchant) and pending beyond the deadline now force escalation. The three recorded wrong answers are now rejected; re-run on real Gemini, C-DEV-006 and 007 matched the answer key and C-DEV-019 matched action and escalation but not root cause. 371 tests pass. Not measured with live Sarvam; the single-agent baseline's checks are unchanged.
+
+**Live Sarvam regression (same day):** 13 dev cases, 46 calls, all HTTP 200; root cause, action and escalation matched on 13; the new checks changed no verdict. Added evidence-only Decision tests, the validation-difference note in ADR 0005 and `docs/engineering/llm-fallback-verification.md`. Baseline unchanged.
+
+**CodeQL fix on PR 84 (24 December 2026):** the check that keeps Google's free tier away from typed complaints looked for "googleapis.com" anywhere in the URL, so a %-encoded or look-alike host passed it. It now reads the host the connection goes to and refuses an unreadable URL; regression tests added. Production fallback still off.

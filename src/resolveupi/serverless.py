@@ -14,7 +14,7 @@ from .agents.intake_model import make_intake_model
 from .bank_client import make_banking
 from .config import ROOT, load_config
 from .decisions import OfficerDecisions, RoleGate
-from .llm import SarvamHTTP
+from .failover import make_llm
 from .ocr import SarvamVisionOCR
 from .orchestrator import Pipeline
 from .store import RunStore, load_dsn
@@ -24,7 +24,9 @@ from .web import (CaseInbox, CaseService, IntakeService, OcrService, RateLimit, 
 def build_handler(environ=None):
     environ = dict(os.environ if environ is None else environ)
     config = load_config(env_path=ROOT / "no-such.env", environ=environ)       # environment only: no .env file is read
-    llm = SarvamHTTP(config.sarvam_api_key, config.sarvam_model) if config.sarvam_api_key else None
+    # The second provider is on a free tier for controlled synthetic testing only, so production never uses it for now.
+    production = environ.get("VERCEL_ENV") == "production"
+    llm = make_llm(config, allow_fallback=not production) if config.sarvam_api_key else None
     auth = SupabaseAuth(config.supabase_url, config.supabase_key)             # never None: fails closed with 503 if not configured
     banking = make_banking(environ, default_mode="http")                      # deployed: the banking API unless "local" is set on purpose
     pipeline = Pipeline(make_intake_model(llm), llm, llm, banking) if llm is not None else None

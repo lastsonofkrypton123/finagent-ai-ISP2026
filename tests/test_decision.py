@@ -197,6 +197,34 @@ class RootCauseCheckTests(unittest.TestCase):
             self.assertEqual(problems_with(rec, label["case_id"]), [], label["case_id"])
 
 
+class EscalationAndActionTests(unittest.TestCase):
+    """Three wrong answers a live model gave on development cases (23 Dec 2026), each accepted before these checks."""
+
+    def _wrong(self, case_id, cause, action):
+        inputs = _inputs(case_id)
+        rules = inputs[2]
+        answer = {"root_cause": cause, "expected_action": action, "escalate": False,
+                  "rule_id": rules[0]["rule_id"] if rules else None,
+                  "compensation_inr": rules[0]["amount_inr"] if rules else None,
+                  "evidence_ids": inputs[1]["evidence_ids"], "reasoning": "x"}
+        return inputs, problems_with(answer, inputs)
+
+    def test_pending_beyond_the_deadline_cannot_be_left_waiting(self):
+        inputs, problems = self._wrong("DEV-006", "pending_beyond_deadline", "wait_and_inform_customer")
+        self.assertIn("the payment is still pending beyond the deadline", inputs[4])
+        self.assertTrue(any("must be escalated" in p for p in problems), problems)
+
+    def test_transfer_or_merchant_goes_to_a_person_without_money(self):
+        inputs, problems = self._wrong("DEV-019", "failed_and_not_reversed", "recommend_reversal_and_delay_compensation")
+        self.assertEqual(len(inputs[2]), 2)
+        self.assertTrue(any("escalation cannot be lowered" in p for p in problems), problems)
+        self.assertTrue(any("compensation_inr must be null" in p for p in problems), problems)
+
+    def test_an_already_reversed_payment_is_never_recommended_for_reversal(self):
+        _, problems = self._wrong("DEV-007", "failed_and_reversed_late", "recommend_reversal_and_delay_compensation")
+        self.assertEqual(problems, ["root_cause failed_and_reversed_late without escalation allows only recommend_delay_compensation"])
+
+
 class DecideTests(unittest.TestCase):
     def test_mock_model_matches_the_answer_key_on_all_dev_cases(self):
         # Plumbing check only: we wrote both the scripted model and the labels, and the held-out set is untouched.

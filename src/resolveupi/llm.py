@@ -18,7 +18,36 @@ Transport = Callable[[urllib.request.Request], bytes]
 
 
 class LLMError(Exception):
-    """A model call failed. The message never contains the API key."""
+    """A model call failed. The message never contains the API key.
+
+    `kind` says what went wrong (failover.py decides on it): timeout, network, server, rate_limit, auth, request,
+    bad_response, token_limit, blocked or unavailable."""
+
+    def __init__(self, message: str, kind: Optional[str] = None, status: Optional[int] = None,
+                 retry_after: Optional[float] = None):
+        super().__init__(message)
+        self.kind, self.status, self.retry_after = kind, status, retry_after
+
+
+def _http_kind(code: int) -> str:
+    if code == 429:
+        return "rate_limit"
+    if code == 408:
+        return "timeout"
+    if code in (401, 402, 403):
+        return "auth"
+    return "server" if code >= 500 else "request"
+
+
+def _retry_after(exc) -> Optional[float]:
+    try:
+        return float(exc.headers.get("Retry-After"))
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
+def _network_kind(exc) -> str:
+    return "timeout" if isinstance(exc, TimeoutError) or isinstance(getattr(exc, "reason", None), TimeoutError) else "network"
 
 
 class MockLLM:
@@ -44,6 +73,9 @@ def _urlopen(request: urllib.request.Request) -> bytes:
         return response.read()
 
 
+_urlopen.is_network = True
+
+
 class ClaudeLLM:
     is_mock = False
 
@@ -67,7 +99,7 @@ class ClaudeLLM:
             "anthropic-version": API_VERSION,
         })
         try:
-            payload = json.loads(apilog.timed_llm_call("Claude API", request, self._transport, self._transport is _urlopen))
+            payload = json.loads(apilog.timed_llm_call("Claude API", request, self._transport, getattr(self._transport, "is_network", False)))
             text = "".join(b["text"] for b in payload["content"] if b.get("type") == "text")
             used = payload.get("usage") or {}
             for key in self.usage:
@@ -120,6 +152,7 @@ class SarvamHTTP:
     api_key may be None where a proxy adds the key to requests to api.sarvam.ai.
     """
     is_mock = False
+    provider = "sarvam"
 
     def __init__(self, api_key: Optional[str], model: str, transport: Transport = _urlopen,
                  reasoning_effort: Optional[str] = "low"):
@@ -145,19 +178,19 @@ class SarvamHTTP:
             "api-subscription-key": self._api_key or "added-by-proxy",
         })
         try:
-            payload = json.loads(apilog.timed_llm_call("Sarvam API", request, self._transport, self._transport is _urlopen))
+            payload = json.loads(apilog.timed_llm_call("Sarvam API", request, self._transport, getattr(self._transport, "is_network", False)))
             text = payload["choices"][0]["message"].get("content")
             used = payload.get("usage") or {}
             self.usage["input_tokens"] += used.get("prompt_tokens") if isinstance(used.get("prompt_tokens"), int) else 0
             self.usage["output_tokens"] += used.get("completion_tokens") if isinstance(used.get("completion_tokens"), int) else 0
         except urllib.error.HTTPError as exc:
-            raise LLMError(f"Sarvam API returned HTTP {exc.code}") from None
+            raise LLMError(f"Sarvam API returned HTTP {exc.code}", _http_kind(exc.code), exc.code, _retry_after(exc)) from None
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise LLMError(f"Sarvam API call failed: {type(exc).__name__}") from None
+            raise LLMError(f"Sarvam API call failed: {type(exc).__name__}", _network_kind(exc)) from None
         except (ValueError, KeyError, IndexError, TypeError, AttributeError):
-            raise LLMError("Sarvam API returned an unexpected response") from None
+            raise LLMError("Sarvam API returned an unexpected response", "bad_response") from None
         if not text:  # a reasoning model that ran out of tokens thinking returns no answer text
-            raise LLMError("Sarvam API returned no answer text (token limit reached while thinking)")
+            raise LLMError("Sarvam API returned no answer text (token limit reached while thinking)", "token_limit")
         return text
 
 
@@ -169,7 +202,9 @@ class OpenAICompatLLM:
     """
     is_mock = False
 
-    def __init__(self, base_url: str, api_key: Optional[str], model: str, transport: Transport = _urlopen):
+    def __init__(self, base_url: str, api_key: Optional[str], model: str, transport: Transport = _urlopen,
+                 provider: str = "openai", label: str = "OpenAI-compatible API", reasoning_effort: Optional[str] = None):
+        self.provider, self._label, self._effort = provider, label, reasoning_effort
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._key = api_key
         self.model = model
@@ -180,15 +215,19 @@ class OpenAICompatLLM:
         return f"OpenAICompatLLM(model={self.model!r})"
 
     def complete(self, system: str, user: str, max_tokens: int = 1024) -> str:
-        body = json.dumps({"model": self.model, "max_tokens": max_tokens, "temperature": 0,
-                           "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}).encode("utf-8")
+        fields = {"model": self.model, "max_tokens": max_tokens, "temperature": 0,
+                  "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+        if self._effort:
+            fields["reasoning_effort"] = self._effort
+        body = json.dumps(fields).encode("utf-8")
         headers = {"content-type": "application/json"}
         if self._key:
             headers["authorization"] = "Bearer " + self._key
         request = urllib.request.Request(self._url, data=body, method="POST", headers=headers)
         try:
-            payload = json.loads(apilog.timed_llm_call("OpenAI-compatible API", request, self._transport, self._transport is _urlopen))
+            payload = json.loads(apilog.timed_llm_call(self._label, request, self._transport, getattr(self._transport, "is_network", False)))
             text = payload["choices"][0]["message"].get("content")
+            finish = payload["choices"][0].get("finish_reason")
             used = payload.get("usage") or {}
             self.usage["input_tokens"] += used.get("prompt_tokens") if isinstance(used.get("prompt_tokens"), int) else 0
             self.usage["output_tokens"] += used.get("completion_tokens") if isinstance(used.get("completion_tokens"), int) else 0
@@ -201,13 +240,17 @@ class OpenAICompatLLM:
                 detail = f": {message[:160]}" if isinstance(message, str) else ""
             except (ValueError, AttributeError, OSError):
                 pass
-            raise LLMError(f"Chat API returned HTTP {exc.code}{detail}") from None
+            raise LLMError(f"Chat API returned HTTP {exc.code}{detail}", _http_kind(exc.code), exc.code, _retry_after(exc)) from None
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
-            raise LLMError(f"Chat API call failed: {type(exc).__name__}") from None
+            raise LLMError(f"Chat API call failed: {type(exc).__name__}", _network_kind(exc)) from None
         except (ValueError, KeyError, IndexError, TypeError, AttributeError):
-            raise LLMError("Chat API returned an unexpected response") from None
-        if not text:
-            raise LLMError("Chat API returned no answer text")
+            raise LLMError("Chat API returned an unexpected response", "bad_response") from None
+        if not isinstance(text, str) or not text:
+            if finish == "content_filter":
+                raise LLMError("Chat API blocked the content and returned no answer text", "blocked")
+            if finish == "length":
+                raise LLMError("Chat API returned no answer text (token limit reached)", "token_limit")
+            raise LLMError("Chat API returned no answer text", "bad_response")
         return text
 
 

@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date
 from typing import Optional
 
-from . import apilog
+from . import apilog, failover
 from .agents.communication import draft_reply
 from .agents.decision import decide
 from .agents.intake import process_complaint
@@ -43,6 +43,7 @@ class CaseResult:
     is_mock: bool = False
     tokens: Optional[dict] = None
     api_calls: list = field(default_factory=list)   # LLM and banking API calls, in order (apilog.py)
+    model: Optional[str] = None                     # the model(s) that answered, when the client says
 
     def to_dict(self) -> dict:
         return dict(self.__dict__)
@@ -92,9 +93,11 @@ class Pipeline:
         self.engine = engine or RuleEngine()
 
     def run(self, complaint: str, metadata: dict) -> CaseResult:
-        with apilog.capture() as calls:
+        with failover.complaint(complaint), apilog.capture() as calls:
             result = self._run(complaint, metadata)
         result.api_calls = calls
+        answered = [c["model"] for c in calls if c.get("model") and c.get("outcome") == "success" and not c.get("error_kind")]
+        result.model = " + ".join(dict.fromkeys(answered)) or None
         return result
 
     def _run(self, complaint: str, metadata: dict) -> CaseResult:
@@ -105,7 +108,8 @@ class Pipeline:
         def step(name, **info):
             result.steps.append({"step": name, **info})
 
-        intake = process_complaint(complaint, metadata, self.intake_model)
+        with apilog.tag(agent="intake"):
+            intake = process_complaint(complaint, metadata, self.intake_model)
         result.llm_calls += intake.attempts
         result.intake = asdict(intake)
         step("intake", status=intake.status, attempts=intake.attempts, reasons=intake.reasons)
@@ -132,7 +136,8 @@ class Pipeline:
                                   for s in evidence.unavailable_sources]
                 step("decision", status="not_run", reasons=result.reasons)
             else:
-                decision = decide(self.decision_llm, intake.claim, result.evidence, result.rules, received)
+                with apilog.tag(agent="decision"):
+                    decision = decide(self.decision_llm, intake.claim, result.evidence, result.rules, received)
                 result.llm_calls += decision.llm_calls
                 result.decision = {k: v for k, v in decision.__dict__.items()}
                 step("decision", status=decision.status, attempts=decision.attempts, reasons=decision.reasons,
@@ -143,7 +148,8 @@ class Pipeline:
 
         if intake.claim:
             language = intake.claim.get("language") or metadata.get("language_hint") or "en"
-            draft = draft_reply(self.reply_llm, complaint, language, recommendation_facts)
+            with apilog.tag(agent="reply"):
+                draft = draft_reply(self.reply_llm, complaint, language, recommendation_facts)
             result.llm_calls += 1
             result.reply = {"text": draft.text, "language": draft.language, "flags": draft.flags,
                             "sent": False, "is_mock": draft.is_mock}

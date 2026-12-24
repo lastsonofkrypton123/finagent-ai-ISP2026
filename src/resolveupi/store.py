@@ -18,6 +18,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
+from . import budget
 from .config import ROOT, parse_env_text
 
 DSN_NAME = "RESOLVEUPI_BACKEND_DSN"
@@ -102,7 +103,7 @@ class RunStore:
             import psycopg
             # prepare_threshold=None: a pooler may hand each statement to a different server connection, where a
             # server-side prepared statement from an earlier call does not exist.
-            return psycopg.connect(self._dsn, connect_timeout=15, autocommit=False, prepare_threshold=None)
+            return psycopg.connect(self._dsn, connect_timeout=int(budget.clamp(15, 3)), autocommit=False, prepare_threshold=None)
         except ImportError as exc:
             self._log("connect", exc)
             raise StoreError("The database driver is not installed (pip install \"psycopg[binary]\").") from None

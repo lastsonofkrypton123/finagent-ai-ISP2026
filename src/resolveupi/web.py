@@ -41,7 +41,8 @@ from .store import DEV_REF, UUID_RE, RunStore, StoreError
 from .decisions import READERS, RESOLVERS, STAFF, OfficerDecisions, RoleGate
 from .vocab import ACTIONS
 from .config import ROOT, load_config, parse_env_text
-from .llm import LLMError, SarvamHTTP, get_llm
+from .llm import LLMError, get_llm
+from . import budget, failover
 
 SITE = ROOT / "website"
 MAX_BODY = 16 * 1024
@@ -168,7 +169,8 @@ class IntakeService:
                     "received_at": datetime.now(IST).replace(microsecond=0).isoformat(),
                     "language_hint": hint}
         started = time.monotonic()
-        result = process_complaint(text, metadata, self._model_call)
+        with failover.complaint(text):
+            result = process_complaint(text, metadata, self._model_call)
         body = asdict(result)
         body.update(metadata=metadata, model=getattr(self.llm, "model", "mock"),
                     mock=bool(getattr(self.llm, "is_mock", False)),
@@ -196,7 +198,9 @@ class ReplyService:
         if not isinstance(language, str) or not language.strip() or len(language) > 40:
             language = "en"
         started = time.monotonic()
-        draft = draft_reply(self.llm, text, language, ACKNOWLEDGEMENT_ONLY)
+        # a free-text language name goes into the prompt, so only the listed ones count as a development case
+        with failover.complaint(text, extra_ok=language.strip().lower() in LANGUAGES):
+            draft = draft_reply(self.llm, text, language, ACKNOWLEDGEMENT_ONLY)
         return 200, {"text": draft.text, "language": draft.language, "flags": draft.flags, "sent": False,
                      "mock": bool(getattr(self.llm, "is_mock", False)), "model": getattr(self.llm, "model", "mock"),
                      "seconds": round(time.monotonic() - started, 1),
@@ -507,6 +511,10 @@ def make_handler(service: IntakeService, limiter: RateLimit, site: Path, auth: O
             return uid, None
 
         def do_POST(self):
+            with budget.start():              # one time budget for sign-in, models, bank lookups and saving
+                self._post()
+
+        def _post(self):
             route = self.path.split("?", 1)[0]
             parts = route.strip("/").split("/")
             if len(parts) == 4 and parts[:2] == ["api", "runs"] and parts[3] == "decision":
@@ -550,7 +558,10 @@ def build_llm(use_sarvam: bool):
     """Sarvam over HTTPS when asked or configured; otherwise None, so intake answers 503 instead of a fake result."""
     config = load_config()
     if use_sarvam or config.provider == "sarvam":
-        return SarvamHTTP(config.sarvam_api_key, config.sarvam_model)
+        return failover.make_llm(config)
+    # Gemini's free tier must not receive typed complaints: only the gated fallback (failover.py) may reach it here.
+    if config.provider == "openai" and failover.is_google_api(config.compat_base_url):
+        return None
     try:
         llm = get_llm(config)
     except LLMError:
