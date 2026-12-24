@@ -35,6 +35,12 @@
 
 <main id="main" tabindex="-1">
 
+<!-- ================= OPENING SCREEN ================= -->
+<section class="view view-intro" data-view="intro" aria-labelledby="h-intro" hidden>
+  <h1 id="h-intro">ResolveUPI AI</h1>
+  <a class="btn btn-enter" href="#try">Enter</a>
+</section>
+
 <!-- ================= HOME ================= -->
 <section class="view view-home" data-view="home" aria-labelledby="h-home">
   <div class="hero-band">
@@ -180,15 +186,18 @@
       <a class="btn btn-primary" href="#login" data-next="try">Sign in or create an account</a>
     </div>
     <div id="try-app">
-      <h1 id="h-try">Try it: a dispute, start to finish</h1>
-      <p class="lead">Pick a sample complaint and watch the agent gather evidence, check the rule and recommend. Then play the bank officer: approve or escalate.</p>
-      <div class="banner" role="note" style="margin-top:22px"><strong>Synthetic data.</strong> Every case here is invented. Please do not enter real account numbers, UPI IDs, names or any personal details anywhere on this site. In the sandbox you only pick a sample case; the live Intake box below takes text, so type invented complaints only.</div>
-      <div class="banner" role="note" style="margin-top:12px;border-color:var(--line-strong);background:var(--ink-1)"><strong style="color:var(--gold-bright)">How this run is made.</strong> The sandbox replays recorded runs of our <strong>single-agent baseline</strong> (real lookups, rule engine and checks) with a scripted stand-in for the AI model, because no live model run has been done yet. It is not the intended three-agent design (Intake, Decision, Communication plus an Evidence code module), which is not integrated yet. It shows the plumbing end to end; it does not show how well a real model performs. Nothing you decide here is sent, saved or moved.</div>
-      <div class="sandbox" id="sandbox">
-        <aside class="panel case-list" id="case-list" aria-label="Sample cases"></aside>
-        <div class="run" id="run" aria-live="polite"></div>
-      </div>
+      <h1 id="h-try" class="workspace-title">Investigation workspace</h1>
+      <p class="lead">Choose or type a complaint. The agents gather evidence, check the rule and suggest what to do. You, the officer, decide.</p>
+      <div class="banner" role="note"><strong>Synthetic data only.</strong> Every case is invented. Do not enter real account numbers, UPI IDs, names or other personal details.</div>
       <section id="live-intake" class="live-intake" aria-labelledby="h-live"></section>
+      <details class="replay">
+        <summary>Recorded sample runs (replay, not a live model)</summary>
+        <div class="banner" role="note" style="margin-top:12px;border-color:var(--line-strong);background:var(--ink-1)"><strong style="color:var(--gold-bright)">How this run is made.</strong> The sandbox replays recorded runs of our <strong>single-agent baseline</strong> (real lookups, rule engine and checks) with a scripted stand-in for the AI model, because no live model run has been done yet. It is not the intended three-agent design (Intake, Decision, Communication plus an Evidence code module), which is not integrated yet. It shows the plumbing end to end; it does not show how well a real model performs. Nothing you decide here is sent, saved or moved.</div>
+        <div class="sandbox" id="sandbox">
+          <aside class="panel case-list" id="case-list" aria-label="Sample cases"></aside>
+          <div class="run" id="run" aria-live="polite"></div>
+        </div>
+      </details>
     </div>
   </div>
 </section>

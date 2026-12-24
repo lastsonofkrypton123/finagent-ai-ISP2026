@@ -3,7 +3,6 @@
 // and a DRAFT customer reply in the complaint's own language. Same origin as the page, so no CORS is involved.
 // All returned text goes in with textContent (via h()), never as markup.
 import { h, clear } from './dom.js';
-import { apiActivity } from './api-activity.js';
 import { MIN_REASON, officerControls, overrideReady, reasonLength } from './officer-policy.js';
 
 const MAX = 2000;
@@ -15,7 +14,9 @@ const EXAMPLES = [
 ];
 const CATEGORY = { failed: 'payment failed', pending: 'payment pending', wrongly_debited: 'money debited wrongly',
   out_of_scope: 'not a UPI dispute', ambiguous: 'unclear' };
-const SYSTEMS = [['core_banking', 'Core banking'], ['upi_switch', 'UPI switch'], ['npci_status', 'NPCI status']];
+const SYSTEMS = [['core_banking', 'Core banking', 'The bank\u2019s own ledger'], ['upi_switch', 'UPI switch', 'What the payment network saw'], ['npci_status', 'NPCI status', 'The clearing record']];
+const FACTS = [['debit_amount', 'Amount debited'], ['amount', 'Amount'], ['debit_status', 'Debit'], ['reversal_status', 'Money returned'],
+  ['status', 'Payment'], ['npci_status', 'Payment'], ['settlement_status', 'Settlement']];
 const val = (c, k) => (c && c[k] && c[k].value !== null && c[k].value !== undefined ? String(c[k].value) : null);
 const words = (s) => String(s || '').replace(/_/g, ' ');
 
@@ -30,6 +31,21 @@ const tag = (kind, text) => h('span', { class: 'tag tag-' + kind }, text);
 
 // What the page shows while a case runs. These are the real pipeline stages, in order; the server answers once at the end,
 // so the highlighted stage is an estimate of progress by elapsed time, labelled as such, never a reported status.
+const STEPPER = ['Complaint', 'Intake', 'Evidence', 'Rule Check', 'Recommendation', 'Communication', 'Officer Approval'];
+const PLAIN_ACTION = {
+  inform_customer_already_reversed: 'Tell the customer the money has already been returned',
+  recommend_delay_compensation: 'Pay compensation for the late return',
+  recommend_reversal_and_delay_compensation: 'Return the money and pay compensation for the delay',
+  explain_to_customer_no_refund: 'Explain to the customer why no refund is due',
+  wait_and_inform_customer: 'Wait, and keep the customer informed',
+  escalate_missing_evidence: 'Send to a senior officer: a record is missing',
+  escalate_conflicting_records: 'Send to a senior officer: the records disagree',
+  escalate_ambiguous_category: 'Send to a senior officer: the complaint is unclear',
+  escalate_unauthorised_claim: 'Send to a senior officer: the customer says they did not authorise it',
+  escalate_status_unresolved: 'Send to a senior officer: the payment status is not settled',
+};
+const rupees = (n) => 'Rs ' + Number(n).toLocaleString('en-IN');
+
 const PIPELINE = [['Intake Agent', 'reads the complaint', 6], ['Evidence', 'looks in three systems', 3], ['Rule check', 'calculates dates and amounts', 2],
   ['Decision Agent', 'weighs evidence and rules', 14], ['Communication Agent', 'drafts the reply', 100]];
 
@@ -66,7 +82,7 @@ function auditTimeline(entries, note) {
 }
 
 function stage(n, title, who, ...body) {
-  return h('div', { class: 'panel stage', id: 'step-' + n }, h('h3', {}, `${n}. ${title} `, h('span', { class: 'faint' }, who)), ...body);
+  return h('div', { class: 'panel stage', id: 'step-' + n }, h('h3', {}, `${n + 1}. ${title} `, h('span', { class: 'faint' }, who)), ...body);
 }
 
 function renderIntake(r) {
@@ -91,13 +107,15 @@ function renderIntake(r) {
 
 function renderEvidence(ev) {
   if (!ev) return stage(2, 'Evidence', '(ordinary code)', h('p', { class: 'muted' }, 'Not run: the Intake step sent this complaint to a person first.'));
-  const cards = SYSTEMS.map(([key, label]) => {
+  const cards = SYSTEMS.map(([key, label, about]) => {
     const l = ev.lookups[key];
     const rec = l.record;
     return h('div', { class: 'evcard' },
-      h('strong', {}, label), ' ', tag(l.status === 'success' ? 'ok' : 'warn', l.status === 'success' ? 'found' : words(l.status)),
-      l.evidence_id ? h('div', { class: 'faint' }, l.evidence_id) : null,
-      rec ? h('details', {}, h('summary', {}, 'Record'), h('pre', {}, JSON.stringify(rec, null, 2))) : h('div', { class: 'muted' }, l.message || ''));
+      h('div', { class: 'evcard__head' }, h('strong', {}, label), tag(l.status === 'success' ? 'ok' : 'warn', l.status === 'success' ? 'Record found' : words(l.status))),
+      h('div', { class: 'faint' }, about + (l.evidence_id ? ' \u00b7 ' + l.evidence_id : '')),
+      rec ? h('dl', { class: 'evfacts' }, ...FACTS.filter(([k]) => rec[k] !== undefined && rec[k] !== null).flatMap(([k, t]) =>
+        [h('dt', {}, t), h('dd', {}, /amount/.test(k) ? rupees(rec[k]) : words(rec[k]).toLowerCase())])) : null,
+      rec ? h('details', {}, h('summary', {}, 'Full record'), h('pre', {}, JSON.stringify(rec, null, 2))) : h('div', { class: 'muted' }, l.message || ''));
   });
   const flags = ev.agree ? [tag('ok', 'The three records agree')]
     : [...(ev.missing_sources || []).map((s) => tag('warn', 'Missing: ' + words(s))),
@@ -129,7 +147,7 @@ function renderDecision(r) {
   if (rec) {
     body.push(h('ul', { class: 'facts-list' },
       row('Likely cause', words(rec.root_cause), null),
-      row('Suggested action', words(rec.expected_action), null),
+      row('Suggested action', PLAIN_ACTION[rec.expected_action] || words(rec.expected_action), null),
       row('Escalate to a senior officer', rec.escalate ? 'yes' : 'no', null),
       row('Rule used', rec.rule_id || 'none', null),
       row('Compensation (from the rule engine)', rec.compensation_inr === null || rec.compensation_inr === undefined ? 'none' : 'Rs ' + rec.compensation_inr, null),
@@ -234,13 +252,25 @@ function renderOfficer(r, getReplyBox, me) {
   if (ov) ov.go.addEventListener('click', () => done('Overridden by you with a written reason.' + edit(),
     { decision: 'overridden', override_action: ov.pick.value, notes: ov.reason.value.trim() }));
   const roleLine = role ? h('p', { class: 'faint' }, 'Signed in as: ' + words(role)) : null;
-  return h('div', { class: 'panel stage officer-panel', id: 'step-6' }, h('h3', {}, '6. Officer decision ', h('span', { class: 'faint' }, '(a human decides)')),
+  return h('div', { class: 'panel stage officer-panel', id: 'step-6' }, h('h3', {}, '7. Officer approval ', h('span', { class: 'faint' }, '(a human decides)')),
     roleLine,
     h('p', { class: 'muted' }, 'The agents only recommend.' + (controls.buttons.some((b) => b.needsTicks) ? ' Tick all three points to unlock Approve.' : '')),
     controls.note ? h('div', { class: 'banner', role: 'note' }, controls.note) : null,
     (btns.some(({ c }) => c.needsTicks) || ov) ? h('div', { class: 'checks' }, ...CHECKS.map((t, i) => h('label', { class: 'check' }, boxes[i], h('span', {}, t)))) : null,
     h('div', { class: 'row officer-actions' }, ...btns.map((b) => b.el)),
     ov ? ov.el : null, result);
+}
+
+function summaryTiles(r) {
+  const rec = r.status === 'recommendation' ? r.recommendation : null;
+  const amount = rec && rec.compensation_inr !== null && rec.compensation_inr !== undefined ? rec.compensation_inr : null;
+  const tile = (cls, label, value, note) => h('div', { class: 'tile ' + cls }, h('span', { class: 'tile__k' }, label), h('strong', { class: 'tile__v' }, value), h('span', { class: 'faint' }, note));
+  return h('div', { class: 'tiles' },
+    tile('tile-action', 'What we suggest', rec ? PLAIN_ACTION[rec.expected_action] || words(rec.expected_action) : 'A person needs to look at this',
+      rec ? 'Likely cause: ' + words(rec.root_cause) : 'No recommendation was made.'),
+    tile('tile-money', 'Compensation', amount === null ? 'None calculated' : rupees(amount),
+      amount === null ? 'The rule engine produced no amount.' : 'Demonstration figure from the rule engine. Nothing has been paid.'),
+    tile('tile-who', 'Who decides', !rec || rec.escalate ? 'Senior officer' : 'Bank officer', 'Nothing happens without a person.'));
 }
 
 function render(out, r, me) {
@@ -252,16 +282,12 @@ function render(out, r, me) {
       r.status !== 'recommendation' ? 'This case needs a person. No recommendation was made.'
         : r.recommendation && r.recommendation.escalate ? 'Ready for an officer: the recommendation is to escalate this case.'
         : 'A recommendation is ready for an officer.'),
+      summaryTiles(r),
       h('div', { class: 'chips' },
-        tag('gold', 'Case ' + r.metadata.complaint_id), tag('neutral', r.llm_calls + ' model call(s)'), tag('neutral', r.tool_calls + ' lookup(s)'), tag('neutral', r.elapsed_seconds + ' s'),
-        r.recommendation ? tag(r.recommendation.escalate ? 'warn' : 'ok', words(r.recommendation.expected_action)) : tag('warn', 'sent to a person')),
-      h('nav', { class: 'jump', 'aria-label': 'Jump to a step' },
-        ...[['Intake', 'step-1'], ['Evidence', 'step-2'], ['Rules', 'step-3'], ['Decision', 'step-4'], ['Reply', 'step-5'], ['Officer', 'step-6']]
-          .map(([t, id]) => h('a', { href: '#' + id, onclick: (e) => { e.preventDefault(); const el = out.querySelector('#' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, t)))),
+        tag('gold', 'Case ' + r.metadata.complaint_id), tag('neutral', r.llm_calls + ' model call(s)'), tag('neutral', r.tool_calls + ' lookup(s)'), tag('neutral', r.elapsed_seconds + ' s'))),
     renderIntake(r), renderEvidence(ev), renderRules(r.rules, ev), renderDecision(r), renderReply(r.reply),
     renderOfficer(r, () => out.querySelector('textarea'), me),
-    apiActivity(r.api_calls, r.mock),
-    h('details', { class: 'panel' }, h('summary', {}, 'Audit trail (every step, as data)'), h('pre', {}, JSON.stringify(r.steps, null, 2))),
+    h('details', { class: 'panel' }, h('summary', {}, 'Technical log (every step, as data)'), h('pre', {}, JSON.stringify(r.steps, null, 2))),
     h('p', { class: 'muted' }, 'A human officer makes every decision. Nothing here moved money, changed a record or contacted a customer. ' +
       (r.saved ? 'This investigation is saved in the database (run ' + r.run_id.slice(0, 8) + ').' : 'Nothing was stored' + (r.save_error ? ' (' + r.save_error + ')' : '') + '.')));
   if (r.mock) out.append(h('div', { class: 'banner' }, 'Mock mode: scripted stand-in models answered, not a real language model. This shows the plumbing only.'));
@@ -318,7 +344,7 @@ export function initIntake({ root, getToken, isSignedIn }) {
     pick.value = '';
   });
 
-  const form = h('form', { class: 'panel', novalidate: true },
+  const form = h('form', { class: 'panel', id: 'step-0', novalidate: true },
     h('div', { class: 'intake-actions' }, h('label', { for: 'ocr-file' }, 'Or read the complaint from an image (PNG or JPEG, up to 2 MB)'), pick),
     ocrNote,
     h('label', { for: 'complaint' }, 'Complaint text'),
@@ -364,6 +390,28 @@ export function initIntake({ root, getToken, isSignedIn }) {
         : 'The case service could not be reached. Open this site through python tools/run_web.py, not a plain file server.');
     } finally { clearTimeout(timer); prog.stop(); send.disabled = false; }
   });
+
+  // Stepper: jumps to a step of the current case. Steps with no result yet are disabled.
+  const stepButtons = STEPPER.map((name, i) => h('button', { type: 'button', class: 'stepper__btn', onclick: () => {
+    const el = root.querySelector('#step-' + i);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } }, h('span', { class: 'stepper__n' }, String(i + 1)), h('span', {}, name)));
+  const stepper = h('nav', { class: 'stepper', 'aria-label': 'Investigation steps' }, ...stepButtons);
+  let queued = false;
+  const syncStepper = () => {
+    queued = false;
+    let now = 0;
+    stepButtons.forEach((b, i) => {
+      const el = root.querySelector('#step-' + i);
+      b.disabled = !el;
+      b.classList.toggle('is-ready', Boolean(el));
+      if (el && el.getBoundingClientRect().top < window.innerHeight * 0.45) now = i;
+    });
+    stepButtons.forEach((b, i) => { if (i === now) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
+  };
+  const queueSync = () => { if (!queued) { queued = true; requestAnimationFrame(syncStepper); } };
+  window.addEventListener('scroll', queueSync, { passive: true });
+  new MutationObserver(queueSync).observe(out, { childList: true });
 
   // The sandbox's "Run this case live" button: fill the box with that complaint and run it.
   document.addEventListener('resolveupi:run-live', (e) => {
@@ -438,30 +486,23 @@ export function initIntake({ root, getToken, isSignedIn }) {
     histNote.textContent = res.body.runs.length + ' saved investigation(s), newest first.';
     if (!res.body.runs.length) histList.append(h('p', { class: 'muted empty' }, 'Nothing saved yet. Run a case and it appears here.'));
     res.body.runs.forEach((x) => {
-      const activity = h('div', {});
-      const show = h('button', { type: 'button', class: 'btn btn-ghost btn-sm' }, 'Show API activity');
-      show.addEventListener('click', async () => {
-        clear(activity);
-        const one = await api('api/runs/' + x.run_id);
-        if (!one.ok || !one.body || !one.body.run) { activity.append(h('div', { class: 'banner msg msg-err' }, (one.body && one.body.error) || 'Could not load the investigation.')); return; }
-        const step = (one.body.run.steps || []).find((s) => s.step === 'api_activity');
-        activity.append(apiActivity(step && step.calls, x.is_mock));
-      });
       const decided = x.decision === 'approved' ? tag('ok', 'approved by an officer') : x.decision ? tag('rose', words(x.decision)) : tag('warn', 'awaiting an officer');
       histList.append(h('article', { class: 'inbox-row run-card' },
         h('div', { class: 'inbox-row__head' }, h('strong', {}, x.complaint_ref), x.is_mock ? tag('neutral', 'mock') : null, x.escalate ? tag('warn', 'escalate') : null, h('span', { class: 'faint' }, when(x.created_at))),
         h('p', { class: 'muted' }, words(x.root_cause || 'no recommendation') + ' → ' + words(x.expected_action || x.status)),
-        h('div', { class: 'chips' }, decided), h('div', { class: 'row' }, show), activity, auditToggle(x.run_id)));
+        h('div', { class: 'chips' }, decided), auditToggle(x.run_id)));
     });
   });
 
   root.append(
-    h('h2', { id: 'h-live' }, 'Live: run a whole case'),
+    h('h2', { id: 'h-live', class: 'sr-only' }, 'Live: run a whole case'),
+    stepper,
     h('div', { class: 'panel' },
-      h('p', {}, h('strong', {}, 'Where cases come from. '),
-        'Three ways in: (1) the complaint inbox below, which lists the synthetic complaints the server holds; (2) paste or type a complaint; (3) upload an image of one and OCR reads it. The reference in the text is then looked up in three mock systems.'),
+      h('p', {}, h('strong', {}, 'Start a case: '), 'open one from the inbox, type it below, or upload an image of it.'),
       h('div', { class: 'row' }, loadInbox, loadHist), inboxNote, inboxTools, inboxList, histNote, histList),
+    form,
     h('div', { class: 'banner', role: 'note' }, h('strong', {}, 'Invented complaints only. '),
       'This box sends your text to three AI agents on this server (Intake, Decision, Communication) and runs ordinary code for the evidence and the rule. Use the reference of a sample case (TXN2026DEV0001 and similar) so the three mock systems have records. Do not type real names, account numbers or UPI IDs. Nothing is stored.'),
-    form, out);
+    out);
+  syncStepper();
 }
