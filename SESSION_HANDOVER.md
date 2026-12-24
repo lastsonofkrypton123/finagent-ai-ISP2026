@@ -1,9 +1,10 @@
 # SESSION_HANDOVER.md
 
-Last updated: 23 December 2026.
+Last updated: 24 December 2026.
 Read `CLAUDE.md`, `PROJECT_CONTEXT.md` and `LOG.md` too. Update this file and `LOG.md` at the end of every session.
 
 ## Current status
+- **24 Dec 2026 (branch `feature/expo-polish`, frontend only, not merged):** opening screen with Enter; workspace about 90% wide with a seven-step stepper; summary tiles and plain-language evidence cards; the API Activity panel and `website/js/api-activity.js` removed (API calls, audit rows, audit history and the technical log are unchanged); recorded sample runs moved into a collapsed section. 344 tests pass. Smoke test with mock models, a stand-in sign-in and local synthetic records: four example cases ran and the officer buttons matched the recommendation. With the real configuration, only the signed-out state was checked (API answers 401). **Not verified:** real sign-in, database saving, audit history, real roles, OCR upload, real models, the Banking API (its settings are only in Vercel), narrow screens.
 - **23 Dec 2026:** PR 82 (complaint reference fix, `6641fc3`) and PR 81 (simulated bank API, `5e5e403`) are **merged and deployed to production**. A signed-in production investigation was saved and verified read-only: three banking REST calls over the network with API audit rows (details in `LOG.md`). Production uses `BANK_API_URL`, `BANK_API_KEY` and `BANK_API_MODE=http` in Vercel; rollback is `BANK_API_MODE=local` and redeploy, or Vercel rollback; no database change is involved. The bank service is a separate Vercel project deployed from a local folder, so merges do not redeploy it. Open items are under Pending.
 - **Final project: ResolveUPI AI** (UPI Dispute Resolution Agent). Team: Rudra Mehta (`lastsonofkrypton123`), Aryan Patel (`aryanp8-gif`), Ahmad (`ahmadm1506`). Repo: https://github.com/lastsonofkrypton123/finagent-ai-ISP2026 (renamed from `finagent-ai`; the old URL redirects), branch `main`, local folder `C:\dev\finagent-ai-ISP2026`.
 - Design phase complete on 14 Dec 2026 (ADRs 0001 to 0007, `IMPLEMENTATION_PLAN.md`); ADRs 0008 and 0009 added later. **Code exists** and is in progress (see status table). The older note "no code has been written" is out of date.
