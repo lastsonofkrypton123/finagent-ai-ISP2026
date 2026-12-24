@@ -60,12 +60,13 @@ Evidence labels match `docs/products/research/FINAL_VERIFIED_RESEARCH.md` (evide
 
 **Proposed pricing (UNVALIDATED BUSINESS HYPOTHESES, not market facts):**
 
-| Item | Proposed range | Status |
+| Plan | Proposed price | Status |
 |---|---|---|
-| Pilot | Rs 3 to 6 lakh | Unvalidated hypothesis. No customer has been asked. |
-| Annual licence (mid-sized institutions) | Rs 18 to 45 lakh per year | Unvalidated hypothesis. No customer has been asked. |
+| Pilot | Rs 10,000 per month, 1,000 investigations; Rs 5 per extra one | Unvalidated hypothesis. No customer has been asked. |
+| Professional | Rs 30,000 per month, 5,000 investigations; Rs 5 per extra one | Unvalidated hypothesis. No customer has been asked. |
+| Enterprise | Rs 75,000 or more per month, custom volume | Unvalidated hypothesis. No customer has been asked. |
 
-- These figures are our own proposals. No verified source supports a price, a buyer, a budget line or willingness to pay for this product.
+- These figures are our own proposals, revised on 24 December 2026; they replace a pilot of Rs 3 to 6 lakh and a licence of Rs 18 to 45 lakh per year. No verified source supports a price, a buyer, a budget line or willingness to pay for this product.
 - The only price data in our research is for merchant-side chargeback tools in other markets and a Capterra listing for a different product category. We do not use them to justify these ranges.
 - To validate: interview operations and compliance heads at target institutions, ask who owns the budget, and test the ranges against the cost of delay compensation and handling effort.
 

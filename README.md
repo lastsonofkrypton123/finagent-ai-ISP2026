@@ -77,7 +77,7 @@ The prototype will use synthetic transaction records, simulated banking logs and
 
 **Regulations:** rules cited in the research carry their dates, and none is presented as a current requirement unless confirmed. RBI's liability and compensation amendments take effect on 1 January 2027; NPCI circular details are secondary summaries until the scanned circulars are read.
 
-**Pricing:** the pilot (Rs 3 to 6 lakh) and annual licence (Rs 18 to 45 lakh) ranges in the problem brief are **unvalidated business hypotheses**.
+**Pricing:** the proposed plans (revised 24 Dec 2026, on the website's Pricing page) are Pilot Rs 10,000/month (1,000 investigations), Professional Rs 30,000/month (5,000), Enterprise Rs 75,000+/month (custom volume); Rs 5 per additional investigation on Pilot and Professional. They are **unvalidated business hypotheses** and not a sales offer.
 
 **Still open:** manual verification and interviews with target institutions.
 
