@@ -1,7 +1,7 @@
 # External (simulated) Mock Banking API
 
 **This is a simulation that we host, over synthetic development data. It is not an NPCI, UPI switch or bank integration.**
-Status (22 Dec 2026): built and tested on one computer. **Not deployed, not pushed.**
+Status (23 Dec 2026): **merged (PR 81) and deployed to production**; see "Deployment" and "Verified" below.
 
 ## Workflow
 
@@ -90,58 +90,48 @@ A whole investigation, with its API calls:
 (The website listens on port 8000 by default.) Stop window 1 and run it again to see the unavailable case.
 In Postman: a `GET` to any URL above with Authorization type "Bearer Token".
 
-## Deploying (needs the owner's approval at each step)
+## Deployment (as of 23 Dec 2026)
 
-`bank_api/` is not on `main` yet, and a new Vercel project builds from `main`. So merge first with the app in local mode,
-then create the second project, then switch the app over. The site keeps working at every step.
+Two Vercel projects:
 
-| # | Step | Check before going on |
+| Project | What it serves | How it is deployed |
 |---|---|---|
-| 1 | Existing app project: add `BANK_API_MODE` = `local` (Production and Preview) | saved |
-| 2 | Push `feature/bank-api`, open a pull request, check the preview, merge | a case on the live site shows "local file, no network" in API Activity |
-| 3 | New project: **Add New > Project**, import the same repository. Name `resolveupi-bank-sim`. **Root Directory** `bank_api`. Framework preset "Other". No build, output or install command. Turn off "Include source files outside of the Root Directory". Add `BANK_API_KEY` (Production, marked sensitive). Deploy | the build log lists only `api/index.py`, `data.json`, `vercel.json` |
-| 4 | Check the service on its **production** domain (preview deployments may be behind Vercel sign-in) | the four curl checks below |
-| 5 | Existing app project: set `BANK_API_URL`, `BANK_API_KEY`, change `BANK_API_MODE` to `http` (Production), then **redeploy** (variables apply only to new deployments) | a case shows three "real network call" rows with 200 or 404 |
+| `finagent-ai-isp2026-website` | the app; production is https://finagent-ai-isp2026-website.vercel.app | connected to this repository: `main` deploys to production, branches to previews |
+| `resolveupi-bank-sim` | the simulated bank API (`bank_api/` only) | deployed with the Vercel CLI from a clean folder holding a copy of the three `bank_api/` files. **Not connected to Git**, so a merge does not redeploy it |
 
-Make the key in your own terminal and paste it straight into both projects; do not send it in chat or save it in the repository:
+| Project | Variable | Value |
+|---|---|---|
+| bank service | `BANK_API_KEY` | the shared secret |
+| app (Production and Preview) | `BANK_API_URL` | the service's URL, no trailing path |
+| app (Production and Preview) | `BANK_API_KEY` | the same secret |
+| app (Production and Preview) | `BANK_API_MODE` | `http` |
+| app | `BANK_API_TIMEOUT_SECONDS` | optional, default 3 |
+
+The owner configured these in Vercel; their values were not read back or checked here. No Supabase variable or migration was needed for this feature.
+
+**After changing `bank_api/`:** run `python tools/build_bank_snapshot.py` if the development data changed, copy the three files to the clean folder again and redeploy that project with the Vercel CLI.
+
+**Variables** apply only to new deployments, so redeploy the app after changing them. **Rollback:** set `BANK_API_MODE=local` on the app and redeploy, or use Vercel's rollback to an earlier deployment. **Key change:** set it on both projects and redeploy both (lookups are unavailable in between). Make a key in your own terminal; never send it in chat or save it in the repository:
 
 ```powershell
 python -c "import secrets;print(secrets.token_urlsafe(32))"
 ```
 
-Step 4, with `$u` set to the new production URL and `$env:BANK_API_KEY` to the key:
+To check a deployed service, send the curl requests from the demonstration above to its URL: expect 200, 200, 404 `record_not_found` and 401.
 
-```powershell
-curl.exe -i "$u/health"
-```
+## Verified (23 Dec 2026)
 
-```powershell
-curl.exe -i -H "Authorization: Bearer $env:BANK_API_KEY" "$u/v1/core-banking/transactions/TXN2026DEV0007"
-```
+Read-only queries on the live Supabase project after signed-in runs by the owner, with live Sarvam models:
 
-```powershell
-curl.exe -i -H "Authorization: Bearer $env:BANK_API_KEY" "$u/v1/upi-switch/transactions/TXN2026DEV0001"
-```
-
-```powershell
-curl.exe -i -H "Authorization: Bearer wrong" "$u/v1/npci/status/TXN2026DEV0007"
-```
-
-Expected: 200, 200, 404 `record_not_found`, 401.
-
-| Project | Variable | Value | Environments |
+| Where | Run | Banking calls (all over the network) | Outcome |
 |---|---|---|---|
-| bank service | `BANK_API_KEY` | the new key | Production |
-| app | `BANK_API_MODE` | `local`, then `http` | Production (`local` also for Preview) |
-| app | `BANK_API_URL` | the service's production URL, no trailing path | Production |
-| app | `BANK_API_KEY` | the same key | Production |
-| app | `BANK_API_TIMEOUT_SECONDS` | optional, default 3 | Production |
+| Preview | C-DEV-001 | 200, 404 `record_not_found` (switch), 200 | escalated, missing evidence |
+| Preview | C-DEV-007 (`d3d6b557`) | 200, 200, 200 | delay compensation INR 500 |
+| Production | typed complaint (`71dfbcb6`) | 404 `record_not_found` (core), 200, 200 | escalated, missing evidence |
 
-No Supabase variable, migration or database change is needed. Rollback: set `BANK_API_MODE=local` on the app and redeploy.
-To change the key, set it on both projects and redeploy both (lookups are unavailable in between).
+Each had its three REST and its Sarvam `external_api_call` rows in `audit_log`.
 
-Cost: Rs 0 on Vercel Hobby (non-commercial use). Check current limits. The Vercel screen labels above were not checked
-against the dashboard.
+**Not verified:** on the live system, an officer decision on a run that used the bank API (that it gets exactly one decision audit entry); the unavailable case (tested locally only); behaviour under load. Banking call latency was about 430 to 510 ms on the C-DEV-007 preview run and the production run, and 52 to 65 ms on the C-DEV-001 run.
 
 ## Limits
 
