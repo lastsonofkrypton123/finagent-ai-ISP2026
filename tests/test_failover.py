@@ -8,6 +8,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -228,6 +229,35 @@ class DevelopmentCasesOnly(unittest.TestCase):
                         compat_base_url="https://generativelanguage.googleapis.com/v1beta/openai")
         with mock.patch.object(web, "load_config", return_value=config):
             self.assertIsNone(web.build_llm(False))
+
+
+class GoogleHostCheck(unittest.TestCase):
+    """CodeQL py/incomplete-url-substring-sanitization: the gate on Google's free tier reads the host, not the URL text."""
+
+    GOOGLE = ("https://generativelanguage.googleapis.com/v1beta/openai", "https://GenerativeLanguage.GoogleAPIs.com./v1",
+              "https://googleapis.com:443/v1", "https://generativelanguage.google%61pis.com/v1",
+              "https://generativelanguage\u3002googleapis\uff0ecom/v1")
+    ELSEWHERE = ("https://api.groq.com/openai/v1", "http://127.0.0.1:11434/v1", "https://googleapis.com.example.net/v1",
+                 "https://notgoogleapis.com/v1", "https://example.net/googleapis.com/v1", "https://example.net/v1?to=googleapis.com")
+    UNREADABLE = ("", None, "not a url", "https://[", "https://example.net@generativelanguage.googleapis.com/v1",
+                  "https://generativelanguage.googleapis.com\\@example.net/v1")
+
+    def test_host_decides(self):
+        for url in self.GOOGLE + self.UNREADABLE:
+            self.assertTrue(failover.is_google_api(url), url)
+        for url in self.ELSEWHERE:
+            self.assertFalse(failover.is_google_api(url), url)
+
+    def test_it_reads_the_host_urllib_would_connect_to(self):
+        for url in self.GOOGLE[3:4]:
+            self.assertEqual(urllib.request.Request(url).host, "generativelanguage.googleapis.com")
+
+    def test_the_app_refuses_google_and_allows_others(self):
+        from resolveupi import web
+        for url, allowed in ((self.GOOGLE[3], False), (self.ELSEWHERE[0], True), (self.ELSEWHERE[2], True)):
+            config = Config(provider="openai", compat_base_url=url, compat_model="m", compat_api_key="k", mock_llm=False)
+            with patch.object(web, "load_config", return_value=config):
+                self.assertEqual(web.build_llm(False) is not None, allowed, url)
 
 
 class Limits(unittest.TestCase):

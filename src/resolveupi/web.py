@@ -560,7 +560,7 @@ def build_llm(use_sarvam: bool):
     if use_sarvam or config.provider == "sarvam":
         return failover.make_llm(config)
     # Gemini's free tier must not receive typed complaints: only the gated fallback (failover.py) may reach it here.
-    if config.provider == "openai" and "googleapis.com" in (config.compat_base_url or "").lower():
+    if config.provider == "openai" and failover.is_google_api(config.compat_base_url):
         return None
     try:
         llm = get_llm(config)

@@ -18,6 +18,7 @@ import urllib.request
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import lru_cache
+from urllib.parse import unquote, urlsplit
 
 from . import apilog, budget
 from .config import ROOT
@@ -175,6 +176,20 @@ def _call_limit(seconds: float):
         yield
     finally:
         _timeout.reset(token)
+
+
+def is_google_api(url) -> bool:
+    """Whether calls to this base URL would reach Google's APIs. Judged on the host the connection goes to, not on the text of
+    the URL: urllib decodes %-escapes in the host, and IDNA folds look-alike letters and dots. An unreadable URL counts as
+    Google, so a doubtful setting is refused."""
+    try:
+        parts = urlsplit(url or "")
+        if "@" in parts.netloc or "\\" in parts.netloc:
+            return True
+        host = unquote(parts.hostname or "").encode("idna").decode("ascii").lower().rstrip(".")
+    except (ValueError, UnicodeError):
+        return True
+    return not host or host == "googleapis.com" or host.endswith(".googleapis.com")
 
 
 def make_llm(config, allow_fallback: bool = True, transport=bounded_urlopen):
