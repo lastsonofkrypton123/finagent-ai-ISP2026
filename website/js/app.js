@@ -250,8 +250,8 @@ function wireLogin() {
 }
 
 /* ---------- Router ---------- */
-const VIEWS = ['intro', 'home', 'how', 'try', 'trust', 'about', 'login'];
-const TITLES = { intro: 'Welcome', home: 'ResolveUPI AI: UPI dispute resolution agent', how: 'How it works', try: 'Try it', trust: 'Trust and limits', about: 'Team and contact', login: 'Sign in' };
+const VIEWS = ['intro', 'home', 'how', 'try', 'pricing', 'trust', 'about', 'login'];
+const TITLES = { intro: 'Welcome', home: 'ResolveUPI AI: UPI dispute resolution agent', how: 'How it works', try: 'Try it', pricing: 'Pricing', trust: 'Trust and limits', about: 'Team and contact', login: 'Sign in' };
 let sandbox = null;
 let sandboxStarted = false;
 let intakeStarted = false;
