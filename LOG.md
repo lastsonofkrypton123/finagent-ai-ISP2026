@@ -717,3 +717,9 @@ Earlier entries are unchanged; they describe what was true on their dates, inclu
 ### 24 December 2026: Expo frontend polish
 
 **24 Dec 2026 (branch `feature/expo-polish`, frontend only, not merged):** opening screen with Enter; workspace about 90% wide with a seven-step stepper; summary tiles and plain-language evidence cards; the API Activity panel and `website/js/api-activity.js` removed (API calls, audit rows, audit history and the technical log are unchanged); recorded sample runs moved into a collapsed section. 344 tests pass. Smoke test with mock models, a stand-in sign-in and local synthetic records: four example cases ran and the officer buttons matched the recommendation. With the real configuration, only the signed-out state was checked (API answers 401). **Not verified:** real sign-in, database saving, audit history, real roles, OCR upload, real models, the Banking API (its settings are only in Vercel), narrow screens.
+
+### 24 December 2026 (later): merges, Pricing page and price revision
+
+- PR 85 (frontend polish, `03507e1`) and PR 86 (Pricing page, `859bcae`) merged and deployed; production checked signed out only. This updates the entry above, written before the merges.
+- Prices revised to: Pilot Rs 10,000/month (1,000 investigations), Professional Rs 30,000/month (5,000), Enterprise Rs 75,000+/month (custom volume); Rs 5 per additional investigation on Pilot and Professional. Unvalidated hypotheses; earlier entries keep the old lakh ranges as history.
+- Updated README, PROJECT_CONTEXT, SESSION_HANDOVER, the problem brief and the implementation plan.
