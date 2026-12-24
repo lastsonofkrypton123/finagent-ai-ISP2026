@@ -27,7 +27,7 @@ Three AI agents: **Intake, Decision, Communication**. **Evidence is a determinis
 - **Manual verification has started but is not complete.** Do not mark any source as manually confirmed without checking the saved `C:\dev\source-verification\Manual_Verification_Checklist.xlsx` first.
 - **Automated verification is not confirmed by the TA.** Do not claim TA approval.
 - **Do not call a regulation current** without confirming its currency. Never present drafts or superseded rules as requirements.
-- **Prices are unvalidated hypotheses:** pilot Rs 3 to 6 lakh and annual licence Rs 18 to 45 lakh. No verified evidence supports any price, buyer or budget.
+- **Prices are unvalidated hypotheses (revised 24 Dec 2026, shown on the website's Pricing page):** Pilot Rs 10,000/month (1,000 investigations), Professional Rs 30,000/month (5,000), Enterprise Rs 75,000+/month (custom); Rs 5 per additional investigation on Pilot and Professional. They replace the earlier pilot Rs 3 to 6 lakh and annual licence Rs 18 to 45 lakh, which older documents still quote. No verified evidence supports any price, buyer or budget.
 - The competitor gap is **unverified**; absence of a competitor cannot be proved from web pages.
 - Do not do new Deep Research unless the user asks.
 
